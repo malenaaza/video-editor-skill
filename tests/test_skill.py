@@ -2767,6 +2767,98 @@ class SkillTest(unittest.TestCase):
         for kept in ("Status: open", "report.py", "never include frames"):   # the moved steps came along whole
             self.assertIn(kept, feedback)
 
+    def test_97_app_buttons_on_vertical_video(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import safezones as sz
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        all3 = list(sz.PLATFORMS)
+        self.assertEqual(sz.clear_area(1080, 1920, all3), (0, 210, 960, 1390))        # the strictest of each side
+        self.assertEqual(sz.clear_area(720, 1280, ["tiktok"]), (0, 73, 640, 994))     # scaled to the video
+        ass = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, "
+               "PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
+               "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
+               "Style: Cap,Montserrat,64,&H00FFFFFF,&H00FFFFFF,&H00000000,&H00000000,0,0,0,0,100,100,0,0,1,4,0,2,90,90,"
+               "{mv},1\n\n[Events]\nFormat: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text\n"
+               "Dialogue: 0,0:00:00.00,0:00:01.00,Cap,,0,0,0,,HOLA A TODAS\\NHOY TOCA SÉRUM\n")
+        low = sz.ass_caption_box(ass.format(mv=250), 1080, 1920)
+        self.assertEqual(low[1] + low[3], 1920 - 250)                                # bottom of the captions
+        warns = sz.check([("the captions", low)], 1080, 1920, all3)
+        self.assertTrue(any("bottom" in w and "raise it" in w for w in warns), warns)
+        high = sz.ass_caption_box(ass.format(mv=520), 1080, 1920)
+        self.assertEqual(sz.check([("the captions", high)], 1080, 1920, all3), [])   # the default margin is clear
+        self.assertTrue(any("right" in w for w in sz.check([("tag", (900, 800, 170, 120))], 1080, 1920, all3)))
+        folder = self.dir / "safezones"
+        folder.mkdir(exist_ok=True)
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=540x960:r=30", "-t", "1", folder / "v.mp4"])
+        (folder / "c.ass").write_text(ass.format(mv=250), "utf-8")
+        out = script("safezones.py", "v.mp4", "--ass", "c.ass", "--box", "title:60,40,400,100", cwd=folder)
+        self.assertIn("WARN the captions", out)                                     # scaled to 540x960 too
+        self.assertIn("WARN title", out)
+        self.assertTrue((folder / "safezones.png").exists())
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=640x360:r=30", "-t", "1", folder / "w.mp4"])
+        wide = subprocess.run([sys.executable, "-I", str(SCRIPTS / "safezones.py"), str(folder / "w.mp4")],
+                              capture_output=True, text=True)
+        self.assertNotEqual(wide.returncode, 0)                                     # wide video: not for it
+        self.assertIn("safezones.py", (ROOT / "SKILL.md").read_text("utf-8"))
+
+    def test_98_shorts_are_ranked_and_checked(self):
+        folder = self.dir / "shorts-rank"
+        folder.mkdir(exist_ok=True)
+        text = ("Hola a todos. " + "relleno de contexto " * 10 + "Y además esto sirve " + "para mucho " * 20
+                + "lo que aprendí. " + "El secreto es dormir " + "bien cada noche " * 12 + "y nada más. Adiós.")
+        caps, t = [], 0.0
+        for w in text.split():
+            if w == "El":
+                t += 1.6                                                             # a long pause before it
+            caps.append({"start": t, "end": t + 0.4, "words": [[round(t, 2), round(t + 0.38, 2), w]]})
+            t += 0.4
+        (folder / "captions.json").write_text(json.dumps(caps), "utf-8")
+        (folder / "shorts.json").write_text(json.dumps([
+            {"title": "El secreto", "say": "el secreto es dormir", "until": "y nada más", "why": "promises a secret",
+             "format": "4:5"},
+            {"title": "Para mucho", "say": "y además esto sirve", "until": "lo que aprendí"},
+            {"title": "Con pausa", "say": "lo que aprendí", "until": "dormir bien"}]), "utf-8")
+        out = script("shorts.py", "shorts.json", "--video", "long.mp4", cwd=folder)
+        ranking = (folder / "shorts" / "ranking.txt").read_text("utf-8")
+        self.assertIn('1. "El secreto"', ranking)
+        self.assertIn("promises a secret", ranking)
+        self.assertIn("4:5", ranking)
+        self.assertIn('starts on "Y"', ranking)                                      # mid-thought
+        self.assertIn("pause", ranking.split("3.")[1])                               # 1.6 s of dead air inside
+        self.assertIn("no full stop", ranking.split("3.")[1])                        # stops on "bien"
+        self.assertNotIn("warning", ranking.split("2.")[0])                          # the first one is clean
+        steps1 = (folder / "shorts" / "short-1" / "steps.txt").read_text("utf-8")
+        self.assertIn("--size 1080x1350", steps1)
+        self.assertIn("--height 1350", steps1)
+        rng = json.loads((folder / "shorts" / "short-1" / "range.json").read_text("utf-8"))
+        self.assertEqual((rng["rank"], rng["format"]), (1, "4:5"))
+        self.assertIn("ranking.txt", out)
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import reframe
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        self.assertEqual(reframe.crop_width(2160), 1216)                             # 9:16 as before
+        self.assertEqual(reframe.crop_width(2160, 1080 / 1350), 1728)                # 4:5
+        self.assertEqual(reframe.crop_width(2160, 1.0), 2160)                        # square
+
+    def test_99_captions_people_can_read(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import captions
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        fine = [{"start": 0.0, "end": 1.4, "text": "HOLA A TODAS"}, {"start": 1.4, "end": 1.8, "text": "VALE."}]
+        self.assertEqual(captions.readability(fine, 64, 1080, 90), [])               # one quick word is readable
+        quick = [{"start": 0.0, "end": 0.5, "text": "HOY TOCA"}]
+        self.assertIn("under 0.8 s", captions.readability(quick, 64, 1080, 90)[0])
+        fast = [{"start": 0.0, "end": 1.0, "text": "una frase con muchísimas letras"}]
+        self.assertTrue(any("characters a second" in w for w in captions.readability(fast, 64, 1080, 90)))
+        tall = [{"start": 0.0, "end": 6.0, "text": "una frase larguísima que no cabe en dos líneas de un vídeo vertical"}]
+        self.assertTrue(any("two lines" in w for w in captions.readability(tall, 64, 1080, 90)))
+
     def test_93_filler_prompt_for_each_way_of_naming_a_language(self):
         sys.path.insert(0, str(SCRIPTS))
         try:

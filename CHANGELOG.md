@@ -2,6 +2,22 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-11-28 · version 2.22.0
+
+### New
+- **Nothing hidden under the app buttons.** TikTok, Reels and Shorts cover the bottom of a vertical video, a column
+  on the right and a strip at the top with their buttons and text, each a little differently. A new check
+  (`safezones.py`) draws those areas on a frame of your export and warns when the captions, the title, a product tag
+  or your handle sits under them, with what to move.
+- **Shorts ranked, and checked before they're made.** Shorts cut from a long video now come strongest first, each
+  with a line on why its opening works (`shorts/ranking.txt`), so you choose which to make. Each one is checked for
+  starting mid-thought (on "y", "pero", "so"...), a long pause inside it, and stopping before the point lands. A
+  moment that a vertical crop would spoil (two people, a product held out to the side) can be made in 4:5 or square
+  instead.
+- **Captions people can read in time.** Captions now warn when two or more words flash by in under 0.8 s, when a
+  caption goes faster than about 21 letters a second, or when one would wrap to more than two lines, with the times
+  and what to change.
+
 ## 2026-11-28 · version 2.21.0
 
 ### Changed

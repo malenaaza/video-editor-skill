@@ -16,6 +16,8 @@ crop like a person holding the camera:
     move ends, so a walk across the room is a chain of moves that keeps up;
   - when the face jumps by more than a third of the crop width from one look to the next (a cut to another framing),
     it cuts too, instead of panning across the room.
+--size 1080x1350 (4:5, the Instagram feed) or 1080x1080 (square) crops wider, for a moment where a 9:16 crop would
+cut off what matters (two people, a product held out to the side): the crop keeps the frame's height either way.
 Still holds and short eased moves also keep FFmpeg's whole-pixel crop from showing as a shake: a slow, constant pan
 would.
 
@@ -38,9 +40,10 @@ from fractions import Fraction
 sys.stdout.reconfigure(encoding="utf-8")
 
 
-def crop_width(height):
-    """9:16 of the height, rounded to an even number of pixels (the chroma planes need it)."""
-    return int(round(height * 9 / 16 / 2)) * 2
+def crop_width(height, aspect=9 / 16):
+    """`aspect` (width / height of the output, 9:16 by default) of the height, rounded to an even number of pixels
+    (the chroma planes need it)."""
+    return int(round(height * aspect / 2)) * 2
 
 
 def plan_path(samples, width, crop_w, band=0.12, patience=0.4, move=0.6, jump=1 / 3):
@@ -212,7 +215,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("video")
     ap.add_argument("face_model")
-    ap.add_argument("--size", default="1080x1920", help="size of the vertical video")
+    ap.add_argument("--size", default="1080x1920", help="size of the output: 1080x1920 (9:16), 1080x1350 (4:5) or 1080x1080 (1:1)")
     ap.add_argument("--band", type=float, default=0.12, help="how far the face may drift from the middle, as a share "
                     "of the crop width, before the crop follows")
     ap.add_argument("--patience", type=float, default=0.4, help="seconds the face must stay off-centre before a move")
@@ -226,7 +229,9 @@ def main():
     width, height, fps, duration = probe(a.video)
     if width <= height:
         sys.exit(f"{a.video} is {width}x{height}: it's already vertical, nothing to reframe.")
-    crop_w = crop_width(height)
+    crop_w = crop_width(height, out_w / out_h)
+    if crop_w > width:
+        sys.exit(f"A {out_w}x{out_h} crop needs a frame at least {crop_w} px wide; {a.video} is {width}.")
     if height < out_h:
         print(f"Note: the crop is {crop_w}x{height}, enlarged to {out_w}x{out_h}, so it will look softer than the wide "
               "version. Filming in 4K avoids this.")
