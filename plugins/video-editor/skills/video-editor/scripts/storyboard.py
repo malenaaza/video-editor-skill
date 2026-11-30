@@ -5,6 +5,8 @@
   python -I storyboard.py change  <storyboard.json> 3 "shorter"     record a change the user asked for (clears the OK)
   python -I storyboard.py waive   <storyboard.json>                 the user said "export it, I trust you"
   python -I storyboard.py check   <storyboard.json>                 before the FINAL export: exit 1 unless every scene is OK
+  python -I storyboard.py page    <storyboard.json> --video draft.mp4   a page to open in the browser: the draft playing,
+                                                                    a picture per scene, 👍 or ✎ Change on each
 
 The file lives in the project's build folder (build/storyboard.json) and is written by Claude from the cut plan:
 
@@ -24,6 +26,8 @@ import argparse
 import hashlib
 import json
 import os
+import shutil
+import subprocess
 import sys
 
 sys.stdout.reconfigure(encoding="utf-8")
@@ -170,6 +174,46 @@ def cmd_check(path):
     return 1
 
 
+def frames(video, scenes, folder):
+    """One small picture per scene, taken from the middle of the scene in the draft video. Returns the file names."""
+    if not shutil.which("ffmpeg"):
+        sys.exit("ffmpeg is not installed, so the scene pictures can't be made (use --no-frames)")
+    os.makedirs(folder, exist_ok=True)
+    names = []
+    for i, s in enumerate(scenes, 1):
+        name = f"{i:02d}.jpg"
+        out = os.path.join(folder, name)
+        mid = s["start"] + (s["end"] - s["start"]) / 2
+        r = subprocess.run(["ffmpeg", "-v", "error", "-y", "-ss", f"{mid:.3f}", "-i", video, "-frames:v", "1",
+                            "-vf", "scale=270:-2", "-q:v", "4", out], capture_output=True, text=True, encoding="utf-8")
+        names.append(name if r.returncode == 0 and os.path.exists(out) else None)
+    return names
+
+
+def cmd_page(path, video, out, no_frames):
+    data = load(path)
+    scenes = data["scenes"]
+    out = out or os.path.splitext(path)[0] + ".html"
+    folder = os.path.splitext(out)[0] + "-frames"
+    here = os.path.dirname(os.path.abspath(out))
+    rel = lambda p: os.path.relpath(os.path.abspath(p), here).replace(os.sep, "/")
+    if video and not os.path.exists(video):
+        sys.exit(f"No draft video at {video}")
+    names = frames(video, scenes, folder) if video and not no_frames else [None] * len(scenes)
+    payload = {"title": data.get("title", "Storyboard"), "total": scenes[-1]["end"],
+               "video": rel(video) if video else None,
+               "scenes": [{"start": s["start"], "end": s["end"], "say": s.get("say", ""), "show": s.get("show", ""),
+                           "job": s.get("job", ""), "status": status(s), "fp": fingerprint(s),
+                           "frame": f"{rel(folder)}/{n}" if n else None} for s, n in zip(scenes, names)]}
+    with open(os.path.join(os.path.dirname(os.path.abspath(__file__)), "storyboard_page.html"), encoding="utf-8") as f:
+        html = f.read()
+    blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
+    with open(out, "w", encoding="utf-8") as f:
+        f.write(html.replace("__DATA__", blob))
+    print(f"Page: {os.path.abspath(out)}")
+    print("Tell the user to open it in their browser (double-click it), mark each scene, press Copy my answer and paste it in the chat.")
+
+
 def main():
     p = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -178,6 +222,11 @@ def main():
     a = sub.add_parser("approve")
     a.add_argument("file")
     a.add_argument("scenes")
+    g = sub.add_parser("page")
+    g.add_argument("file")
+    g.add_argument("--video", help="the draft video (finished-video timeline), so scenes play and get a picture")
+    g.add_argument("--out", help="where to write the page (default: next to the storyboard, .html)")
+    g.add_argument("--no-frames", action="store_true", help="no scene pictures")
     c = sub.add_parser("change")
     c.add_argument("file")
     c.add_argument("scene")
@@ -189,6 +238,8 @@ def main():
         cmd_approve(args.file, args.scenes)
     elif args.cmd == "change":
         cmd_change(args.file, args.scene, args.note)
+    elif args.cmd == "page":
+        cmd_page(args.file, args.video, args.out, args.no_frames)
     elif args.cmd == "waive":
         cmd_waive(args.file)
     else:

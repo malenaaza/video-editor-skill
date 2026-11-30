@@ -1826,6 +1826,36 @@ class SkillTest(unittest.TestCase):
         for kept in ("OK 1, 2, 4; change 3: shorter", "Only the final export is gated", "waive"):
             self.assertIn(kept, ref)
 
+    def test_98_storyboard_page_opens_without_a_server(self):
+        work = self.dir / "sbpage"
+        work.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=25:d=6", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", str(work / "draft.mp4")], check=True)
+        (work / "storyboard.json").write_text(json.dumps({"title": "T", "scenes": [
+            {"start": 0, "end": 2, "say": "Hola </script><b>x</b>", "show": "title", "job": "hook"},
+            {"start": 2, "end": 6, "say": "", "show": "end card", "job": "ask"}]}), "utf-8")
+        script = str(SCRIPTS / "storyboard.py")
+        run = lambda *a: subprocess.run([sys.executable, "-I", script, *a], capture_output=True, text=True, encoding="utf-8", cwd=work)
+        run("approve", "storyboard.json", "1")
+        r = run("page", "storyboard.json", "--video", "draft.mp4")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        html = (work / "storyboard.html").read_text("utf-8")
+        self.assertEqual(html.count("</script>"), 2)                       # the user's words can't close the data block
+        data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1))
+        self.assertEqual(data["video"], "draft.mp4")                      # relative: the page works from a double-click
+        self.assertEqual([s["status"] for s in data["scenes"]], ["ok", "waiting"])
+        self.assertEqual(data["scenes"][0]["say"], "Hola </script><b>x</b>")
+        for s in data["scenes"]:
+            self.assertTrue((work / s["frame"]).stat().st_size > 500, s["frame"])
+        self.assertNotIn("http", html.replace("http-equiv", ""))           # nothing is loaded from the internet
+        self.assertIn("Copy my answer", html)
+        # without a video: still a page, no pictures
+        r = run("page", "storyboard.json", "--out", "plain.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNone(json.loads(re.search(r'id="data" type="application/json">(.*?)</script>',
+                                               (work / "plain.html").read_text("utf-8"), re.S).group(1))["video"])
+        self.assertEqual(run("page", "storyboard.json", "--video", "nope.mp4").returncode, 1)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

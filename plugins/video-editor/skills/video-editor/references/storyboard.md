@@ -27,6 +27,23 @@ one scene per beat of the finished video (a sentence or a short run of sentences
 `python -I <skill>/scripts/storyboard.py table build/storyboard.json` prints the table with each scene's status. Paste it
 into the chat as it is, then ask once, in the user's language: **"Reply like: OK 1, 2, 4; change 3: shorter."**
 
+### A page to look at, not only a table
+
+When there is a draft video, make the page too, and give the user the path:
+
+`python -I <skill>/scripts/storyboard.py page build/storyboard.json --video <draft video>`
+
+- The draft must be the video **as it will be finished** (after the cuts), so each scene's times match. Text and graphics
+  don't need to be on it yet: the page is for judging the plan. Without `--video` the page still opens, with no pictures.
+- The user double-clicks `build/storyboard.html`. It plays the draft in a phone frame, shows a picture per scene, can show
+  roughly where the app buttons and the search bar sit (**Show safe zone**), and has 👍 OK and ✎ Change (with a box for
+  what to change) on every scene.
+- It needs no server and sends nothing anywhere. It can't write to the project, so the user presses **Copy my answer** and
+  pastes it in the chat ("OK 1, 2; change 3: shorter"). Then run `approve` and `change` as below. Scenes already approved
+  show as approved, and a changed one is flagged.
+- The pictures are frames of the user's video: they stay in `build/` (`storyboard-frames/`), never in a report or issue.
+- Make the page again after every change, so it shows the current plan.
+
 Then stop and wait. Don't render the final export while you wait.
 
 ## Record the answers

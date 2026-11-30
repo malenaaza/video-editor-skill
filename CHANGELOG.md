@@ -8,6 +8,10 @@ What each update of the video-editor skill brings. Newest first.
 - **A storyboard you approve scene by scene.** Ask for a storyboard and Claude shows a table: the time, what is said,
   what is on screen and what each scene is for (hook, point, proof, ask). Reply like "OK 1, 2, 4; change 3: shorter".
   Only the scenes you name are approved, and only the scenes you marked get changed.
+- **A page for the storyboard.** With a draft video, Claude makes `storyboard.html`: double-click it and your draft plays
+  in a phone frame, each scene has a picture, and you press 👍 OK or ✎ Change (and say what) on each one. It can show
+  roughly where the app buttons and the search bar sit. Press "Copy my answer" and paste it in the chat. It needs no
+  server and loads nothing from the internet; the pictures stay in the project folder.
 - **The final export waits for your OK.** An approval is tied to the scene as you saw it, so a scene changed afterwards
   asks again, and `storyboard.py check` stops the final export until every scene is approved. Moving a scene in time
   doesn't count as a change; making it longer or shorter does. Say "export anyway" and it carries on and remembers.
