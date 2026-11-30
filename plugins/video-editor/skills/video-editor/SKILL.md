@@ -28,6 +28,9 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | White balance, a part in black and white, a push in on the face | `references/look.md` |
 | Shorts from a wide video, screen recordings, YouTube chapters and thumbnail | `references/youtube.md` |
 | Hashtags for the ready-to-post pack | `references/posting.md` |
+| A change after a render, or a slow step (retouch, a Remotion graphic) to redo; a quick look at one stretch | `references/render-cache.md` |
+| The user gives a video or reel to edit "like this one" (its look and pace) | `references/reference-style.md` |
+| The user asks for a storyboard or a plan to approve, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |
 
@@ -38,12 +41,13 @@ Each step works on the result of the one before. Skip the steps a video doesn't 
 1. Find or start the project folder and its `project.md` (Rule 2). Copy the original into it. Log footage: convert to a light copy first (`references/log.md`). Clips from a second camera (an iPhone filming some parts): ask once whether the main camera kept recording, run `scripts/conform.py` on each, and if it did, put them into one recording with `scripts/syncclip.py` before transcribing (`references/cameras.md`, Two cameras).
 2. Transcribe (Rule 3). Measure the voice's noise on the original (Rule 7).
 3. Decide the cuts: retakes, pauses, fillers. Build `plan.json` with `cutplan.py` (Rule 3).
-4. Render the clean edit `clean.mp4`: cuts, speed-up, reframing, white balance if the user wants it (Rule 8), grade, zooms. No text yet. (If the grade changes later, build masks on the render the colour keys were sampled on: `references/retouch.md`.)
-5. Retouch and background blur on `clean.mp4`, giving `retouched.mp4`; then, if the brand uses beautify, `beautify.py` on it (Rule 9). If anyone but the speaker is recognisable in the footage, pixelate their faces on the result, before anything that crops, zooms or adds a layer (Rule 9, `references/retouch.md`).
-6. Letters behind the speaker, if wanted (`behindtext.py`, `references/graphics.md`), rendered first on `retouched.mp4` as `behind.mp4`. A push in on the face or black and white for a part, if wanted (`pushin.py`, `mono.py`, Rule 8), first in this render's picture chain. Then text and graphics, in this layer order: title, product tags, emojis, captions and handle, end card.
-7. Sound: clean the cut voice, level it, mix in sound effects (Rule 7).
-8. Second pass, if fillers or held sounds were found in the joined voice: `drops.py`, which cuts picture and voice together with no mask rebuild (`references/fillers.md`).
-9. Final export, checks, and the ready-to-post pack (Rules 6, 10, 11).
+4. Render the clean edit `clean.mp4`: cuts, speed-up, reframing, white balance if the user wants it (Rule 8), grade, zooms. No text yet.
+5. Sound: clean the cut voice, level it, mix in sound effects (Rule 7).
+6. Second pass, if fillers or held sounds were found in the joined voice: `drops.py`, which cuts picture and voice together (`references/fillers.md`). After this the cut is final.
+7. **Draft for approval:** `clean.mp4` with the titles, product tags, emojis, captions and handle, and the sound; no retouch or blur yet. Settle the cut, the grade and the graphics here (the storyboard, `references/storyboard.md`). **The masks (step 8) are the slowest step, so they come last, on a picture that won't change.** If anyone but the speaker is recognisable in the footage, do step 8 first, so nothing shown has their face.
+8. Retouch and background blur on `clean.mp4`, giving `retouched.mp4`; then, if the brand uses beautify, `beautify.py` on it (Rule 9). Pixelate other people's faces on the result, before anything that crops, zooms or adds a layer (Rule 9, `references/retouch.md`). A grade changed after the masks were built needs them rebuilt on the new picture: `references/retouch.md`.
+9. Letters behind the speaker, if wanted (`behindtext.py`, `references/graphics.md`; it needs the blur mask), rendered first on `retouched.mp4` as `behind.mp4`. A push in on the face or black and white for a part, if wanted (`pushin.py`, `mono.py`, Rule 8), first in this render's picture chain. Then put the text and graphics on this picture, in this layer order: title, product tags, emojis, captions and handle, end card. Graphics made for the draft are reused: `references/render-cache.md`.
+10. Final export, checks, and the ready-to-post pack (Rules 6, 10, 11).
 
 ## Rule 0: Know the computer and the user
 
@@ -116,7 +120,7 @@ The answer to question 1 decides the branding in Rule 5.
 - Create `<work folder>/<project-name>/` and its `build/` folder if they don't exist (nobody makes folders by hand), and copy the original into the project folder. The work folder comes from `my-setup.md`; if it has none (a setup made before this was asked), ask once with the suggestion from `detect_setup.py folder`, check it, and save it there. The work folder must never be inside iCloud, Dropbox, OneDrive or Google Drive, because big videos time out there.
 - Do all the work on that copy.
 - Save each finished video under a new name, like `<original-name>-edited-reels.mp4`, in the finished-videos folder from `my-setup.md`, or next to the original. Never overwrite an existing file; add `-v2`, `-v3` instead.
-- If the user asks for a storyboard, show it and get their answers before exporting.
+- If the user asks for a storyboard, show it scene by scene (a table, or a page to open with `storyboard.py page`) and get their answers before the final export: `references/storyboard.md`. Before that export, run `storyboard.py check` on `build/storyboard.json`; on a FAIL, don't export.
 - **Keep a `project.md` in the project folder**, so the edit can continue in a new conversation without redoing slow work. Start it from `<skill>/project-template.md`. Update it after every step of the Build order: what was done, the file it produced, the settings used, each choice the user made, and anything still waiting for their answer.
 - **Before starting any edit, look for the video's project folder.** If it has a `project.md`, read it, check that the files it names still exist, tell the user in one line where things stand ("The cut and retouch are done; captions and export are left"), and continue from there. Don't transcribe, cut or build masks again unless the source or the cuts changed.
 - Per-video files live in the project's build folder: `cuts.json` and `plan.json` (Rule 3), `captions.json`, and `retouch.json` (retouch and blur levels for this video). Never edit the skill's scripts for one video.
@@ -194,7 +198,7 @@ Check in this order:
 
 If a folder called `B-roll kit` exists, or `my-setup.md` names a `B-roll folder:`, pull the logo, photos and graphics from it. Product photos and clips in it can pop in when the speaker names the product (`references/graphics.md`, Product pop-in from B-roll). Note at the start which product images the folder holds (they belong to this video; an empty folder means none) and write them in `project.md`: the cover uses them (`references/cover.md`).
 
-When the user wants to borrow the style of creators they admire, borrow the format, type and pacing only. Never reuse another creator's lines, titles or footage.
+When the user wants to borrow the style of creators they admire, borrow the format, type and pacing only. Never reuse another creator's lines, titles or footage. For one edit "like this video", measure the reference with `pace.py` and compare yours after: `references/reference-style.md`.
 
 ## Rule 6: Format and quality
 
@@ -212,6 +216,7 @@ When the user wants to borrow the style of creators they admire, borrow the form
   later take the tags from the frames and ignore the `-color_*` options, so the filter is what tags the file there;
   the options cover older versions. `checkexport.py` warns when they're missing.
 
+- **Redoing a change:** skip steps whose inputs didn't change and look at one stretch without a full render: `references/render-cache.md` (`stage.py`, `section.py`). The final export is always made in full.
 - **In-between renders** (the clean edit, `retouched.mp4`, test cuts, check renders, anything re-encoded later): use the 8-bit encoder line saved in `my-setup.md`. A hardware encoder is usually several times faster at the same quality. If it fails, use the fallback line there and say so.
 - **10-bit sources** (ProRes, Log, HDR; check `pix_fmt` with `ffprobe`, e.g. `yuv422p10le`) must stay 10-bit in in-between renders until they're converted and graded, or gradients band. Use the 10-bit line in `my-setup.md`. ProRes 4K decodes slowly on the CPU (about real time on a laptop) and uses about 6 GB per minute, so check free disk space first.
 
@@ -239,7 +244,7 @@ Measure brightness with `signalstats` (average `YAVG`). If the footage is too da
 
 Apply the color choice from the brand's `Look:` lines in the clean render. If the user finds normal footage dull, the cause is usually ungraded indoor light, not retouch or blur. Offer a gentle grade (`eq=contrast=1.06:saturation=1.15:gamma=1.02`) in the clean render and show a before/after frame. Stronger saturation (x1.25) turned skin orange-red in testing.
 
-**White balance, measured, not judged by eye** (`balance.py`; with the brand's colour boost, offer half the correction first), **a part in black and white** (`mono.py`), and **a slow push in on the face** at a key line (`pushin.py`, one or two per video): `references/look.md`. The black and white and the push in go first in the picture chain of step 6, on `retouched.mp4`, never in `clean.mp4`. Show the user a check frame and apply only what they choose; never "correct" a look the user made on purpose.
+**White balance, measured, not judged by eye** (`balance.py`; with the brand's colour boost, offer half the correction first), **a part in black and white** (`mono.py`), and **a slow push in on the face** at a key line (`pushin.py`, one or two per video): `references/look.md`. The black and white and the push in go first in the picture chain of step 9, on `retouched.mp4`, never in `clean.mp4`. Show the user a check frame and apply only what they choose; never "correct" a look the user made on purpose.
 
 ## Rule 9: Retouch, background blur and extras
 
@@ -281,6 +286,8 @@ Show before/after frames from the user's own video before a full render of any o
 Before reporting, check the export with `ffprobe` (resolution, duration, audio present) and look at a few extracted frames, including one with captions.
 
 **Check the export before saying it's done:** `<speech python> -I <skill>/scripts/checkexport.py <export>`. It fails on black frames in the middle, a single-frame flash (a stray frame a cut left behind) and picture and sound of different lengths, and warns about digital silence (sound cut out) and missing colour tags. On a FAIL, fix it and export again; never deliver a FAIL. Then check the opening: `<speech python> -I <skill>/scripts/hookcheck.py <export> --captions captions.json [--sfx-mix sfx-mix.txt] [--title-at <s>]` fails on a black first frame or a clipped first word, warns about silence before the first word, an effect on it, or nothing written on screen in the first 1.5 s, and prints the first 3 seconds' words: ask the user whether they are the promise or the question. For a cut from raw footage, also transcribe the export's sound and add `--expect <the cut voice's transcript> --heard <the export's>`: it lists words clipped at a cut. Tell the user the warnings in one line.
+
+**Both checks in one command, with a fix loop:** `<speech python> -I <skill>/scripts/finalcheck.py <export> --captions captions.json [--sfx-mix …] [--title-at …]` runs `checkexport.py` and `hookcheck.py`, names what to fix for each finding, and counts the rounds. Exit 1: fix, export again, run it again. Exit 2 (the same failures three times): stop, tell the user what fails and what was tried, and ask. Exit 0: tell the user the warnings in one line.
 
 **The edit in numbers:** run `python -I <skill>/scripts/editreport.py <original> <export>` from the build folder (it reads `plan.json`, `cuts.json` and `drops.json` there). It saves `<export name>-report.txt` next to the export and prints the length before and after with how much was removed, the pieces kept, the retakes and fillers removed, the pauses left and the longest, the loudness and true peak, and the picture size, frame rate and frame count. Give the user these numbers in a few lines, in their language: they show what was done better than "it's better now". If a number is off (loudness far from the brand's target, a pause left that should have gone), fix it before reporting.
 

@@ -21,7 +21,7 @@ for the blur; --edge makes them firmer here (2 by default; 1 keeps them as they 
 through the speaker's outline.
 
 It writes behindtext.png (the letters on a transparent frame) and behindtext.txt (the FFmpeg filter), and prints the
-command that renders <out>: the video with the letters behind the speaker, sound copied. Run the rest of step 6
+command that renders <out>: the video with the letters behind the speaker, sound copied. Run the rest of step 9
 (push in, black and white, titles, captions, end card) on that file. Needs FFmpeg and Pillow.
 """
 import argparse

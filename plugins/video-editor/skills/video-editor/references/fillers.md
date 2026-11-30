@@ -6,9 +6,9 @@ Read this when the user wants fillers removed, or when handling noise fills the 
 
 ## Order of work
 
-Field notes from a five-clip, 4:45 edit: fillers survived until the hunt ran on the final joined voice, so do the second pass last, on that voice, and without rebuilding masks.
+Field notes from a five-clip, 4:45 edit: fillers survived until the hunt ran on the final joined voice, so do the second pass on that voice once it is joined, cleaned and leveled. It now comes before the masks are built (the masks are the slowest step and go last), so nothing has to be rebuilt; `drops.py` still cuts existing masks too, if a second pass is ever needed after them.
 
-1. Cut with `cutplan.py` (Rule 3), render the clean edit, retouch, and build the joined, cleaned and leveled voice.
+1. Cut with `cutplan.py` (Rule 3), render the clean edit, and build the joined, cleaned and leveled voice.
 2. On that final voice, run the filler passes below, `hunt_fillers.py` last. It found 8 real fillers that every earlier pass missed, and only on the joined voice.
 3. `heldsounds.py voice.wav --words cut.json` lists held sounds ("deeee") with the words around them.
 4. Settle every candidate with `hear.py` (the piece alone, `--engine faster --model medium` for slurred words) before cutting it.

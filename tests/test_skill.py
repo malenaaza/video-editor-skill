@@ -1758,6 +1758,444 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(manifest["version"], version)                                 # the plugin system sees updates
         self.assertEqual((REPO / "video-editor" / "VERSION").read_text("utf-8").strip(), version)  # old installs too
 
+    def test_97_storyboard_is_approved_scene_by_scene(self):
+        script = SCRIPTS / "storyboard.py"
+        path = self.dir / "storyboard.json"
+        scenes = [{"start": 0.0, "end": 2.4, "say": "Stop doing this", "show": "big title", "job": "hook"},
+                  {"start": 2.4, "end": 9.0, "say": "Mistake one", "show": "a 1 badge", "job": "point"},
+                  {"start": 9.0, "end": 12.0, "say": "Follow me", "show": "end card", "job": "ask"}]
+        path.write_text(json.dumps({"title": "T", "scenes": scenes}), "utf-8")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(script), *a, ], capture_output=True, text=True,
+                                        encoding="utf-8")
+        table = run("table", str(path))
+        self.assertEqual(table.returncode, 0, table.stderr)
+        self.assertIn("| 2 | 2.4–9.0 | Mistake one |", table.stdout)
+        self.assertIn("Waiting for the user: scenes 1, 2, 3", table.stdout)
+        failed = run("check", str(path))
+        self.assertEqual(failed.returncode, 1)                                   # nothing approved: no final export
+        self.assertIn("scene 1 (0.0–2.4 s): not approved yet", failed.stdout)
+        self.assertEqual(run("approve", str(path), "1,2").returncode, 0)
+        self.assertEqual(run("check", str(path)).returncode, 1)                  # scene 3 still waiting
+        self.assertIn("scene 3", run("check", str(path)).stdout)
+        self.assertEqual(run("approve", str(path), "all").returncode, 0)
+        ok = run("check", str(path))
+        self.assertEqual((ok.returncode, "all 3 scenes" in ok.stdout), (0, True), ok.stdout)
+        # a scene that only moved in time (something was added before it) keeps its OK
+        data = json.loads(path.read_text("utf-8"))
+        for s in data["scenes"][1:]:
+            s["start"] += 1.0
+            s["end"] += 1.0
+        path.write_text(json.dumps(data), "utf-8")
+        moved = run("check", str(path))
+        self.assertEqual(moved.returncode, 0, moved.stdout + moved.stderr)
+        # a scene whose words changed is no longer approved
+        data["scenes"][1]["say"] = "Mistake two"
+        path.write_text(json.dumps(data), "utf-8")
+        stale = run("check", str(path))
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn("scene 2", stale.stdout)
+        self.assertIn("changed after the user's OK", stale.stdout)
+        self.assertIn("changed since OK", run("table", str(path)).stdout)
+        # a length change counts too, and a change request clears the OK
+        run("approve", str(path), "2")
+        data = json.loads(path.read_text("utf-8"))
+        data["scenes"][2]["end"] += 2.0
+        path.write_text(json.dumps(data), "utf-8")
+        self.assertIn("scene 3", run("check", str(path)).stdout)
+        run("approve", str(path), "3")
+        self.assertEqual(run("check", str(path)).returncode, 0)
+        self.assertEqual(run("change", str(path), "1", "shorter").returncode, 0)
+        asked = run("check", str(path))
+        self.assertEqual(asked.returncode, 1)
+        self.assertIn("the user asked for a change: shorter", asked.stdout)
+        # "export anyway" is recorded and kept
+        run("waive", str(path))
+        self.assertEqual(run("check", str(path)).returncode, 0)
+        self.assertTrue(json.loads(path.read_text("utf-8"))["waived"])
+        # no storyboard asked for: nothing to check; a broken one is refused with a reason
+        self.assertEqual(run("check", str(self.dir / "none.json")).returncode, 0)
+        path.write_text(json.dumps({"scenes": [{"start": 0, "end": 3}, {"start": 2, "end": 5}]}), "utf-8")
+        overlap = run("table", str(path))
+        self.assertNotEqual(overlap.returncode, 0)
+        self.assertIn("before scene 1 ends", overlap.stderr)
+        # the instructions send Claude to it before the final export
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("storyboard.py check", skill)
+        self.assertIn("references/storyboard.md", skill)
+        ref = (ROOT / "references" / "storyboard.md").read_text("utf-8")
+        for kept in ("OK 1, 2, 4; change 3: shorter", "Only the final export is gated", "waive"):
+            self.assertIn(kept, ref)
+
+    def test_98_storyboard_page_opens_without_a_server(self):
+        work = self.dir / "sbpage"
+        work.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=25:d=6", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", str(work / "draft.mp4")], check=True)
+        (work / "storyboard.json").write_text(json.dumps({"title": "T", "scenes": [
+            {"start": 0, "end": 2, "say": "Hola </script><b>x</b>", "show": "title", "job": "hook"},
+            {"start": 2, "end": 6, "say": "", "show": "end card", "job": "ask"}]}), "utf-8")
+        script = str(SCRIPTS / "storyboard.py")
+        run = lambda *a: subprocess.run([sys.executable, "-I", script, *a], capture_output=True, text=True, encoding="utf-8", cwd=work)
+        run("approve", "storyboard.json", "1")
+        r = run("page", "storyboard.json", "--video", "draft.mp4")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        html = (work / "storyboard.html").read_text("utf-8")
+        self.assertEqual(html.count("</script>"), 2)                       # the user's words can't close the data block
+        data = json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1))
+        self.assertEqual(data["video"], "draft.mp4")                      # relative: the page works from a double-click
+        self.assertEqual([s["status"] for s in data["scenes"]], ["ok", "waiting"])
+        self.assertEqual(data["scenes"][0]["say"], "Hola </script><b>x</b>")
+        for s in data["scenes"]:
+            self.assertTrue((work / s["frame"]).stat().st_size > 500, s["frame"])
+        self.assertNotIn("http", html.replace("http-equiv", ""))           # nothing is loaded from the internet
+        self.assertIn("Copy my answer", html)
+        # without a video: still a page, no pictures
+        r = run("page", "storyboard.json", "--out", "plain.html")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIsNone(json.loads(re.search(r'id="data" type="application/json">(.*?)</script>',
+                                               (work / "plain.html").read_text("utf-8"), re.S).group(1))["video"])
+        self.assertEqual(run("page", "storyboard.json", "--video", "nope.mp4").returncode, 1)
+
+    def test_99_pace_of_a_reference_against_your_edit(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "pace"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        src = ["-f", "lavfi", "-i"]
+        # a fast edit (twelve half-second shots), and a picture that never changes
+        ff(*src, "testsrc2=s=360x640:r=25:d=0.5", *src, "smptebars=s=360x640:r=25:d=0.5", "-filter_complex",
+           "[0:v][1:v]" * 6 + "concat=n=12:v=1:a=0", "-pix_fmt", "yuv420p", "fast.mp4")
+        ff(*src, "color=c=gray:s=360x640:r=25:d=6", "-pix_fmt", "yuv420p", "still.mp4")
+        pace = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "pace.py"), *a], cwd=work,
+                                         capture_output=True, text=True, encoding="utf-8")
+        said = lambda n, step, first: {"segments": [{"words": [{"start": first + i * step, "word": " w"} for i in range(n)]}]}
+        (work / "fast-words.json").write_text(json.dumps(said(18, 0.3, 0.2)), "utf-8")      # about 3.3 words a second
+        (work / "slow-words.json").write_text(json.dumps(said(8, 0.7, 1.5)), "utf-8")       # about 1.4 words a second
+        r = pace("measure", "fast.mp4", "--transcript", "fast-words.json", "--out", "fast.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fast = json.loads((work / "fast.json").read_text("utf-8"))
+        self.assertEqual(fast["changes"], 11)                                  # the eleven cuts, found
+        self.assertLess(fast["longest_still_seconds"], 0.8)
+        self.assertAlmostEqual(fast["words_per_second"], 3.33, delta=0.1)
+        self.assertAlmostEqual(fast["first_word_seconds"], 0.2)
+        r = pace("measure", "still.mp4", "--transcript", "slow-words.json", "--out", "still.json")
+        still = json.loads((work / "still.json").read_text("utf-8"))
+        self.assertEqual((still["changes"], still["longest_still_seconds"]), (0, 6.0))
+        self.assertAlmostEqual(still["words_per_second"], 1.43, delta=0.1)
+        # a video against itself is within the tolerance; a slow one against a fast reference is not, and says why
+        same = pace("compare", "fast.json", "fast.json")
+        self.assertEqual(same.returncode, 0, same.stdout)
+        self.assertIn("Within the tolerance", same.stdout)
+        far = pace("compare", "fast.json", "still.json")
+        self.assertEqual(far.returncode, 1)
+        self.assertIn("The picture changes less often than in the reference", far.stdout)
+        self.assertIn("longest still stretch is longer", far.stdout)
+        self.assertIn("The voice is slower", far.stdout)
+        self.assertIn("The first word comes later", far.stdout)
+        # no transcript: the picture numbers only
+        plain = pace("measure", "fast.mp4", "--out", "plain.json")
+        self.assertIn("no transcript given", plain.stdout)
+        self.assertEqual(pace("compare", "plain.json", "plain.json").returncode, 0)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("references/reference-style.md", skill)
+        self.assertIn("pace.py compare", (ROOT / "references" / "reference-style.md").read_text("utf-8"))
+
+    def test_100_finished_steps_are_remembered_and_a_stretch_can_be_previewed(self):
+        work = self.dir / "cache"
+        work.mkdir()
+        stage = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "stage.py"), *a], cwd=work,
+                                          capture_output=True, text=True, encoding="utf-8")
+        (work / "props.json").write_text('{"text": "Hola"}', "utf-8")
+        (work / "fonts").mkdir()
+        (work / "fonts" / "a.ttf").write_bytes(b"font")
+        (work / "title.mov").write_bytes(b"x" * 3000)
+        args = ["title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 25fps"]
+        first = stage("check", *args)
+        self.assertEqual(first.returncode, 1)
+        self.assertIn("never made before", first.stdout)
+        self.assertEqual(stage("save", *args).returncode, 0)
+        hit = stage("check", *args)
+        self.assertEqual((hit.returncode, hit.stdout.startswith("HIT")), (0, True), hit.stdout)
+        (work / "props.json").write_text('{"text": "Adios"}', "utf-8")                 # an input changed
+        miss = stage("check", *args)
+        self.assertEqual(miss.returncode, 1)
+        self.assertIn("changed: props.json", miss.stdout)
+        stage("save", *args)
+        (work / "fonts" / "a.ttf").write_bytes(b"other")                                # a file inside a folder input
+        self.assertIn("changed: fonts", stage("check", *args).stdout)
+        stage("save", *args)
+        other = stage("check", "title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps")
+        self.assertIn("settings changed: 1080x1920 30fps", other.stdout)                # a setting changed
+        stage("save", "title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps")
+        args = ["title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps"]
+        self.assertEqual(stage("check", *args).returncode, 0)
+        (work / "title.mov").write_bytes(b"y" * 3000)                                   # the output was altered
+        self.assertIn("output file was changed", stage("check", *args).stdout)
+        stage("save", *args)
+        (work / "title.mov").unlink()
+        self.assertIn("output file is gone", stage("check", *args).stdout)
+        self.assertEqual(stage("save", *args).returncode, 1)                            # nothing to record
+        (work / "title.mov").write_bytes(b"z" * 3000)
+        stage("save", *args)
+        self.assertIn("title:", stage("status").stdout)
+        self.assertEqual(stage("clear", "title").returncode, 0)
+        self.assertEqual(stage("check", *args).returncode, 1)
+        self.assertTrue((work / "title.mov").exists())                                  # clear never deletes files
+        self.assertEqual(stage("check", "x", "--out", "title.mov", "--inputs", "nope.json").returncode, 1)
+        (work / ".stages.json").write_text("{ not json", "utf-8")                       # a damaged record: just redo
+        self.assertEqual(stage("check", *args).returncode, 1)
+
+        # a stretch of an edit: ten one-second colours, a red graphic from 5 s to 6 s, a caption from 7.4 s
+        colours = ["0x202020", "0x2040ff", "0x20ff40", "0xffff20", "0xff20ff", "0x20ffff", "0x808080", "0xffffff", "0x804000", "0x004080"]
+        ins = [x for c in colours for x in ("-f", "lavfi", "-i", f"color=c={c}:s=320x568:r=25:d=1")]
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        ff(*ins, "-f", "lavfi", "-i", "sine=f=300:d=10", "-filter_complex", "".join(f"[{i}:v]" for i in range(10)) + "concat=n=10:v=1:a=0[v]",
+           "-map", "[v]", "-map", "10:a", "-pix_fmt", "yuv420p", "-c:a", "aac", "base.mp4")
+        ff("-f", "lavfi", "-i", "color=c=red:s=320x568:r=25:d=1", "-pix_fmt", "yuv420p", "red.mp4")
+        section = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "section.py"), *a], cwd=work,
+                                            capture_output=True, text=True, encoding="utf-8")
+
+        def frames(name):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-vf", "scale=1:1,format=rgb24", "-f", "rawvideo", "-"],
+                                 cwd=work, capture_output=True).stdout
+            return [tuple(raw[i * 3:i * 3 + 3]) for i in range(len(raw) // 3)]
+
+        red = lambda c: c[0] > 240 and c[1] < 20
+        r = section("base.mp4", "--from", "4", "--to", "7", "--overlay", "red.mp4@5", "--out", "p.mp4")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fr = frames("p.mp4")                                                           # starts at 3.5 s, first frame 3.52
+        self.assertAlmostEqual(len(fr), 100, delta=2)                                  # 4 s of frames: the stretch and 0.5 s each side
+        on = [i for i, c in enumerate(fr) if red(c)]
+        self.assertAlmostEqual(3.52 + on[0] / 25, 5.0, delta=0.05)                     # the graphic lands at its own second
+        self.assertAlmostEqual(3.52 + (on[-1] + 1) / 25, 6.0, delta=0.05)
+        self.assertEqual(len(on), on[-1] - on[0] + 1)
+        self.assertTrue(fr[10][0] > 200 and fr[10][1] > 200 and fr[10][2] < 80)       # 3.9 s: the base picture, yellow
+        info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(work / "p.mp4")],
+                                         capture_output=True, text=True).stdout)
+        self.assertEqual({s["codec_type"] for s in info["streams"]}, {"video", "audio"})
+        self.assertEqual(info["streams"][0]["width"], 160)                              # half size
+        # a graphic that began before the stretch is picked up where it is
+        r = section("base.mp4", "--from", "5.4", "--to", "6.5", "--overlay", "red.mp4@5", "--out", "q.mp4")
+        on = [i for i, c in enumerate(frames("q.mp4")) if red(c)]
+        self.assertAlmostEqual(4.92 + on[0] / 25, 5.0, delta=0.05)
+        self.assertAlmostEqual(4.92 + (on[-1] + 1) / 25, 6.0, delta=0.05)
+        # errors say what is wrong
+        self.assertIn("--to must be after --from", section("base.mp4", "--from", "5", "--to", "4").stderr)
+        self.assertIn("is after its end", section("base.mp4", "--from", "30", "--to", "31").stderr)
+        self.assertIn("file@seconds", section("base.mp4", "--from", "1", "--to", "2", "--overlay", "red.mp4").stderr)
+        if shutil.which("fc-list") and subprocess.run(["fc-list"], capture_output=True, text=True).stdout.strip():
+            (work / "c.ass").write_text("[Script Info]\nScriptType: v4.00+\nPlayResX: 320\nPlayResY: 568\n\n[V4+ Styles]\n"
+                                        "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment\n"
+                                        "Style: Default,DejaVu Sans,40,&H00000000,&H00000000,&H00000000,1,1,0,0,5\n\n[Events]\n"
+                                        "Format: Layer, Start, End, Style, Name, MarkerLayer, Effect, Text\n"
+                                        "Dialogue: 0,0:00:07.40,0:00:08.00,Default,,0,,HELLO\n", "utf-8")
+            r = section("base.mp4", "--from", "6.8", "--to", "8", "--ass", "c.ass", "--out", "c.mp4", "--scale", "1")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            def darkest(t):
+                raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", "c.mp4", "-frames:v", "1", "-vf", "format=gray",
+                                      "-f", "rawvideo", "-"], cwd=work, capture_output=True).stdout
+                return min(raw)
+            self.assertEqual(darkest(0.9), 255)                                         # 7.2 s: white, no caption yet
+            self.assertLess(darkest(1.4), 100)                                          # 7.7 s: the caption's letters
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        order = skill.split("### Build order", 1)[1].split("## Rule 0", 1)[0]
+        at = lambda text: order.index(text)
+        # the slowest step, the masks, comes after the cut is final and the draft is approved
+        self.assertLess(at("Render the clean edit"), at("Second pass"))
+        self.assertLess(at("Second pass"), at("**Draft for approval:**"))
+        self.assertLess(at("**Draft for approval:**"), at("Retouch and background blur"))
+        self.assertLess(at("Retouch and background blur"), at("Letters behind the speaker"))
+        self.assertLess(at("Letters behind the speaker"), at("Final export"))
+        spanish = (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8").split("## Regla 0", 1)[0]
+        self.assertLess(spanish.index("Segunda pasada"), spanish.index("Borrador para aprobar"))
+        self.assertLess(spanish.index("Borrador para aprobar"), spanish.index("Retoque y desenfoque de fondo"))
+        self.assertIn("references/render-cache.md", skill)
+        ref = (ROOT / "references" / "render-cache.md").read_text("utf-8")
+        for kept in ("stage.py check", "section.py", "not the deliverable", "final export"):
+            self.assertIn(kept, ref)
+
+    def test_101_one_check_with_a_fix_loop(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "final"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        tag = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+        tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+        ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4", "-f", "lavfi", "-i", "sine=f=300:r=48000:d=4", "-vf", tag,
+           "-af", "adelay=300:all=1", "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", *tags, "-c:a", "aac", "good.mp4")
+        ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4", "-f", "lavfi", "-i", "sine=f=300:r=48000:d=3.5", "-vf",
+           "drawbox=enable='between(n,40,42)':color=black:t=fill", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "bad.mov")
+        (work / "caps.json").write_text(json.dumps([{"start": 0.3, "end": 1.5, "words": [[0.3, 0.6, "Tres"], [0.6, 1.0, "errores"]]}]), "utf-8")
+        final = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "finalcheck.py"), *a], cwd=work,
+                                          capture_output=True, text=True, encoding="utf-8")
+        ok = final("good.mp4", "--captions", "caps.json")
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        self.assertIn('The first 3 seconds say: "Tres errores"', ok.stdout)
+        self.assertIn("Result: PASS", ok.stdout)
+        self.assertIn("not checked", final("good.mp4").stdout)                         # without captions it says so
+        # a bad export: every finding comes with what to do, and the same failure three times ends the loop
+        first = final("bad.mov", "--captions", "caps.json")
+        self.assertEqual(first.returncode, 1)
+        for found in ("black picture", "picture 4.00 s but sound 3.50 s", "is clipped"):
+            self.assertIn(found, first.stdout)
+        self.assertIn("Fix: A piece of picture is missing", first.stdout)
+        self.assertIn("Fix: Picture and sound end at different times", first.stdout)
+        self.assertIn("2 more tries", first.stdout)
+        self.assertEqual(final("bad.mov", "--captions", "caps.json").returncode, 1)
+        stuck = final("bad.mov", "--captions", "caps.json")
+        self.assertEqual(stuck.returncode, 2)
+        self.assertIn("STUCK", stuck.stdout)
+        self.assertIn("Stop. Tell the user", stuck.stdout)
+        self.assertEqual(final("bad.mov", "--captions", "caps.json", "--fresh").returncode, 1)   # a new record
+        # a fixed export passes and the count starts again
+        (work / "bad.mov").unlink()
+        (work / "good.mp4").replace(work / "bad.mov")
+        self.assertEqual(final("bad.mov", "--captions", "caps.json").returncode, 0)
+        self.assertEqual(json.loads((work / "bad-rounds.json").read_text("utf-8")), [])
+        self.assertTrue((work / "bad-final-check.txt").exists())
+        self.assertEqual(final("missing.mp4").returncode, 1)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("finalcheck.py", skill)
+        self.assertIn("finalcheck.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
+
+    def test_102_masks_can_be_built_on_several_cores(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "maskpar"
+        work.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=64x48:r=25:d=9.6", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", str(work / "clean.mp4")], check=True)           # 240 frames
+        # a stand-in for mask.py: the same options, and every frame it writes is a flat grey equal to its frame number
+        (work / "fakemask.py").write_text(
+            "import argparse, os, subprocess, sys\n"
+            "p = argparse.ArgumentParser(); p.add_argument('model'); p.add_argument('source'); p.add_argument('--range', nargs=2, type=int)\n"
+            "p.add_argument('--warm', type=int, default=40); a = p.parse_args()\n"
+            "a0, b0 = a.range\n"
+            "if os.environ.get('NEEDS_JSON') and not os.path.exists('retouch.json'): sys.exit('no retouch.json here')\n"
+            "if os.environ.get('FAIL_AT') and a0 <= int(os.environ['FAIL_AT']) < b0: sys.exit('boom')\n"
+            "for name in ('skin', 'teeth'):\n"
+            "    w = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '16x16', '-r', '25',\n"
+            "                          '-i', '-', '-c:v', 'ffv1', name + '.mkv'], stdin=subprocess.PIPE)\n"
+            "    for i in range(a0, b0): w.stdin.write(bytes([i]) * 256)\n"
+            "    w.stdin.close(); w.wait()\n"
+            "print(f'frames {b0 - a0}, no face 1, found at the frame edge 0, teeth visible 2')\n", "utf-8")
+        par = lambda *a, env=None: subprocess.run([sys.executable, "-I", str(SCRIPTS / "retouch" / "maskpar.py"), "model.task", "clean.mp4",
+                                                   "--worker", "fakemask.py", *a], cwd=work, capture_output=True, text=True,
+                                                  encoding="utf-8", env={**os.environ, **(env or {})})
+
+        def values(name):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-f", "rawvideo", "-pix_fmt", "gray", "-"], cwd=work,
+                                 capture_output=True).stdout
+            return [raw[i * 256] for i in range(len(raw) // 256)]
+
+        r = par("--jobs", "3")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("(2 stretches at once)", r.stdout)                    # 240 frames: no stretch under 100 frames
+        self.assertIn("frames 240, no face 2,", r.stdout)                    # the counts of both stretches added up
+        for name in ("skin.mkv", "teeth.mkv"):
+            self.assertEqual(values(work / name), list(range(240)), name)    # every frame once, in order, none lost at the join
+        self.assertEqual([p.name for p in work.glob(".maskpar-*")], [])      # its working folder is gone
+        one = par("--jobs", "1")
+        self.assertIn("(1 stretches at once)", one.stdout)
+        self.assertEqual(values(work / "skin.mkv"), list(range(240)))
+        # retouch.json is handed to every stretch; a failing stretch leaves the earlier masks as they were
+        (work / "retouch.json").write_text("{}", "utf-8")
+        self.assertEqual(par("--jobs", "2", env={"NEEDS_JSON": "1"}).returncode, 0)
+        (work / "retouch.json").unlink()
+        self.assertEqual(par("--jobs", "2", env={"NEEDS_JSON": "1"}).returncode, 1)
+        (work / "skin.mkv").write_bytes(b"previous")
+        failed = par("--jobs", "2", env={"FAIL_AT": "200"})
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("frames 120-239 failed", failed.stdout + failed.stderr)
+        self.assertEqual((work / "skin.mkv").read_bytes(), b"previous")
+        self.assertEqual([p.name for p in work.glob(".maskpar-*")], [])
+        # --verify compares one core with several, frame by frame
+        v = par("--verify", "--verify-frames", "240", "--jobs", "2")
+        self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
+        self.assertIn("Result: OK", v.stdout)
+        self.assertIn("skin.mkv: differs by 0.000", v.stdout)
+
+        # mask.py itself: the same masks by default, and with --range only that stretch is written (the warm-up frames
+        # are tracked, not written). It runs here on stand-in libraries, since MediaPipe and OpenCV are not needed to
+        # check the frame handling; the tracker records the time of every frame it is given.
+        fakes = work / "fakes"
+        (fakes / "mediapipe" / "tasks" / "python").mkdir(parents=True)
+        (fakes / "cv2.py").write_text(
+            "import numpy as np, os\n"
+            "COLOR_BGR2RGB = COLOR_BGR2YCrCb = MORPH_ELLIPSE = 0\n"
+            "CAP_PROP_FRAME_WIDTH, CAP_PROP_FRAME_HEIGHT, CAP_PROP_FPS = 3, 4, 5\n"
+            "class VideoCapture:\n"
+            "    def __init__(self, path): self.n = 0\n"
+            "    def get(self, prop): return {3: 32, 4: 24, 5: 25}[prop]\n"
+            "    def read(self):\n"
+            "        self.n += 1\n"
+            "        return (self.n <= 60), np.zeros((24, 32, 3), np.uint8)\n"
+            "    def release(self): pass\n"
+            "def cvtColor(frame, code): return frame\n"
+            "def getStructuringElement(shape, size): return np.zeros(size, np.uint8)\n", "utf-8")
+        (fakes / "mediapipe" / "__init__.py").write_text(
+            "class ImageFormat: SRGB = 1\nclass Image:\n    def __init__(self, image_format, data): pass\n", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "__init__.py").write_text("", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "python" / "__init__.py").write_text("class BaseOptions:\n    def __init__(self, **k): pass\n", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "python" / "vision.py").write_text(
+            "import os\n"
+            "class RunningMode: VIDEO = 1; IMAGE = 2\n"
+            "class FaceLandmarkerOptions:\n    def __init__(self, **k): self.k = k\n"
+            "class _Result:\n    face_landmarks = []\n"
+            "class FaceLandmarker:\n"
+            "    @classmethod\n    def create_from_options(cls, options): return cls()\n"
+            "    def __enter__(self): return self\n    def __exit__(self, *a): pass\n    def close(self): pass\n"
+            "    def detect(self, image): return _Result()\n"
+            "    def detect_for_video(self, image, ts):\n"
+            "        open(os.environ['TRACK_LOG'], 'a').write(f'{ts}\\n'); return _Result()\n", "utf-8")
+        env = {**os.environ, "PYTHONPATH": str(fakes), "TRACK_LOG": str(work / "tracked.txt")}
+        mask = lambda *a: subprocess.run([sys.executable, str(SCRIPTS / "retouch" / "mask.py"), "model.task", "clean.mp4", *a],
+                                         cwd=work, capture_output=True, text=True, encoding="utf-8", env=env)
+        count = lambda name: len(values_raw(name))
+
+        def values_raw(name):
+            return subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-f", "rawvideo", "-pix_fmt", "gray", "-"], cwd=work,
+                                  capture_output=True).stdout
+
+        r = mask()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("frames 60,", r.stdout)
+        self.assertEqual(count("skin.mkv"), 60 * 32 * 24)
+        self.assertEqual(len((work / "tracked.txt").read_text().split()), 60)
+        (work / "tracked.txt").unlink()
+        r = mask("--range", "30", "45", "--warm", "10")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("frames 15,", r.stdout)
+        self.assertEqual(count("skin.mkv"), 15 * 32 * 24)                           # only the stretch is written
+        tracked = [int(x) for x in (work / "tracked.txt").read_text().split()]
+        self.assertEqual(tracked, [int(i * 1000 / 25) for i in range(20, 45)])       # 10 warm-up frames, then 15; none after
+        skin_name = ("maskpar.py", "mask.py")
+        text = (REPO / "plugins" / "video-editor" / "skills" / "video-editor" / "references" / "retouch.md").read_text("utf-8")
+        for name in skin_name:
+            self.assertIn(name, text)
+
+    def test_103_the_user_manual_is_there(self):
+        pdf = REPO / "docs" / "video-editor-manual.pdf"
+        self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
+        self.assertGreater(pdf.stat().st_size, 20_000)
+        builder = (REPO / "docs" / "manual" / "build_manual.py").read_text("utf-8")
+        compile(builder, "build_manual.py", "exec")                              # the builder is valid Python
+        self.assertIn("VERSION", builder)                                          # the cover takes the version from the skill
+        self.assertIn("docs/video-editor-manual.pdf", (REPO / "README.md").read_text("utf-8"))
+        spanish = REPO / "docs" / "video-editor-manual.es.pdf"
+        self.assertTrue(spanish.read_bytes().startswith(b"%PDF"))
+        self.assertGreater(spanish.stat().st_size, 20_000)
+        self.assertIn("docs/video-editor-manual.es.pdf", (REPO / "README.es.md").read_text("utf-8"))
+        self.assertIn('L("Contents", "Contenido")', builder)                       # every text is written in both languages
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Storyboard</title>
+<style>
+  :root { --bg:#f6f4ef; --ink:#1d1b18; --mute:#6f6a62; --line:#dcd7cc; --card:#fff; --ok:#1f8a4c; --ask:#c2410c; --new:#7c3aed; --acc:#1d1b18; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:var(--bg); color:var(--ink); font:15px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif; }
+  header { padding:14px 20px; border-bottom:1px solid var(--line); background:var(--card); display:flex; gap:16px; align-items:baseline; flex-wrap:wrap; }
+  h1 { font-size:18px; margin:0; }
+  header .meta { color:var(--mute); }
+  main { display:grid; grid-template-columns:minmax(260px,380px) 1fr; gap:24px; padding:20px; max-width:1100px; margin:0 auto; padding-bottom:210px; }
+  @media (max-width:760px) { main { grid-template-columns:1fr; } }
+  .stage { position:sticky; top:12px; align-self:start; }
+  .phone { position:relative; aspect-ratio:9/16; max-height:72vh; margin:0 auto; background:#111; border-radius:22px; overflow:hidden; border:6px solid #111; }
+  .phone video, .phone img.still { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; background:#111; }
+  .phone .empty { position:absolute; inset:0; display:grid; place-items:center; color:#bbb; text-align:center; padding:20px; font-size:13px; }
+  .safe { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; }
+  .safe[hidden] { display:none; }
+  .strip { display:flex; gap:2px; height:26px; margin:12px 0 8px; cursor:pointer; position:relative; }
+  .strip b { flex:1 1 0; display:grid; place-items:center; background:#e6e1d6; font-size:11px; border-radius:4px; color:var(--mute); min-width:12px; }
+  .strip b.ok { background:#cdebd9; color:var(--ok); }
+  .strip b.ask { background:#fbd9c5; color:var(--ask); }
+  .strip b.cur { outline:2px solid var(--ink); }
+  .ctl { display:flex; gap:10px; align-items:center; }
+  .ctl input[type=range] { flex:1; }
+  button { font:inherit; cursor:pointer; border:1px solid var(--line); background:var(--card); border-radius:8px; padding:6px 12px; }
+  button.primary { background:var(--acc); color:#fff; border-color:var(--acc); }
+  button.on-ok { background:var(--ok); color:#fff; border-color:var(--ok); }
+  button.on-ask { background:var(--ask); color:#fff; border-color:var(--ask); }
+  .hint { color:var(--mute); font-size:13px; margin:8px 0 0; }
+  .linkish { border:0; background:none; padding:0; color:var(--mute); text-decoration:underline; }
+  ol { list-style:none; margin:0; padding:0; display:grid; gap:12px; }
+  .scene { display:grid; grid-template-columns:84px 1fr; gap:14px; background:var(--card); border:1px solid var(--line); border-radius:12px; padding:12px; }
+  .scene.cur { border-color:var(--ink); box-shadow:0 0 0 1px var(--ink); }
+  .scene.ok { border-left:5px solid var(--ok); }
+  .scene.ask { border-left:5px solid var(--ask); }
+  .thumb { width:84px; aspect-ratio:9/16; background:#e6e1d6; border-radius:8px; overflow:hidden; cursor:pointer; }
+  .thumb img { width:100%; height:100%; object-fit:cover; display:block; }
+  .top { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; }
+  .num { font-weight:700; }
+  .time { color:var(--mute); font-size:13px; }
+  .job { font-size:12px; background:#ece8de; border-radius:999px; padding:1px 9px; }
+  .badge { font-size:12px; border-radius:999px; padding:1px 9px; }
+  .badge.ok { background:#cdebd9; color:var(--ok); }
+  .badge.new { background:#e9ddfb; color:var(--new); }
+  .badge.ask { background:#fbd9c5; color:var(--ask); }
+  .say { margin:6px 0 2px; font-weight:600; }
+  .say.silent { color:var(--mute); font-weight:400; font-style:italic; }
+  .show { color:var(--mute); margin:0 0 8px; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; }
+  textarea { width:100%; font:inherit; border:1px solid var(--line); border-radius:8px; padding:8px; margin-top:8px; resize:vertical; }
+  footer { position:fixed; left:0; right:0; bottom:0; background:var(--card); border-top:1px solid var(--line); padding:12px 20px; }
+  footer .inner { max-width:1100px; margin:0 auto; display:grid; gap:8px; }
+  footer textarea { margin:0; min-height:56px; }
+  footer .row { align-items:center; justify-content:space-between; }
+  #toast { position:fixed; left:50%; bottom:190px; transform:translateX(-50%); background:var(--ink); color:#fff; padding:8px 14px; border-radius:8px; }
+  #toast[hidden] { display:none; }
+</style>
+</head>
+<body>
+<header>
+  <h1 id="title"></h1>
+  <span class="meta" id="meta"></span>
+</header>
+<main>
+  <section class="stage">
+    <div class="phone" id="phone">
+      <svg class="safe" id="safe" hidden viewBox="0 0 1080 1920" preserveAspectRatio="none" aria-hidden="true">
+        <path fill="rgba(0,0,0,.45)" fill-rule="evenodd" d="M0 0H1080V1920H0Z M40 220H940V1450H40Z"/>
+        <path fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 10" d="M40 220H940V1450H40Z"/>
+      </svg>
+    </div>
+    <div class="strip" id="strip" title="Scenes: click to jump"></div>
+    <div class="ctl">
+      <button id="play" type="button" class="primary">▶ Play</button>
+      <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Scrub">
+      <output id="clock">0.0 s</output>
+    </div>
+    <p class="hint">Click a scene to watch it · <button id="safebtn" type="button" class="linkish" aria-pressed="false">Show safe zone</button> (roughly where app buttons, the caption and the search bar sit)</p>
+  </section>
+  <section>
+    <ol id="scenes"></ol>
+  </section>
+</main>
+<footer>
+  <div class="inner">
+    <textarea id="reply" aria-label="Your answer for Claude" placeholder="Mark each scene OK or Change. Your answer appears here."></textarea>
+    <div class="row">
+      <span id="summary" class="time"></span>
+      <button id="copy" type="button" class="primary">Copy my answer</button>
+    </div>
+  </div>
+</footer>
+<div id="toast" role="status" hidden></div>
+<script id="data" type="application/json">__DATA__</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const $ = id => document.getElementById(id);
+const key = 'storyboard:' + D.title;
+// marks the user made on this page: {fingerprint: {mark: 'ok'|'ask', note}}; a scene that changed has a new fingerprint
+let saved = {};
+try { saved = JSON.parse(localStorage.getItem(key) || '{}'); } catch (e) {}
+const persist = () => { try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} };
+const markOf = s => saved[s.fp] || {};
+const state = s => markOf(s).mark || (s.status === 'ok' ? 'done' : '');
+
+$('title').textContent = D.title;
+$('meta').textContent = `${Math.round(D.total)} s · ${D.scenes.length} scenes`;
+
+let media = null, cur = 0;
+const phone = $('phone');
+if (D.video) {
+  media = document.createElement('video');
+  media.src = D.video; media.playsInline = true; media.preload = 'metadata'; media.controls = false;
+  phone.prepend(media);
+} else {
+  media = document.createElement('img'); media.className = 'still';
+  phone.prepend(media);
+  const note = document.createElement('div'); note.className = 'empty'; note.id = 'noVideo';
+  note.textContent = 'No draft video was given, so scenes show a still. Ask Claude for a draft to watch them move.';
+  phone.append(note);
+}
+
+const fmt = t => t.toFixed(1) + ' s';
+const where = t => { const i = D.scenes.findIndex(s => t < s.end - 0.001); return i === -1 ? D.scenes.length - 1 : i; };
+
+function show(i, play) {
+  cur = i;
+  const s = D.scenes[i];
+  if (D.video) { media.currentTime = s.start + 0.01; if (play) media.play(); }
+  else { if (s.frame) { media.src = s.frame; $('noVideo').hidden = true; } else { media.removeAttribute('src'); $('noVideo').hidden = false; } }
+  draw();
+}
+function toast(text) { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2500); }
+
+function setMark(i, mark) {
+  const s = D.scenes[i], now = markOf(s);
+  if (now.mark === mark) delete saved[s.fp]; else saved[s.fp] = {mark, note: now.note || ''};
+  persist(); draw();
+  if (mark === 'ask' && saved[s.fp]) setTimeout(() => document.querySelector(`#scene-${i} textarea`)?.focus(), 0);
+}
+
+function reply() {
+  const ok = [], asks = [];
+  D.scenes.forEach((s, i) => {
+    const m = markOf(s);
+    if (m.mark === 'ok') ok.push(i + 1);
+    if (m.mark === 'ask') asks.push(`change ${i + 1}: ${(m.note || '').trim() || '(say what)'}`);
+  });
+  const pending = D.scenes.filter(s => state(s) === '').length;
+  const parts = [];
+  if (ok.length) parts.push(ok.length === D.scenes.length ? 'OK all' : 'OK ' + ok.join(', '));
+  parts.push(...asks);
+  return {text: parts.join('; '), pending, ok: ok.length, asks: asks.length};
+}
+
+function draw() {
+  const list = $('scenes'); list.textContent = '';
+  const strip = $('strip'); strip.textContent = '';
+  D.scenes.forEach((s, i) => {
+    const st = state(s);
+    const li = document.createElement('li');
+    li.id = 'scene-' + i;
+    li.className = 'scene ' + (st === 'ok' || st === 'done' ? 'ok' : st === 'ask' ? 'ask' : '') + (i === cur ? ' cur' : '');
+    const thumb = document.createElement('div'); thumb.className = 'thumb';
+    if (s.frame) { const im = document.createElement('img'); im.src = s.frame; im.alt = ''; thumb.append(im); }
+    thumb.onclick = () => show(i, true);
+    const body = document.createElement('div');
+    const top = document.createElement('div'); top.className = 'top';
+    const add = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; top.append(e); };
+    add('num', 'Scene ' + (i + 1)); add('time', fmt(s.start) + '–' + fmt(s.end));
+    if (s.job) add('job', s.job);
+    if (st === 'done') add('badge ok', '✓ approved earlier');
+    else if (s.status === 'changed' && !st) add('badge new', 'changed since your OK');
+    else if (s.status === 'change' && !st) add('badge ask', '✎ change asked, now made?');
+    const say = document.createElement('p'); say.className = 'say' + (s.say ? '' : ' silent'); say.textContent = s.say || '(no speech)';
+    const sh = document.createElement('p'); sh.className = 'show'; sh.textContent = s.show || '';
+    const row = document.createElement('div'); row.className = 'row';
+    const okb = document.createElement('button'); okb.type = 'button'; okb.textContent = '👍 OK';
+    if (st === 'ok' || st === 'done') okb.className = 'on-ok';
+    okb.onclick = () => st === 'done' ? toast('Already approved. Press Change to ask for something new.') : setMark(i, 'ok');
+    const chb = document.createElement('button'); chb.type = 'button'; chb.textContent = '✎ Change';
+    if (st === 'ask') chb.className = 'on-ask';
+    chb.onclick = () => setMark(i, 'ask');
+    const pb = document.createElement('button'); pb.type = 'button'; pb.textContent = '▶ Watch'; pb.onclick = () => show(i, true);
+    row.append(okb, chb, pb);
+    body.append(top, say, sh, row);
+    if (st === 'ask') {
+      const ta = document.createElement('textarea'); ta.rows = 2; ta.placeholder = 'What should change? (shorter, no product tag, another picture…)';
+      ta.value = markOf(s).note || '';
+      ta.oninput = () => { saved[s.fp].note = ta.value; persist(); update(); };
+      body.append(ta);
+    }
+    li.append(thumb, body);
+    list.append(li);
+    const seg = document.createElement('b'); seg.textContent = i + 1;
+    seg.style.flexGrow = Math.max(0.4, s.end - s.start);
+    seg.className = (st === 'ok' || st === 'done' ? 'ok ' : st === 'ask' ? 'ask ' : '') + (i === cur ? 'cur' : '');
+    seg.onclick = () => show(i, false);
+    strip.append(seg);
+  });
+  update();
+}
+
+function update() {
+  const r = reply();
+  $('reply').value = r.text;
+  const bits = [];
+  if (r.ok) bits.push(`${r.ok} OK`);
+  if (r.asks) bits.push(`${r.asks} to change`);
+  if (r.pending) bits.push(`${r.pending} not answered`);
+  $('summary').textContent = bits.join(' · ') || 'Nothing marked yet';
+}
+
+$('copy').onclick = async () => {
+  const text = $('reply').value.trim();
+  if (!text) { toast('Mark a scene first.'); return; }
+  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it to Claude.'); }
+  catch (e) { $('reply').select(); toast('Press Ctrl+C (or ⌘C) to copy.'); }
+};
+$('safebtn').onclick = () => {
+  const svg = $('safe'), on = svg.hasAttribute('hidden');       // an SVG element has no .hidden property, only the attribute
+  on ? svg.removeAttribute('hidden') : svg.setAttribute('hidden', '');
+  $('safebtn').setAttribute('aria-pressed', String(on)); $('safebtn').textContent = on ? 'Hide safe zone' : 'Show safe zone';
+};
+$('play').onclick = () => {
+  if (!D.video) { show((cur + 1) % D.scenes.length, false); return; }
+  media.paused ? media.play() : media.pause();
+};
+$('scrub').max = D.total;
+$('scrub').oninput = e => { if (D.video) media.currentTime = +e.target.value; else show(where(+e.target.value), false); };
+if (D.video) {
+  media.addEventListener('play', () => $('play').textContent = '❚❚ Pause');
+  media.addEventListener('pause', () => $('play').textContent = '▶ Play');
+  media.addEventListener('timeupdate', () => {
+    const t = media.currentTime; $('scrub').value = t; $('clock').textContent = fmt(t);
+    const i = where(t); if (i !== cur) { cur = i; draw(); }
+  });
+} else { $('play').textContent = 'Next scene ›'; }
+document.addEventListener('keydown', e => {
+  if (e.target.tagName === 'TEXTAREA') return;
+  if (e.code === 'Space') { e.preventDefault(); $('play').click(); }
+  if (e.key === 'ArrowRight') show(Math.min(D.scenes.length - 1, cur + 1), false);
+  if (e.key === 'ArrowLeft') show(Math.max(0, cur - 1), false);
+});
+show(0, false);
+</script>
+</body>
+</html>

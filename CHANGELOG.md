@@ -2,6 +2,43 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-11-30 · version 2.23.0
+
+### New
+- **A user manual in PDF**, in English (`docs/video-editor-manual.pdf`, 13 pages) and Spanish (`docs/video-editor-manual.es.pdf`): installing, a first edit step by step, the
+  storyboard, editing like another video, quicker changes, several videos at once, your settings, what is checked, updates,
+  reporting problems, privacy, and what to do when something goes wrong.
+- **Changes redo only what changed, and you can preview one stretch.** The skill remembers which slow render steps are
+  already done (the retouch, each graphic, the letters behind you), so changing a title doesn't redo the retouch. And it
+  can show one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place, so you
+  don't wait for a full render to judge a change. The final export is always made in full and checked.
+- **Retouch masks on several cores.** Building the masks is the slowest part of a retouch and used one core.
+  `maskpar.py` splits the video into stretches, builds them at the same time and joins them: about twice as fast on 4 cores
+  in a test (31 s to 16 s for 600 frames). The masks are not bit-identical where the tracker loses the face, so it has a
+  `--verify` that compares both ways on your own footage first, and the old `mask.py` is unchanged by default.
+- **One check for a finished export, with a fix loop.** `finalcheck.py` runs the export check and the opening check
+  together, says what to fix for each problem (a stray frame, a clipped first word, picture and sound ending apart),
+  and counts the rounds. After three rounds of the same failure it stops and asks you, instead of trying again on its own.
+- **The slowest step now comes last.** Retouch and background blur are built frame by frame, and any later change to the
+  cut, the grade or a filler removed made them wrong and started them again. Now the cut is settled and a draft without
+  retouch is shown for your approval first, and only then are the masks built. If anyone but you is recognisable in the
+  footage, the old order stays, so no draft shows their face.
+- **Edit "like this video", with numbers.** Give a reel or video as a reference: Claude studies the look, measures its
+  pace (how often the picture changes, the longest stretch with nothing changing, words a second, when the first word
+  comes), and after the edit measures yours and says where it differs and what to try. Only the format, type and pace
+  are borrowed, never the creator's lines or footage.
+- **A storyboard you approve scene by scene.** Ask for a storyboard and Claude shows a table: the time, what is said,
+  what is on screen and what each scene is for (hook, point, proof, ask). Reply like "OK 1, 2, 4; change 3: shorter".
+  Only the scenes you name are approved, and only the scenes you marked get changed.
+- **A page for the storyboard.** With a draft video, Claude makes `storyboard.html`: double-click it and your draft plays
+  in a phone frame, each scene has a picture, and you press 👍 OK or ✎ Change (and say what) on each one. It can show
+  roughly where the app buttons and the search bar sit. Press "Copy my answer" and paste it in the chat. It needs no
+  server and loads nothing from the internet; the pictures stay in the project folder.
+- **The final export waits for your OK.** An approval is tied to the scene as you saw it, so a scene changed afterwards
+  asks again, and `storyboard.py check` stops the final export until every scene is approved. Moving a scene in time
+  doesn't count as a change; making it longer or shorter does. Say "export anyway" and it carries on and remembers.
+  Test renders and previews are never held up, and an edit without a storyboard works exactly as before.
+
 ## 2026-11-28 · version 2.22.0
 
 ### New
@@ -17,7 +54,6 @@ What each update of the video-editor skill brings. Newest first.
 - **Captions people can read in time.** Captions now warn when two or more words flash by in under 0.8 s, when a
   caption goes faster than about 21 letters a second, or when one would wrap to more than two lines, with the times
   and what to change.
-
 ## 2026-11-28 · version 2.21.0
 
 ### Changed
