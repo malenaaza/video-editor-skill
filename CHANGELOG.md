@@ -5,6 +5,10 @@ What each update of the video-editor skill brings. Newest first.
 ## 2026-11-30 · version 2.22.0
 
 ### New
+- **Edit "like this video", with numbers.** Give a reel or video as a reference: Claude studies the look, measures its
+  pace (how often the picture changes, the longest stretch with nothing changing, words a second, when the first word
+  comes), and after the edit measures yours and says where it differs and what to try. Only the format, type and pace
+  are borrowed, never the creator's lines or footage.
 - **A storyboard you approve scene by scene.** Ask for a storyboard and Claude shows a table: the time, what is said,
   what is on screen and what each scene is for (hook, point, proof, ask). Reply like "OK 1, 2, 4; change 3: shorter".
   Only the scenes you name are approved, and only the scenes you marked get changed.

@@ -1856,6 +1856,53 @@ class SkillTest(unittest.TestCase):
                                                (work / "plain.html").read_text("utf-8"), re.S).group(1))["video"])
         self.assertEqual(run("page", "storyboard.json", "--video", "nope.mp4").returncode, 1)
 
+    def test_99_pace_of_a_reference_against_your_edit(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "pace"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        src = ["-f", "lavfi", "-i"]
+        # a fast edit (twelve half-second shots), and a picture that never changes
+        ff(*src, "testsrc2=s=360x640:r=25:d=0.5", *src, "smptebars=s=360x640:r=25:d=0.5", "-filter_complex",
+           "[0:v][1:v]" * 6 + "concat=n=12:v=1:a=0", "-pix_fmt", "yuv420p", "fast.mp4")
+        ff(*src, "color=c=gray:s=360x640:r=25:d=6", "-pix_fmt", "yuv420p", "still.mp4")
+        pace = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "pace.py"), *a], cwd=work,
+                                         capture_output=True, text=True, encoding="utf-8")
+        said = lambda n, step, first: {"segments": [{"words": [{"start": first + i * step, "word": " w"} for i in range(n)]}]}
+        (work / "fast-words.json").write_text(json.dumps(said(18, 0.3, 0.2)), "utf-8")      # about 3.3 words a second
+        (work / "slow-words.json").write_text(json.dumps(said(8, 0.7, 1.5)), "utf-8")       # about 1.4 words a second
+        r = pace("measure", "fast.mp4", "--transcript", "fast-words.json", "--out", "fast.json")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fast = json.loads((work / "fast.json").read_text("utf-8"))
+        self.assertEqual(fast["changes"], 11)                                  # the eleven cuts, found
+        self.assertLess(fast["longest_still_seconds"], 0.8)
+        self.assertAlmostEqual(fast["words_per_second"], 3.33, delta=0.1)
+        self.assertAlmostEqual(fast["first_word_seconds"], 0.2)
+        r = pace("measure", "still.mp4", "--transcript", "slow-words.json", "--out", "still.json")
+        still = json.loads((work / "still.json").read_text("utf-8"))
+        self.assertEqual((still["changes"], still["longest_still_seconds"]), (0, 6.0))
+        self.assertAlmostEqual(still["words_per_second"], 1.43, delta=0.1)
+        # a video against itself is within the tolerance; a slow one against a fast reference is not, and says why
+        same = pace("compare", "fast.json", "fast.json")
+        self.assertEqual(same.returncode, 0, same.stdout)
+        self.assertIn("Within the tolerance", same.stdout)
+        far = pace("compare", "fast.json", "still.json")
+        self.assertEqual(far.returncode, 1)
+        self.assertIn("The picture changes less often than in the reference", far.stdout)
+        self.assertIn("longest still stretch is longer", far.stdout)
+        self.assertIn("The voice is slower", far.stdout)
+        self.assertIn("The first word comes later", far.stdout)
+        # no transcript: the picture numbers only
+        plain = pace("measure", "fast.mp4", "--out", "plain.json")
+        self.assertIn("no transcript given", plain.stdout)
+        self.assertEqual(pace("compare", "plain.json", "plain.json").returncode, 0)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("references/reference-style.md", skill)
+        self.assertIn("pace.py compare", (ROOT / "references" / "reference-style.md").read_text("utf-8"))
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

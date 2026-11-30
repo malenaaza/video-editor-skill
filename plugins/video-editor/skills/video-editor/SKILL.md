@@ -28,6 +28,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | White balance, a part in black and white, a push in on the face | `references/look.md` |
 | Shorts from a wide video, screen recordings, YouTube chapters and thumbnail | `references/youtube.md` |
 | Hashtags for the ready-to-post pack | `references/posting.md` |
+| The user gives a video or reel to edit "like this one" (its look and pace) | `references/reference-style.md` |
 | The user asks for a storyboard or a plan to approve, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |
@@ -195,7 +196,7 @@ Check in this order:
 
 If a folder called `B-roll kit` exists, or `my-setup.md` names a `B-roll folder:`, pull the logo, photos and graphics from it. Product photos and clips in it can pop in when the speaker names the product (`references/graphics.md`, Product pop-in from B-roll). Note at the start which product images the folder holds (they belong to this video; an empty folder means none) and write them in `project.md`: the cover uses them (`references/cover.md`).
 
-When the user wants to borrow the style of creators they admire, borrow the format, type and pacing only. Never reuse another creator's lines, titles or footage.
+When the user wants to borrow the style of creators they admire, borrow the format, type and pacing only. Never reuse another creator's lines, titles or footage. For one edit "like this video", measure the reference with `pace.py` and compare yours after: `references/reference-style.md`.
 
 ## Rule 6: Format and quality
 

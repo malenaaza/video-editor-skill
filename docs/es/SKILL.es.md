@@ -30,6 +30,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | Balance de blancos, una parte en blanco y negro, un acercamiento a la cara | `references/look.md` |
 | Shorts a partir de un vídeo horizontal, grabaciones de pantalla, capítulos y miniatura de YouTube | `references/youtube.md` |
 | Hashtags para el paquete listo para publicar | `references/posting.md` |
+| El usuario da un vídeo o reel para editar "como este" (su aspecto y su ritmo) | `references/reference-style.md` |
 | El usuario pide un storyboard o un plan que aprobar, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
 | Una ficha de marca, o se cambia un ajuste de una marca que ya tiene ficha | `references/brand-sheet.md` |
@@ -197,7 +198,7 @@ Comprueba en este orden:
 
 Si existe una carpeta llamada `B-roll kit`, o `my-setup.md` nombra una `B-roll folder:`, saca de ella el logo, las fotos y los gráficos. Las fotos y clips de producto que contiene pueden aparecer cuando quien habla nombra el producto (`references/graphics.md`, Aparición de producto desde el B-roll). Anota al principio qué imágenes de producto contiene la carpeta (pertenecen a este vídeo; una carpeta vacía significa ninguna) y escríbelas en `project.md`: la portada las usa (`references/cover.md`).
 
-Cuando el usuario quiera tomar prestado el estilo de creadores que admira, toma prestados solo el formato, la tipografía y el ritmo. No reutilices nunca las frases, los títulos ni el material de otro creador.
+Cuando el usuario quiera tomar prestado el estilo de creadores que admira, toma prestados solo el formato, la tipografía y el ritmo. No reutilices nunca las frases, los títulos ni el material de otro creador. Para una edición "como este vídeo", mide la referencia con `pace.py` y compara la tuya después: `references/reference-style.md`.
 
 ## Regla 6: Formato y calidad
 
