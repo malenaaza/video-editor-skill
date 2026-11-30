@@ -9,6 +9,10 @@ What each update of the video-editor skill brings. Newest first.
   already done (the retouch, each graphic, the letters behind you), so changing a title doesn't redo the retouch. And it
   can show one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place, so you
   don't wait for a full render to judge a change. The final export is always made in full and checked.
+- **Retouch masks on several cores.** Building the masks is the slowest part of a retouch and used one core.
+  `maskpar.py` splits the video into stretches, builds them at the same time and joins them: about twice as fast on 4 cores
+  in a test (31 s to 16 s for 600 frames). The masks are not bit-identical where the tracker loses the face, so it has a
+  `--verify` that compares both ways on your own footage first, and the old `mask.py` is unchanged by default.
 - **One check for a finished export, with a fix loop.** `finalcheck.py` runs the export check and the opening check
   together, says what to fix for each problem (a stray frame, a clipped first word, picture and sound ending apart),
   and counts the rounds. After three rounds of the same failure it stops and asks you, instead of trying again on its own.

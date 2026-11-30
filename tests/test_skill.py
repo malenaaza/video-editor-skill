@@ -2064,6 +2064,124 @@ class SkillTest(unittest.TestCase):
         self.assertIn("finalcheck.py", skill)
         self.assertIn("finalcheck.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
 
+    def test_102_masks_can_be_built_on_several_cores(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "maskpar"
+        work.mkdir()
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=64x48:r=25:d=9.6", "-c:v", "libx264",
+                        "-pix_fmt", "yuv420p", str(work / "clean.mp4")], check=True)           # 240 frames
+        # a stand-in for mask.py: the same options, and every frame it writes is a flat grey equal to its frame number
+        (work / "fakemask.py").write_text(
+            "import argparse, os, subprocess, sys\n"
+            "p = argparse.ArgumentParser(); p.add_argument('model'); p.add_argument('source'); p.add_argument('--range', nargs=2, type=int)\n"
+            "p.add_argument('--warm', type=int, default=40); a = p.parse_args()\n"
+            "a0, b0 = a.range\n"
+            "if os.environ.get('NEEDS_JSON') and not os.path.exists('retouch.json'): sys.exit('no retouch.json here')\n"
+            "if os.environ.get('FAIL_AT') and a0 <= int(os.environ['FAIL_AT']) < b0: sys.exit('boom')\n"
+            "for name in ('skin', 'teeth'):\n"
+            "    w = subprocess.Popen(['ffmpeg', '-v', 'error', '-y', '-f', 'rawvideo', '-pix_fmt', 'gray', '-s', '16x16', '-r', '25',\n"
+            "                          '-i', '-', '-c:v', 'ffv1', name + '.mkv'], stdin=subprocess.PIPE)\n"
+            "    for i in range(a0, b0): w.stdin.write(bytes([i]) * 256)\n"
+            "    w.stdin.close(); w.wait()\n"
+            "print(f'frames {b0 - a0}, no face 1, found at the frame edge 0, teeth visible 2')\n", "utf-8")
+        par = lambda *a, env=None: subprocess.run([sys.executable, "-I", str(SCRIPTS / "retouch" / "maskpar.py"), "model.task", "clean.mp4",
+                                                   "--worker", "fakemask.py", *a], cwd=work, capture_output=True, text=True,
+                                                  encoding="utf-8", env={**os.environ, **(env or {})})
+
+        def values(name):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-f", "rawvideo", "-pix_fmt", "gray", "-"], cwd=work,
+                                 capture_output=True).stdout
+            return [raw[i * 256] for i in range(len(raw) // 256)]
+
+        r = par("--jobs", "3")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        self.assertIn("(2 stretches at once)", r.stdout)                    # 240 frames: no stretch under 100 frames
+        self.assertIn("frames 240, no face 2,", r.stdout)                    # the counts of both stretches added up
+        for name in ("skin.mkv", "teeth.mkv"):
+            self.assertEqual(values(work / name), list(range(240)), name)    # every frame once, in order, none lost at the join
+        self.assertEqual([p.name for p in work.glob(".maskpar-*")], [])      # its working folder is gone
+        one = par("--jobs", "1")
+        self.assertIn("(1 stretches at once)", one.stdout)
+        self.assertEqual(values(work / "skin.mkv"), list(range(240)))
+        # retouch.json is handed to every stretch; a failing stretch leaves the earlier masks as they were
+        (work / "retouch.json").write_text("{}", "utf-8")
+        self.assertEqual(par("--jobs", "2", env={"NEEDS_JSON": "1"}).returncode, 0)
+        (work / "retouch.json").unlink()
+        self.assertEqual(par("--jobs", "2", env={"NEEDS_JSON": "1"}).returncode, 1)
+        (work / "skin.mkv").write_bytes(b"previous")
+        failed = par("--jobs", "2", env={"FAIL_AT": "200"})
+        self.assertEqual(failed.returncode, 1)
+        self.assertIn("frames 120-239 failed", failed.stdout + failed.stderr)
+        self.assertEqual((work / "skin.mkv").read_bytes(), b"previous")
+        self.assertEqual([p.name for p in work.glob(".maskpar-*")], [])
+        # --verify compares one core with several, frame by frame
+        v = par("--verify", "--verify-frames", "240", "--jobs", "2")
+        self.assertEqual(v.returncode, 0, v.stdout + v.stderr)
+        self.assertIn("Result: OK", v.stdout)
+        self.assertIn("skin.mkv: differs by 0.000", v.stdout)
+
+        # mask.py itself: the same masks by default, and with --range only that stretch is written (the warm-up frames
+        # are tracked, not written). It runs here on stand-in libraries, since MediaPipe and OpenCV are not needed to
+        # check the frame handling; the tracker records the time of every frame it is given.
+        fakes = work / "fakes"
+        (fakes / "mediapipe" / "tasks" / "python").mkdir(parents=True)
+        (fakes / "cv2.py").write_text(
+            "import numpy as np, os\n"
+            "COLOR_BGR2RGB = COLOR_BGR2YCrCb = MORPH_ELLIPSE = 0\n"
+            "CAP_PROP_FRAME_WIDTH, CAP_PROP_FRAME_HEIGHT, CAP_PROP_FPS = 3, 4, 5\n"
+            "class VideoCapture:\n"
+            "    def __init__(self, path): self.n = 0\n"
+            "    def get(self, prop): return {3: 32, 4: 24, 5: 25}[prop]\n"
+            "    def read(self):\n"
+            "        self.n += 1\n"
+            "        return (self.n <= 60), np.zeros((24, 32, 3), np.uint8)\n"
+            "    def release(self): pass\n"
+            "def cvtColor(frame, code): return frame\n"
+            "def getStructuringElement(shape, size): return np.zeros(size, np.uint8)\n", "utf-8")
+        (fakes / "mediapipe" / "__init__.py").write_text(
+            "class ImageFormat: SRGB = 1\nclass Image:\n    def __init__(self, image_format, data): pass\n", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "__init__.py").write_text("", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "python" / "__init__.py").write_text("class BaseOptions:\n    def __init__(self, **k): pass\n", "utf-8")
+        (fakes / "mediapipe" / "tasks" / "python" / "vision.py").write_text(
+            "import os\n"
+            "class RunningMode: VIDEO = 1; IMAGE = 2\n"
+            "class FaceLandmarkerOptions:\n    def __init__(self, **k): self.k = k\n"
+            "class _Result:\n    face_landmarks = []\n"
+            "class FaceLandmarker:\n"
+            "    @classmethod\n    def create_from_options(cls, options): return cls()\n"
+            "    def __enter__(self): return self\n    def __exit__(self, *a): pass\n    def close(self): pass\n"
+            "    def detect(self, image): return _Result()\n"
+            "    def detect_for_video(self, image, ts):\n"
+            "        open(os.environ['TRACK_LOG'], 'a').write(f'{ts}\\n'); return _Result()\n", "utf-8")
+        env = {**os.environ, "PYTHONPATH": str(fakes), "TRACK_LOG": str(work / "tracked.txt")}
+        mask = lambda *a: subprocess.run([sys.executable, str(SCRIPTS / "retouch" / "mask.py"), "model.task", "clean.mp4", *a],
+                                         cwd=work, capture_output=True, text=True, encoding="utf-8", env=env)
+        count = lambda name: len(values_raw(name))
+
+        def values_raw(name):
+            return subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-f", "rawvideo", "-pix_fmt", "gray", "-"], cwd=work,
+                                  capture_output=True).stdout
+
+        r = mask()
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("frames 60,", r.stdout)
+        self.assertEqual(count("skin.mkv"), 60 * 32 * 24)
+        self.assertEqual(len((work / "tracked.txt").read_text().split()), 60)
+        (work / "tracked.txt").unlink()
+        r = mask("--range", "30", "45", "--warm", "10")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("frames 15,", r.stdout)
+        self.assertEqual(count("skin.mkv"), 15 * 32 * 24)                           # only the stretch is written
+        tracked = [int(x) for x in (work / "tracked.txt").read_text().split()]
+        self.assertEqual(tracked, [int(i * 1000 / 25) for i in range(20, 45)])       # 10 warm-up frames, then 15; none after
+        skin_name = ("maskpar.py", "mask.py")
+        text = (REPO / "plugins" / "video-editor" / "skills" / "video-editor" / "references" / "retouch.md").read_text("utf-8")
+        for name in skin_name:
+            self.assertIn(name, text)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

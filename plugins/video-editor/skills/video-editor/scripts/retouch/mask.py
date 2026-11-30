@@ -4,6 +4,12 @@ spots.mkv: where freckles (spot_calm) and the glitter of shimmery makeup (shimme
 
 Usage (from the folder with the clean render): python -I mask.py <face_landmarker.task> [clean.mp4]
 
+To use several cores, run maskpar.py instead: it splits the video into stretches, runs this script on each at the same
+time and joins the results (references/retouch.md, What the masks cost). The two options below are what it uses:
+  --range A B   only frames A up to (not including) B are written
+  --warm W      the W frames before A are also tracked, and thrown away, so the smoothing from frame to frame (the face
+                outline, the close-up weight) has settled when the first written frame comes. 40 by default.
+
 Don't edit this file for a video. Its levels come from retouch.json in the folder you run it
 from (see settings.py for every setting and its default); with no retouch.json, the defaults.
 
@@ -21,6 +27,7 @@ full (above close_hi), smoothed from frame to frame so it doesn't flicker. retou
 second, stronger softening on top of the normal one where this mask allows, then
 a last pass that calms the spots (input 4, spots.mkv).
 """
+import argparse
 import os
 import subprocess
 import sys
@@ -44,8 +51,16 @@ import spots  # noqa: E402
 import feather  # noqa: E402
 
 CFG = settings.load()
-MODEL = sys.argv[1]
-SOURCE = sys.argv[2] if len(sys.argv) > 2 else "clean.mp4"
+_cli = argparse.ArgumentParser()
+_cli.add_argument("model")
+_cli.add_argument("source", nargs="?", default="clean.mp4")
+_cli.add_argument("--range", nargs=2, type=int, metavar=("A", "B"))
+_cli.add_argument("--warm", type=int, default=40)
+_args = _cli.parse_args()
+MODEL = _args.model
+SOURCE = _args.source
+START, END = _args.range if _args.range else (0, None)
+FIRST = max(0, START - _args.warm)      # frames before this one are only read, never tracked
 SKIN_STRENGTH = CFG["skin_strength"]
 SKIN_CR_MIN = CFG["skin_cr_min"]
 SKIN_CR_MAX = CFG["skin_cr_max"]
@@ -101,6 +116,7 @@ options = FaceLandmarkerOptions(
 )
 previous = None
 frame_number = 0
+written = 0
 started = time.perf_counter()
 missed = 0
 edge = EdgeFace(MODEL, CFG["edge_faces"], CFG["edge_pad"])
@@ -111,6 +127,11 @@ with FaceLandmarker.create_from_options(options) as tracker:
     while True:
         ok, frame = capture.read()
         if not ok:
+            break
+        if frame_number < FIRST:        # read (not seeked: seeking isn't always exact) and thrown away
+            frame_number += 1
+            continue
+        if END is not None and frame_number >= END:
             break
         rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
         image = mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb)
@@ -226,11 +247,16 @@ with FaceLandmarker.create_from_options(options) as tracker:
                 pale = np.clip((156 - red) / 8, 0, 1)
                 gate = cv2.GaussianBlur(inner * bright * pale, (0, 0), 1.6)
                 teeth = np.clip(gate * 255, 0, 255).astype(np.uint8)
-                if teeth.max() > 80:
+                if teeth.max() > 80 and frame_number >= START:
                     open_frames += 1
         else:
-            missed += 1
+            if frame_number >= START:
+                missed += 1
             previous = None
+        if frame_number < START:        # warming up: tracked so the smoothing has settled, not written
+            frame_number += 1
+            continue
+        written += 1
         skin_out.stdin.write(skin.tobytes())
         teeth_out.stdin.write(teeth.tobytes())
         strong_out.stdin.write(strong.tobytes())
@@ -257,7 +283,7 @@ for extra in (under_out, white_out):
     if extra is not None:
         extra.wait()
 edge.close()
-print(f"frames {frame_number}, no face {missed}, found at the frame edge {edge.found}, teeth visible {open_frames}")
+print(f"frames {written}, no face {missed}, found at the frame edge {edge.found}, teeth visible {open_frames}")
 spent = time.perf_counter() - started
 # so a slow machine, or an extra that costs a lot, shows up (references/retouch.md, What the masks cost)
-print(f"masks: {spent / max(frame_number, 1) * 1000:.0f} ms a frame, {spent / 60:.1f} min in all")
+print(f"masks: {spent / max(written, 1) * 1000:.0f} ms a frame, {spent / 60:.1f} min in all")
