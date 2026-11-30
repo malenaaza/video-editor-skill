@@ -18,7 +18,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 
 ## What it does
 
-A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manual.pdf) (English).
+A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manual.pdf) (English) and [docs/video-editor-manual.es.pdf](docs/video-editor-manual.es.pdf) (Spanish).
 
 - Removes retakes, pauses, fillers ("um", "uh", hums) and silent stretches, using word-level transcription, a filler-hunting second pass, and a mouth-movement check
 - Speeds up delivery slightly (optional) while keeping your pitch
@@ -120,7 +120,9 @@ The skin mask's colour thresholds were tuned on light-to-medium skin. The skill 
 README.es.md                      Spanish (Spain) translation of this README (without this file list)
 PRIVACY.md                        what stays on your computer and when the plugins go online
 docs/video-editor-manual.pdf      the user manual (English, 13 pages): install, a first edit, the storyboard, settings, checks, problems
-docs/manual/build_manual.py       builds that PDF (needs reportlab); run it again when a release changes what the manual says
+docs/video-editor-manual.es.pdf   the same manual in Spanish (Spain)
+docs/manual/build_manual.py       builds both PDFs (needs reportlab); every text is written in both languages side by side, so change both
+                                  when a release changes what the manual says
 docs/directory-submission.md      the text for Anthropic's plugin directory, and why it can't be listed yet
 docs/promote.md                   ready-to-post text for GitHub, plugin lists and communities
 docs/es/SKILL.es.md                 Spanish (Spain) translation of SKILL.md, to read; Claude follows the English one

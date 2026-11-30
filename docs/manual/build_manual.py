@@ -1,6 +1,10 @@
-"""Builds docs/video-editor-manual.pdf, the user manual for the video-editor plugin.
+"""Builds the user manual for the video-editor plugin, in English (docs/video-editor-manual.pdf) and in Spanish
+(docs/video-editor-manual.es.pdf).
 
   python docs/manual/build_manual.py            (needs reportlab: pip install reportlab)
+
+Every text in the story below is written as L("English", "Spanish"), side by side, so the two stay in step: when you change
+one, change the other. Spanish is Spain Spanish, in the same words as README.es.md and docs/es/SKILL.es.md.
 
 Written for the people who use the skill (creators), not for people who change it. The version on the cover is read from
 plugins/video-editor/skills/video-editor/VERSION: build it again when a release changes what the manual says.
@@ -21,7 +25,15 @@ from reportlab.platypus.tableofcontents import TableOfContents
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(os.path.dirname(HERE))
 VERSION = open(os.path.join(REPO, "plugins", "video-editor", "skills", "video-editor", "VERSION"), encoding="utf-8").read().strip()
-OUT = os.path.join(REPO, "docs", "video-editor-manual.pdf")
+OUTS = {"en": os.path.join(REPO, "docs", "video-editor-manual.pdf"), "es": os.path.join(REPO, "docs", "video-editor-manual.es.pdf")}
+LANG = "en"
+MONTHS = {"en": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
+          "es": ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"]}
+
+
+def L(en, es):
+    """The text in the language being built."""
+    return es if LANG == "es" else en
 
 INK = colors.HexColor("#1d1b18")
 MUTE = colors.HexColor("#6f6a62")
@@ -88,8 +100,9 @@ def grid(rows, widths, head=True):
 class Manual(BaseDocTemplate):
     def __init__(self, path):
         super().__init__(path, pagesize=A4, leftMargin=20 * mm, rightMargin=20 * mm, topMargin=20 * mm, bottomMargin=20 * mm,
-                         title="Video Editor for Creators: User manual", author="malenaaza",
-                         subject=f"User manual for version {VERSION}")
+                         title=L("Video Editor for Creators: User manual", "Video Editor for Creators: Manual de usuario"),
+                         author="malenaaza", subject=L(f"User manual for version {VERSION}", f"Manual de usuario de la versión {VERSION}"),
+                         lang=LANG)
         frame = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id="f")
         self.addPageTemplates([PageTemplate(id="cover", frames=[frame]),
                                PageTemplate(id="page", frames=[frame], onPage=self.footer)])
@@ -98,7 +111,7 @@ class Manual(BaseDocTemplate):
         canvas.saveState()
         canvas.setFont("Helvetica", 8)
         canvas.setFillColor(MUTE)
-        canvas.drawString(20 * mm, 11 * mm, f"Video Editor for Creators · user manual · version {VERSION}")
+        canvas.drawString(20 * mm, 11 * mm, L(f"Video Editor for Creators · user manual · version {VERSION}", f"Video Editor for Creators · manual de usuario · versión {VERSION}"))
         canvas.drawRightString(A4[0] - 20 * mm, 11 * mm, str(doc.page))
         canvas.restoreState()
 
@@ -112,372 +125,679 @@ class Manual(BaseDocTemplate):
 
 def story():
     s = []
+    mono = lambda t: f"<font name='Courier'>{t}</font>"
     # ------------------------------------------------------------------ cover
+    today = datetime.date.today()
+    month = MONTHS[LANG][today.month - 1]
     s += [Spacer(1, 55 * mm), P("Video Editor<br/>for Creators", title),
-          P("User manual", ParagraphStyle("t2", parent=subtitle, fontName="Helvetica-Bold", textColor=ACCENT, fontSize=17)),
+          P(L("User manual", "Manual de usuario"), ParagraphStyle("t2", parent=subtitle, fontName="Helvetica-Bold", textColor=ACCENT, fontSize=17)),
           Spacer(1, 6 * mm),
-          P("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, with Claude doing the work "
-            "and you making every decision.", subtitle),
+          P(L("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, with Claude doing the work "
+              "and you making every decision.",
+              "Edita en tu propio ordenador Reels, TikToks, Shorts y vídeos de YouTube en los que hablas a cámara: Claude hace "
+              "el trabajo y tú tomas todas las decisiones."), subtitle),
           Spacer(1, 70 * mm),
-          P(f"Version {VERSION} · {datetime.date.today():%B %Y}", small),
+          P(L(f"Version {VERSION} · {month} {today.year}", f"Versión {VERSION} · {month} de {today.year}"), small),
           P("github.com/malenaaza/video-editor-skill", small)]
     s += [NextPageTemplate("page"), PageBreak()]
 
     toc = TableOfContents()
     toc.levelStyles = [toc1]
-    s += [P("Contents", h1plain), toc, Spacer(1, 8),
-          box("New in version " + VERSION, [
-              "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
-              "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
-              "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
-              "retouch masks built on <b>several cores</b>.",
-              "These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
-              "tell Claude: it logs the problem and offers to report it (chapter 11)."]), PageBreak()]
+    s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
+          box(L("New in version ", "Novedades de la versión ") + VERSION, [
+              L("A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
+                "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
+                "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
+                "retouch masks built on <b>several cores</b>.",
+                "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
+                "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
+                "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
+                "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b>."),
+              L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
+                "tell Claude: it logs the problem and offers to report it (chapter 11).",
+                "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
+                "te resulta incómoda, díselo a Claude: anota el problema y te ofrece avisar a quien creó la skill (capítulo 11).")]),
+          PageBreak()]
 
     # ------------------------------------------------------------------ 1
-    s += [P("1. What it is", h1),
-          P("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
-            "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
-            "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
-            "(caption, hashtags and cover)."),
-          P("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
-            "until you have seen the plan, and your original file is never touched."),
-          P("<b>It all happens on your computer.</b> Your videos, audio, transcripts and exports are processed and saved on your own "
-            "machine, in a folder you choose. Nothing is sent to the author, who runs no server. (What you type to Claude goes "
-            "through Claude itself, under Anthropic's terms.)"),
-          P("What you need", h2)]
-    s += B(["<b>Claude Code</b>: the terminal, an IDE extension, or the Code tab in the Claude desktop app. It does not work in a "
-            "regular Claude.ai chat, because it needs to reach your files and your installed tools.",
-            "A computer with room for video: working files can be large. A laptop works, but plug it in for long jobs.",
-            "A little time the first time: Claude checks your computer and installs what is missing, with your OK."])
-    s += [P("Who does what", h2)]
-    s += grid([["You", "Claude"],
-               ["Say what you want, in your own words and your own language", "Answers in your language and asks only what it can't work out"],
-               ["Decide: the cut plan, the extras, the storyboard", "Suggests, with the time and the reason for each suggestion"],
-               ["Look at the draft and the result", "Cuts, renders, checks, and fixes what the checks find"],
-               ["Keep your originals", "Works on a copy, never on the original"]], [85, 85])
+    s += [P(L("1. What it is", "1. Qué es"), h1),
+          P(L("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
+              "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
+              "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
+              "(caption, hashtags and cover).",
+              "Video Editor es un plugin para Claude Code. Le das una grabación en la que hablas a cámara y le dices para qué es el "
+              "vídeo. Quita las repeticiones de toma, las pausas y las muletillas, añade subtítulos y gráficos con el estilo de tu "
+              "marca, limpia el sonido, suaviza la piel si quieres, y te entrega el vídeo terminado más un paquete listo para "
+              "publicar (texto, hashtags y portada).")),
+          P(L("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
+              "until you have seen the plan, and your original file is never touched.",
+              "<b>Tú diriges.</b> Claude hace los cortes y las sugerencias; la decisión final es tuya. No se exporta nada hasta que "
+              "has visto el plan, y tu archivo original no se toca nunca.")),
+          P(L("<b>It all happens on your computer.</b> Your videos, audio, transcripts and exports are processed and saved on your own "
+              "machine, in a folder you choose. Nothing is sent to the author, who runs no server. (What you type to Claude goes "
+              "through Claude itself, under Anthropic's terms.)",
+              "<b>Todo ocurre en tu ordenador.</b> Tus vídeos, el audio, las transcripciones y las exportaciones se procesan y se "
+              "guardan en tu propio equipo, en una carpeta que eliges tú. No se envía nada a quien creó la skill, que no tiene "
+              "ningún servidor. (Lo que escribes a Claude pasa por el propio Claude, con las condiciones de Anthropic.)")),
+          P(L("What you need", "Qué necesitas"), h2)]
+    s += B([L("<b>Claude Code</b>: the terminal, an IDE extension, or the Code tab in the Claude desktop app. It does not work in a "
+              "regular Claude.ai chat, because it needs to reach your files and your installed tools.",
+              "<b>Claude Code</b>: el terminal, una extensión para un editor de código, o la pestaña Code de la aplicación de "
+              "escritorio de Claude. No funciona en un chat normal de Claude.ai, porque necesita llegar a tus archivos y a las "
+              "herramientas instaladas."),
+            L("A computer with room for video: working files can be large. A laptop works, but plug it in for long jobs.",
+              "Un ordenador con espacio para vídeo: los archivos de trabajo pueden ser grandes. Un portátil sirve, pero conéctalo "
+              "a la corriente en los trabajos largos."),
+            L("A little time the first time: Claude checks your computer and installs what is missing, with your OK.",
+              "Un poco de tiempo la primera vez: Claude revisa tu ordenador e instala lo que falte, con tu permiso.")])
+    s += [P(L("Who does what", "Quién hace qué"), h2)]
+    s += grid([[L("You", "Tú"), "Claude"],
+               [L("Say what you want, in your own words and your own language", "Dices lo que quieres, con tus palabras y en tu idioma"),
+                L("Answers in your language and asks only what it can't work out", "Responde en tu idioma y solo pregunta lo que no puede deducir")],
+               [L("Decide: the cut plan, the extras, the storyboard", "Decides: el plan de cortes, los extras, el storyboard"),
+                L("Suggests, with the time and the reason for each suggestion", "Sugiere, con el momento y el motivo de cada sugerencia")],
+               [L("Look at the draft and the result", "Miras el borrador y el resultado"),
+                L("Cuts, renders, checks, and fixes what the checks find", "Corta, renderiza, comprueba y arregla lo que las comprobaciones encuentran")],
+               [L("Keep your originals", "Conservas tus originales"),
+                L("Works on a copy, never on the original", "Trabaja sobre una copia, nunca sobre el original")]], [85, 85])
 
     # ------------------------------------------------------------------ 2
-    s += [CondPageBreak(95 * mm), P("2. Install it", h1),
-          P("In Claude Code, type these two commands one after the other:"),
+    s += [CondPageBreak(95 * mm), P(L("2. Install it", "2. Instalación"), h1),
+          P(L("In Claude Code, type these two commands one after the other:", "En Claude Code, escribe estos dos comandos, uno tras otro:")),
           C("/plugin marketplace add malenaaza/video-editor-skill"),
           C("/plugin install video-editor@malenaaza"),
-          P("Then <b>restart Claude Code</b>. If you also want puppet videos (animated characters that say a script, with no one on "
-            "camera), install the second plugin too:"),
+          P(L("Then <b>restart Claude Code</b>. If you also want puppet videos (animated characters that say a script, with no one on "
+              "camera), install the second plugin too:",
+              "Después <b>reinicia Claude Code</b>. Si también quieres vídeos con marionetas (personajes animados que dicen un guion, "
+              "sin nadie en cámara), instala además el segundo plugin:")),
           C("/plugin install puppet-video@malenaaza"),
-          P("The first time you ask for an edit, Claude runs a short setup:"),
+          P(L("The first time you ask for an edit, Claude runs a short setup:",
+              "La primera vez que pides una edición, Claude hace una configuración breve:")),
           ]
-    s += B(["It <b>checks your computer</b>: processor, graphics card, and which video encoders really work. It picks the fastest "
-            "one for working renders. The final export always uses the same high-quality setting, so the result looks the same on "
-            "any computer.",
-            "It <b>installs what is missing</b>, asking first: FFmpeg and yt-dlp; Python with Whisper (speech to text); for retouch, "
-            "blur and the mouth check, MediaPipe and OpenCV with Google's face and hand models. Optional: Node (animated graphics), "
-            "a noise-removal model, and a cutout tool for covers with products.",
-            "It <b>asks a few questions</b> it can't detect, all in one message: your cameras and whether you shoot Log, your "
-            "languages, the brands or channels you make videos for, where to keep working files and finished videos, whether to "
-            "remove every pause or keep a natural pace, and which country you film in (for the right frame rate under your lights).",
-            "It <b>creates the folders</b> for you. Nobody makes folders by hand. It checks that the work folder is not inside "
-            "OneDrive, iCloud, Dropbox or Google Drive, where big videos time out.",
-            "It <b>saves your answers</b> in <font name='Courier'>~/.video-editor/my-setup.md</font>, outside the skill, so updating "
-            "never deletes them, and ends by showing what it can do."])
-    s += [note("Already installed the old way?", [
-        "If you copied a <font name='Courier'>video-editor</font> folder into <font name='Courier'>~/.claude/skills/</font> before, say "
-        "<b>\"update my video-editor skill\"</b>. Claude updates that copy, installs the plugin, backs up the old folder and removes "
-        "it, so Claude does not find the skill twice. Your settings stay as they are."])]
-    s += [P("Log footage", h2),
-          P("If your camera shoots Log (Apple Log, S-Log, V-Log, C-Log...), the picture looks grey and flat until it is converted with "
-            "your camera maker's official LUT. You download that file yourself; Claude tells you which one and where it goes.")]
+    s += B([L("It <b>checks your computer</b>: processor, graphics card, and which video encoders really work. It picks the fastest "
+              "one for working renders. The final export always uses the same high-quality setting, so the result looks the same on "
+              "any computer.",
+              "<b>Revisa tu ordenador</b>: procesador, tarjeta gráfica y qué codificadores de vídeo funcionan de verdad. Elige el más "
+              "rápido para los renders de trabajo. La exportación final usa siempre el mismo ajuste de alta calidad, así que el "
+              "resultado se ve igual en cualquier ordenador."),
+            L("It <b>installs what is missing</b>, asking first: FFmpeg and yt-dlp; Python with Whisper (speech to text); for retouch, "
+              "blur and the mouth check, MediaPipe and OpenCV with Google's face and hand models. Optional: Node (animated graphics), "
+              "a noise-removal model, and a cutout tool for covers with products.",
+              "<b>Instala lo que falte</b>, preguntando antes: FFmpeg y yt-dlp; Python con Whisper (voz a texto); para el retoque, el "
+              "desenfoque y la comprobación de la boca, MediaPipe y OpenCV con los modelos de cara y manos de Google. Opcional: Node "
+              "(gráficos animados), un modelo para quitar ruido y una herramienta de recorte para portadas con productos."),
+            L("It <b>asks a few questions</b> it can't detect, all in one message: your cameras and whether you shoot Log, your "
+              "languages, the brands or channels you make videos for, where to keep working files and finished videos, whether to "
+              "remove every pause or keep a natural pace, and which country you film in (for the right frame rate under your lights).",
+              "<b>Hace unas preguntas</b> que no puede detectar, todas en un mensaje: tus cámaras y si grabas en Log, tus idiomas, las "
+              "marcas o canales para los que haces vídeos, dónde guardar los archivos de trabajo y los vídeos terminados, si quitar "
+              "todas las pausas o mantener un ritmo natural, y en qué país grabas (para la velocidad de fotogramas adecuada con tus luces)."),
+            L("It <b>creates the folders</b> for you. Nobody makes folders by hand. It checks that the work folder is not inside "
+              "OneDrive, iCloud, Dropbox or Google Drive, where big videos time out.",
+              "<b>Crea las carpetas</b> por ti. Nadie hace carpetas a mano. Comprueba que la carpeta de trabajo no esté dentro de "
+              "OneDrive, iCloud, Dropbox o Google Drive, donde los vídeos grandes dan error por tiempo."),
+            L(f"It <b>saves your answers</b> in {mono('~/.video-editor/my-setup.md')}, outside the skill, so updating "
+              "never deletes them, and ends by showing what it can do.",
+              f"<b>Guarda tus respuestas</b> en {mono('~/.video-editor/my-setup.md')}, fuera de la skill, para que actualizar "
+              "nunca las borre, y termina enseñándote lo que sabe hacer.")])
+    s += [note(L("Already installed the old way?", "¿Ya la instalaste a la antigua?"), [
+        L(f"If you copied a {mono('video-editor')} folder into {mono('~/.claude/skills/')} before, say "
+          "<b>\"update my video-editor skill\"</b>. Claude updates that copy, installs the plugin, backs up the old folder and removes "
+          "it, so Claude does not find the skill twice. Your settings stay as they are.",
+          f"Si antes copiaste una carpeta {mono('video-editor')} dentro de {mono('~/.claude/skills/')}, di "
+          "<b>\"actualiza mi skill video-editor\"</b>. Claude actualiza esa copia, instala el plugin, hace una copia de seguridad de la "
+          "carpeta antigua y la elimina, para que Claude no encuentre la skill dos veces. Tus ajustes se quedan como están.")])]
+    s += [P(L("Log footage", "Material en Log"), h2),
+          P(L("If your camera shoots Log (Apple Log, S-Log, V-Log, C-Log...), the picture looks grey and flat until it is converted with "
+              "your camera maker's official LUT. You download that file yourself; Claude tells you which one and where it goes.",
+              "Si tu cámara graba en Log (Apple Log, S-Log, V-Log, C-Log...), la imagen se ve gris y plana hasta que se convierte con "
+              "la LUT oficial del fabricante de tu cámara. Ese archivo lo descargas tú; Claude te dice cuál es y dónde va."))]
 
     # ------------------------------------------------------------------ 3
-    s += [CondPageBreak(170 * mm), P("3. Your first edit, step by step", h1),
-          P("Ask in plain words. For example:"),
-          C("edit this video for Reels and TikTok: ~/Videos/serum-take.mp4"),
-          P("A link works too: give a YouTube, Instagram or TikTok link of a video you own, and Claude downloads it first.")]
-    s += grid([["Step", "What happens", "What you do"],
-               ["1. Questions", "For a new brand, four questions: who the video is for, where it is going, what you want viewers to do "
-                "at the end, and clean cut or extras. If you have used the skill before, you get <b>one line</b> to confirm instead.",
-                "Answer, or say \"as usual\""],
-               ["2. A safe copy", "Claude copies the original into a project folder and works only on the copy.", "Nothing"],
-               ["3. Transcript and cuts", "It writes every word with its time, then removes retakes, pauses, \"um\"s and held "
-                "sounds. It checks every cut by its sound, so no word is clipped in half.", "Tell it if you want more or fewer pauses"],
-               ["4. Extras", "It suggests 2 or 3 extras that fit <i>this</i> video, each with the moment and the reason: a "
-                "product tag where you name a product, an animated title for a strong opening line.", "Pick, or say \"clean cut\""],
-               ["5. The plan", "Claude shows the storyboard: scene by scene, what is said and what is on screen (chapter 5).",
-                "Approve scene by scene"],
-               ["6. Draft", "A draft with titles, captions and sound, <b>before</b> the slow retouch step, so you can settle the "
-                "cut and the graphics first (chapter 7).", "Watch and say what to change"],
-               ["7. Look", "Retouch, background blur and extras you chose, if any. Then graphics, captions and sound go on.",
-                "Look at the check frames"],
-               ["8. Checks and export", "Claude checks the export for problems nobody would think to look for (chapter 10), "
-                "fixes what it finds, and exports.", "Watch the result"],
-               ["9. Ready to post", "A caption, hashtags and a cover image, saved with the video.", "Pick the cover frame"]],
-              [28, 100, 42])
-    s += [P("Where things go", h2),
-          P("Each video gets its own folder inside your work folder. Your original stays where it was. Finished videos go to the "
-            "folder you chose at setup, or next to the original, and are never overwritten: a second version is named "
-            "<font name='Courier'>-v2</font>, <font name='Courier'>-v3</font>. Inside the project folder, Claude keeps a "
-            "<font name='Courier'>project.md</font> that records what is done, so you can <b>stop and continue in a new "
-            "conversation</b> without redoing slow work.")]
+    s += [CondPageBreak(170 * mm), P(L("3. Your first edit, step by step", "3. Tu primera edición, paso a paso"), h1),
+          P(L("Ask in plain words. For example:", "Pídelo con palabras normales. Por ejemplo:")),
+          C(L("edit this video for Reels and TikTok: ~/Videos/serum-take.mp4",
+              "edita este vídeo para Reels y TikTok: ~/Videos/toma-serum.mp4")),
+          P(L("A link works too: give a YouTube, Instagram or TikTok link of a video you own, and Claude downloads it first.",
+              "Un enlace también sirve: dale el enlace de YouTube, Instagram o TikTok de un vídeo tuyo y Claude lo descarga primero."))]
+    s += grid([[L("Step", "Paso"), L("What happens", "Qué ocurre"), L("What you do", "Qué haces tú")],
+               [L("1. Questions", "1. Preguntas"),
+                L("For a new brand, four questions: who the video is for, where it is going, what you want viewers to do "
+                  "at the end, and clean cut or extras. If you have used the skill before, you get <b>one line</b> to confirm instead.",
+                  "Para una marca nueva, cuatro preguntas: para quién es el vídeo, adónde va, qué quieres que haga quien lo vea al "
+                  "final, y corte limpio o con extras. Si ya has usado la skill, recibes <b>una sola línea</b> para confirmar."),
+                L("Answer, or say \"as usual\"", "Respondes, o dices \"como siempre\"")],
+               [L("2. A safe copy", "2. Una copia segura"),
+                L("Claude copies the original into a project folder and works only on the copy.",
+                  "Claude copia el original en una carpeta de proyecto y trabaja solo sobre la copia."),
+                L("Nothing", "Nada")],
+               [L("3. Transcript and cuts", "3. Transcripción y cortes"),
+                L("It writes every word with its time, then removes retakes, pauses, \"um\"s and held "
+                  "sounds. It checks every cut by its sound, so no word is clipped in half.",
+                  "Escribe cada palabra con su tiempo y quita repeticiones de toma, pausas, muletillas y sonidos alargados. "
+                  "Comprueba cada corte por su sonido, para que no se corte ninguna palabra a la mitad."),
+                L("Tell it if you want more or fewer pauses", "Dile si quieres más o menos pausas")],
+               [L("4. Extras", "4. Extras"),
+                L("It suggests 2 or 3 extras that fit <i>this</i> video, each with the moment and the reason: a "
+                  "product tag where you name a product, an animated title for a strong opening line.",
+                  "Sugiere 2 o 3 extras que encajan con <i>este</i> vídeo, cada uno con el momento y el motivo: una etiqueta de "
+                  "producto donde nombras un producto, un título animado para una frase de apertura potente."),
+                L("Pick, or say \"clean cut\"", "Eliges, o dices \"corte limpio\"")],
+               [L("5. The plan", "5. El plan"),
+                L("Claude shows the storyboard: scene by scene, what is said and what is on screen (chapter 5).",
+                  "Claude enseña el storyboard: escena por escena, lo que se dice y lo que se ve en pantalla (capítulo 5)."),
+                L("Approve scene by scene", "Apruebas escena por escena")],
+               [L("6. Draft", "6. Borrador"),
+                L("A draft with titles, captions and sound, <b>before</b> the slow retouch step, so you can settle the "
+                  "cut and the graphics first (chapter 7).",
+                  "Un borrador con títulos, subtítulos y sonido, <b>antes</b> del paso lento del retoque, para cerrar primero el "
+                  "corte y los gráficos (capítulo 7)."),
+                L("Watch and say what to change", "Lo ves y dices qué cambiar")],
+               [L("7. Look", "7. Aspecto"),
+                L("Retouch, background blur and extras you chose, if any. Then graphics, captions and sound go on.",
+                  "Retoque, desenfoque de fondo y los extras que elegiste, si los hay. Después se añaden gráficos, subtítulos y sonido."),
+                L("Look at the check frames", "Miras los fotogramas de comprobación")],
+               [L("8. Checks and export", "8. Comprobaciones y exportación"),
+                L("Claude checks the export for problems nobody would think to look for (chapter 10), "
+                  "fixes what it finds, and exports.",
+                  "Claude comprueba la exportación en busca de problemas en los que nadie pensaría (capítulo 10), arregla lo que "
+                  "encuentra y exporta."),
+                L("Watch the result", "Ves el resultado")],
+               [L("9. Ready to post", "9. Listo para publicar"),
+                L("A caption, hashtags and a cover image, saved with the video.", "Un texto, hashtags y una imagen de portada, guardados con el vídeo."),
+                L("Pick the cover frame", "Eliges el fotograma de la portada")]],
+              [33, 95, 42])
+    s += [P(L("Where things go", "Dónde queda cada cosa"), h2),
+          P(L("Each video gets its own folder inside your work folder. Your original stays where it was. Finished videos go to the "
+              "folder you chose at setup, or next to the original, and are never overwritten: a second version is named "
+              f"{mono('-v2')}, {mono('-v3')}. Inside the project folder, Claude keeps a "
+              f"{mono('project.md')} that records what is done, so you can <b>stop and continue in a new "
+              "conversation</b> without redoing slow work.",
+              "Cada vídeo tiene su propia carpeta dentro de tu carpeta de trabajo. Tu original se queda donde estaba. Los vídeos "
+              "terminados van a la carpeta que elegiste al configurar, o junto al original, y nunca se sobrescriben: una segunda "
+              f"versión se llama {mono('-v2')}, {mono('-v3')}. Dentro de la carpeta del proyecto, Claude guarda un "
+              f"{mono('project.md')} que anota lo que ya está hecho, así que puedes <b>parar y seguir en otra conversación</b> sin "
+              "repetir trabajo lento."))]
 
     # ------------------------------------------------------------------ 4
-    s += [CondPageBreak(150 * mm), P("4. What you can ask for", h1),
-          P("You do not need to remember this list. Ask <b>\"what can you do?\"</b> and Claude shows a menu in your language, and before "
-            "each edit it suggests what fits that video. Ask for anything by name.")]
-    s += grid([["Area", "Examples"],
-               ["Cleaning up", "Remove retakes, pauses, \"um\"s and silent stretches · 2 or 3 openings and endings to choose from · speed up "
-                "delivery slightly · split one long recording into several videos · edit several videos in one go"],
-               ["Text and graphics", "Captions in your brand's style, or with each word lit up as you say it · animated title · big "
-                "letters behind you, with you in front · product name and price tag · your product's photo popping in when you name it · "
-                "animated emojis · handle and logo · end card"],
-               ["Explaining things", "A checklist for \"three things\" · steps for a process · a name bar · a quote card · a countdown · a "
-                "percentage on a filling ring · bars for numbers · a key phrase on a marker sweep · a subscribe button · section "
-                "titles · notifications · picture in picture · a web page, number tiles, before and after · for AI videos, tool "
-                "cards, an AI chat window and animated diagrams"],
-               ["Look", "Colour boost for dull footage · white balance corrected · fixes for dark or grainy footage · skin softening · "
-                "light beautify · teeth whitening · background blur that keeps products sharp · pixelated faces of other people · a part in "
-                "black and white · a slow push in on your face · punch-in zooms · Log conversion"],
-               ["Sound", "Background noise and hum removal · voice polish · voice leveling · sound effects"],
-               ["Script first", "Five video ideas with a hook each; then a script with chapters, screen recordings and Shorts marked; "
-                "after you film, it keeps the best take of each line"],
-               ["YouTube", "Shorts cut from a horizontal video that follow your face · screen recordings with smooth zooms · chapters · "
-                "thumbnails"],
-               ["Camera check", "Reads how each video was recorded and tells you once what to change next time: frame rate for your "
-                "country's lights, shutter, 4K, Bluetooth sound, HDR, front camera"],
-               ["Ready to post", "Vertical and wide versions · a report of the edit in numbers · caption, hashtags and cover · "
-                "a cover with pictures of your products · a brand sheet"]], [32, 138])
-    s += [box("Phrases that work", [
-        "\"Edit this video for Reels.\" · \"Make the title bigger.\" · \"Less blur.\" · \"Always put my logo bottom right.\" · "
-        "\"Add a product tag where I say Glow Serum.\" · \"Show me the storyboard.\" · \"Edit this like this reel: (link).\" · "
-        "\"What can you do?\""])]
+    s += [CondPageBreak(150 * mm), P(L("4. What you can ask for", "4. Qué puedes pedir"), h1),
+          P(L("You do not need to remember this list. Ask <b>\"what can you do?\"</b> and Claude shows a menu in your language, and before "
+              "each edit it suggests what fits that video. Ask for anything by name.",
+              "No hace falta que recuerdes esta lista. Pregunta <b>\"¿qué puedes hacer?\"</b> y Claude te enseña un menú en tu idioma, y "
+              "antes de cada edición sugiere lo que encaja con ese vídeo. Pide cualquier cosa por su nombre."))]
+    s += grid([[L("Area", "Área"), L("Examples", "Ejemplos")],
+               [L("Cleaning up", "Limpieza"),
+                L("Remove retakes, pauses, \"um\"s and silent stretches · 2 or 3 openings and endings to choose from · speed up "
+                  "delivery slightly · split one long recording into several videos · edit several videos in one go",
+                  "Quitar repeticiones de toma, pausas, muletillas y tramos en silencio · 2 o 3 aperturas y finales para elegir · "
+                  "acelerar un poco el ritmo al hablar · dividir una grabación larga en varios vídeos · editar varios vídeos de una vez")],
+               [L("Text and graphics", "Texto y gráficos"),
+                L("Captions in your brand's style, or with each word lit up as you say it · animated title · big "
+                  "letters behind you, with you in front · product name and price tag · your product's photo popping in when you name it · "
+                  "animated emojis · handle and logo · end card",
+                  "Subtítulos con el estilo de tu marca, o con cada palabra iluminada según la dices · título animado · letras grandes "
+                  "detrás de ti, con tu imagen delante · etiqueta con el nombre y el precio del producto · la foto de tu producto que "
+                  "aparece cuando lo nombras · emojis animados · tu usuario y tu logo · tarjeta final")],
+               [L("Explaining things", "Para explicar"),
+                L("A checklist for \"three things\" · steps for a process · a name bar · a quote card · a countdown · a "
+                  "percentage on a filling ring · bars for numbers · a key phrase on a marker sweep · a subscribe button · section "
+                  "titles · notifications · picture in picture · a web page, number tiles, before and after · for AI videos, tool "
+                  "cards, an AI chat window and animated diagrams",
+                  "Una lista de comprobación para \"tres cosas\" · pasos de un proceso · una barra con nombre y cargo · una tarjeta de "
+                  "cita · una cuenta atrás · un porcentaje en un anillo que se llena · barras para comparar números · una frase clave "
+                  "con trazo de rotulador · un botón de suscribirse · títulos de sección · notificaciones · imagen dentro de imagen · una "
+                  "página web, tarjetas de números, antes y después · para vídeos de IA, tarjetas de herramientas, una ventana de chat de "
+                  "IA y diagramas animados")],
+               [L("Look", "Aspecto"),
+                L("Colour boost for dull footage · white balance corrected · fixes for dark or grainy footage · skin softening · "
+                  "light beautify · teeth whitening · background blur that keeps products sharp · pixelated faces of other people · a part in "
+                  "black and white · a slow push in on your face · punch-in zooms · Log conversion",
+                  "Realce de color para material apagado · balance de blancos corregido · arreglos para material oscuro o con grano · "
+                  "suavizado de piel · embellecido ligero · blanqueado de dientes · desenfoque de fondo que mantiene nítidos los "
+                  "productos · caras de otras personas pixeladas · una parte en blanco y negro · un acercamiento lento a tu cara · "
+                  "zooms rápidos · conversión de Log")],
+               [L("Sound", "Sonido"),
+                L("Background noise and hum removal · voice polish · voice leveling · sound effects",
+                  "Quitar ruido de fondo y zumbidos · pulir la voz · nivelar la voz · efectos de sonido")],
+               [L("Script first", "Primero el guion"),
+                L("Five video ideas with a hook each; then a script with chapters, screen recordings and Shorts marked; "
+                  "after you film, it keeps the best take of each line",
+                  "Cinco ideas de vídeo con un gancho cada una; después un guion con capítulos, grabaciones de pantalla y Shorts "
+                  "marcados; cuando grabas, se queda con la mejor toma de cada frase")],
+               ["YouTube",
+                L("Shorts cut from a horizontal video that follow your face · screen recordings with smooth zooms · chapters · "
+                  "thumbnails",
+                  "Shorts sacados de un vídeo horizontal que siguen tu cara · grabaciones de pantalla con zooms suaves · capítulos · "
+                  "miniaturas")],
+               [L("Camera check", "Revisión de cámara"),
+                L("Reads how each video was recorded and tells you once what to change next time: frame rate for your "
+                  "country's lights, shutter, 4K, Bluetooth sound, HDR, front camera",
+                  "Lee cómo se grabó cada vídeo y te dice una vez qué cambiar la próxima vez: velocidad de fotogramas para las luces de "
+                  "tu país, obturador, 4K, sonido por Bluetooth, HDR, cámara frontal")],
+               [L("Ready to post", "Listo para publicar"),
+                L("Vertical and wide versions · a report of the edit in numbers · caption, hashtags and cover · "
+                  "a cover with pictures of your products · a brand sheet",
+                  "Versiones vertical y horizontal · un informe de la edición en cifras · texto, hashtags y portada · una portada con "
+                  "fotos de tus productos · una ficha de marca")]], [32, 138])
+    s += [box(L("Phrases that work", "Frases que funcionan"), [
+        L("\"Edit this video for Reels.\" · \"Make the title bigger.\" · \"Less blur.\" · \"Always put my logo bottom right.\" · "
+          "\"Add a product tag where I say Glow Serum.\" · \"Show me the storyboard.\" · \"Edit this like this reel: (link).\" · "
+          "\"What can you do?\"",
+          "\"Edita este vídeo para Reels.\" · \"Haz el título más grande.\" · \"Menos desenfoque.\" · \"Pon siempre mi logo abajo a la "
+          "derecha.\" · \"Añade una etiqueta de producto donde digo Glow Serum.\" · \"Enséñame el storyboard.\" · \"Edítalo como este "
+          "reel: (enlace).\" · \"¿Qué puedes hacer?\"")])]
 
     # ------------------------------------------------------------------ 5
-    s += [CondPageBreak(130 * mm), P("5. Approving the plan: the storyboard", h1),
-          P("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
-            "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences."),
-          P("As a table in the chat", h2)]
-    s += grid([["#", "Time", "They say", "On screen", "Job", "Status"],
-               ["1", "0.0-2.4", "Stop doing this to your skin", "Close-up, big title", "hook", "approved"],
-               ["2", "2.4-9.0", "Mistake one: using it every day", "Caption highlight, a 1 badge", "point", "waiting"],
-               ["3", "9.0-12.0", "Follow me for part two", "End card", "ask", "waiting"]], [8, 20, 52, 44, 16, 30])
-    s += [P("Each scene has a <b>job</b> (hook, point, proof, demo, turn, payoff, ask). A scene with no job is a candidate to cut. "
-            "Reply in one line:"),
-          C("OK 1, 2; change 3: shorter, no end card"),
-          P("Only the scenes you name are approved, and only the scenes you mark are changed. Silence approves nothing.")]
-    s += [P("As a page in your browser", h2),
-          P("When there is a draft video, Claude can also make a page called <font name='Courier'>storyboard.html</font> and tell you "
-            "where it is. Double-click it. It needs no internet connection and sends nothing anywhere."),
-          *B(["Your draft plays in a phone-shaped frame, with a strip of numbered scenes you can click.",
-              "Each scene has a picture, the spoken line, what is on screen, and buttons: <b>OK</b>, <b>Change</b> (with a box for what "
-              "to change) and <b>Watch</b>.",
-              "<b>Show safe zone</b> dims roughly where app buttons, the caption and the search bar sit. It is an approximation: "
-              "apps differ.",
-              "The box at the bottom builds your answer. Press <b>Copy my answer</b> and paste it into the chat. (A web page can't write to "
-              "your project, so the paste is how Claude hears you.)"]),
-          P("What approval protects", h2),
-          P("An approval belongs to the scene <b>as you saw it</b> (its length, its words and its picture). If Claude changes a scene "
-            "afterwards, it shows as \"changed since your OK\" and asks again. Moving a scene earlier or later because something "
-            "before it was cut does not count as a change. Captions style, loudness and colour tuning do not need a new OK."),
-          P("Before the <b>final export</b>, Claude runs a check: if any scene is unapproved or changed, it does not export and "
-            "tells you which. Previews and test renders are never held up. If you want to skip it, say <b>\"export anyway\"</b>: "
-            "Claude records that and carries on. With no storyboard, nothing is checked and everything works as before.")]
+    s += [CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
+          P(L("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
+              "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences.",
+              "Si pides un storyboard, o la edición tiene decisiones que deberías ver, Claude te enseña el plan escena por escena antes "
+              "de exportar nada. Una escena es un momento del vídeo terminado, como una frase o unas pocas frases seguidas.")),
+          P(L("As a table in the chat", "Como tabla en el chat"), h2)]
+    s += grid([["#", L("Time", "Tiempo"), L("They say", "Dicen"), L("On screen", "En pantalla"), L("Job", "Función"), L("Status", "Estado")],
+               ["1", "0.0-2.4", L("Stop doing this to your skin", "Deja de hacerle esto a tu piel"), L("Close-up, big title", "Primer plano, título grande"),
+                L("hook", "gancho"), L("approved", "aprobada")],
+               ["2", "2.4-9.0", L("Mistake one: using it every day", "Error uno: usarlo todos los días"),
+                L("Caption highlight, a 1 badge", "Subtítulo resaltado, insignia con un 1"), L("point", "punto"), L("waiting", "esperando")],
+               ["3", "9.0-12.0", L("Follow me for part two", "Sígueme para la parte dos"), L("End card", "Tarjeta final"), L("ask", "petición"),
+                L("waiting", "esperando")]], [8, 20, 48, 42, 22, 30])
+    s += [P(L("Each scene has a <b>job</b> (hook, point, proof, demo, turn, payoff, ask). A scene with no job is a candidate to cut. "
+              "Reply in one line:",
+              "Cada escena tiene una <b>función</b> (gancho, punto, prueba, demostración, giro, cierre, petición). Una escena sin "
+              "función es candidata a cortarse. Responde en una línea:")),
+          C(L("OK 1, 2; change 3: shorter, no end card", "OK 1, 2; cambia la 3: más corta, sin tarjeta final")),
+          P(L("Only the scenes you name are approved, and only the scenes you mark are changed. Silence approves nothing.",
+              "Solo se aprueban las escenas que nombras, y solo se cambian las que marcas. El silencio no aprueba nada."))]
+    s += [P(L("As a page in your browser", "Como página en tu navegador"), h2),
+          P(L(f"When there is a draft video, Claude can also make a page called {mono('storyboard.html')} and tell you "
+              "where it is. Double-click it. It needs no internet connection and sends nothing anywhere.",
+              f"Cuando hay un vídeo de borrador, Claude también puede hacer una página llamada {mono('storyboard.html')} y decirte "
+              "dónde está. Haz doble clic. No necesita conexión a internet y no envía nada a ningún sitio.")),
+          *B([L("Your draft plays in a phone-shaped frame, with a strip of numbered scenes you can click.",
+                "Tu borrador se reproduce en un marco con forma de móvil, con una tira de escenas numeradas en la que puedes hacer clic."),
+              L("Each scene has a picture, the spoken line, what is on screen, and buttons: <b>OK</b>, <b>Change</b> (with a box for what "
+                "to change) and <b>Watch</b>.",
+                "Cada escena tiene una imagen, la frase hablada, lo que se ve en pantalla y botones: <b>OK</b>, <b>Cambiar</b> (con una "
+                "caja para decir qué cambiar) y <b>Ver</b>."),
+              L("<b>Show safe zone</b> dims roughly where app buttons, the caption and the search bar sit. It is an approximation: "
+                "apps differ.",
+                "<b>Mostrar zona segura</b> oscurece aproximadamente dónde quedan los botones de la app, el texto y la barra de búsqueda. "
+                "Es una aproximación: las apps son distintas."),
+              L("The box at the bottom builds your answer. Press <b>Copy my answer</b> and paste it into the chat. (A web page can't write to "
+                "your project, so the paste is how Claude hears you.)",
+                "La caja de abajo construye tu respuesta. Pulsa <b>Copiar mi respuesta</b> y pégala en el chat. (Una página web no puede "
+                "escribir en tu proyecto, así que pegarla es como te oye Claude.)")]),
+          P(L("What approval protects", "Qué protege la aprobación"), h2),
+          P(L("An approval belongs to the scene <b>as you saw it</b> (its length, its words and its picture). If Claude changes a scene "
+              "afterwards, it shows as \"changed since your OK\" and asks again. Moving a scene earlier or later because something "
+              "before it was cut does not count as a change. Captions style, loudness and colour tuning do not need a new OK.",
+              "Una aprobación pertenece a la escena <b>tal como la viste</b> (su duración, sus palabras y su imagen). Si Claude cambia una "
+              "escena después, aparece como \"cambiada desde tu OK\" y vuelve a preguntar. Mover una escena antes o después porque se "
+              "cortó algo anterior no cuenta como cambio. El estilo de los subtítulos, el volumen y el ajuste de color no necesitan un "
+              "nuevo OK.")),
+          P(L("Before the <b>final export</b>, Claude runs a check: if any scene is unapproved or changed, it does not export and "
+              "tells you which. Previews and test renders are never held up. If you want to skip it, say <b>\"export anyway\"</b>: "
+              "Claude records that and carries on. With no storyboard, nothing is checked and everything works as before.",
+              "Antes de la <b>exportación final</b>, Claude hace una comprobación: si alguna escena no está aprobada o ha cambiado, no "
+              "exporta y te dice cuál. Las vistas previas y los renders de prueba nunca se retrasan. Si quieres saltártela, di "
+              "<b>\"exporta igualmente\"</b>: Claude lo anota y sigue. Sin storyboard no se comprueba nada y todo funciona como antes."))]
 
     # ------------------------------------------------------------------ 6
-    s += [CondPageBreak(100 * mm), P("6. Editing like another video", h1),
-          P("Give Claude a video or reel and say \"edit it like this\". A reference sets how fast the video moves as well as how it "
-            "looks, so Claude measures it instead of judging by eye."),
-          *B(["<b>It studies the look</b>: the colours, the type, how captions highlight words, the layouts, what graphics appear, "
-              "how it opens and ends. It writes that down and tells you which of your saved looks fits and what differs.",
-              "<b>It measures the pace</b>: how often the picture changes each second, the longest stretch where nothing changes, "
-              "words per second, and when the first word comes.",
-              "<b>After the edit it measures yours</b> and compares. If your edit is within about 20% on every number it says so. "
-              "If not, it lists what differs and what to try: more changes on stressed words, something on screen in the longest still "
-              "stretch."]),
-          P("What it borrows, and what it never does", h2),
-          P("It borrows <b>format, type and pacing only</b>. It never reuses another creator's lines, titles, music or footage. "
-            "Downloaded references are for private study only, kept in the project folder, and Claude offers to delete them when "
-            "the edit is done. Only use references you may study."),
-          note("Good to know", [
-              "The numbers describe pace, not quality: a calm video is not wrong. If you want yours calmer on purpose, say so and "
-              "Claude moves on. Compare like with like: a talking head against a montage is not a fair comparison."]),
-          P("Brand sheets", h2),
-          P("The first time you edit for a brand, Claude can offer a <b>brand sheet</b>: one page showing your fonts, colours and caption "
-            "styles, handy to share with anyone who makes graphics for you. You can base it on an account you like (it studies its "
-            "last few videos), a Canva brand kit, your website, or only what is already saved. It opens offline and is updated whenever "
-            "a brand setting changes.")]
+    s += [CondPageBreak(100 * mm), P(L("6. Editing like another video", "6. Editar como otro vídeo"), h1),
+          P(L("Give Claude a video or reel and say \"edit it like this\". A reference sets how fast the video moves as well as how it "
+              "looks, so Claude measures it instead of judging by eye.",
+              "Dale a Claude un vídeo o un reel y di \"edítalo como este\". Una referencia marca lo rápido que se mueve el vídeo además "
+              "de cómo se ve, así que Claude lo mide en lugar de juzgarlo a ojo.")),
+          *B([L("<b>It studies the look</b>: the colours, the type, how captions highlight words, the layouts, what graphics appear, "
+                "how it opens and ends. It writes that down and tells you which of your saved looks fits and what differs.",
+                "<b>Estudia el aspecto</b>: los colores, la tipografía, cómo resaltan las palabras los subtítulos, las composiciones, "
+                "qué gráficos aparecen, cómo empieza y cómo acaba. Lo anota y te dice cuál de tus estilos guardados encaja y en qué "
+                "se diferencia."),
+              L("<b>It measures the pace</b>: how often the picture changes each second, the longest stretch where nothing changes, "
+                "words per second, and when the first word comes.",
+                "<b>Mide el ritmo</b>: cada cuánto cambia la imagen por segundo, el tramo más largo sin ningún cambio, palabras por "
+                "segundo y cuándo llega la primera palabra."),
+              L("<b>After the edit it measures yours</b> and compares. If your edit is within about 20% on every number it says so. "
+                "If not, it lists what differs and what to try: more changes on stressed words, something on screen in the longest still "
+                "stretch.",
+                "<b>Después de editar mide el tuyo</b> y compara. Si tu edición está dentro de un 20 % aproximadamente en cada cifra, "
+                "lo dice. Si no, enumera en qué se diferencia y qué probar: más cambios en las palabras acentuadas, algo en pantalla en "
+                "el tramo más largo sin cambios.")]),
+          P(L("What it borrows, and what it never does", "Qué toma prestado y qué no hace nunca"), h2),
+          P(L("It borrows <b>format, type and pacing only</b>. It never reuses another creator's lines, titles, music or footage. "
+              "Downloaded references are for private study only, kept in the project folder, and Claude offers to delete them when "
+              "the edit is done. Only use references you may study.",
+              "Toma prestados <b>solo el formato, la tipografía y el ritmo</b>. No reutiliza nunca las frases, los títulos, la música ni "
+              "las imágenes de otro creador. Las referencias descargadas son solo para estudio privado, se guardan en la carpeta del "
+              "proyecto y Claude se ofrece a borrarlas cuando termina la edición. Usa solo referencias que puedas estudiar.")),
+          note(L("Good to know", "Conviene saber"), [
+              L("The numbers describe pace, not quality: a calm video is not wrong. If you want yours calmer on purpose, say so and "
+                "Claude moves on. Compare like with like: a talking head against a montage is not a fair comparison.",
+                "Las cifras describen el ritmo, no la calidad: un vídeo tranquilo no está mal. Si quieres el tuyo más tranquilo a "
+                "propósito, dilo y Claude sigue. Compara cosas parecidas: un vídeo hablando a cámara frente a un montaje no es una "
+                "comparación justa.")]),
+          P(L("Brand sheets", "Fichas de marca"), h2),
+          P(L("The first time you edit for a brand, Claude can offer a <b>brand sheet</b>: one page showing your fonts, colours and caption "
+              "styles, handy to share with anyone who makes graphics for you. You can base it on an account you like (it studies its "
+              "last few videos), a Canva brand kit, your website, or only what is already saved. It opens offline and is updated whenever "
+              "a brand setting changes.",
+              "La primera vez que editas para una marca, Claude puede ofrecerte una <b>ficha de marca</b>: una página que muestra tus "
+              "fuentes, colores y estilos de subtítulos, útil para compartir con quien te haga gráficos. Puedes basarla en una cuenta que "
+              "te guste (estudia sus últimos vídeos), un kit de marca de Canva, tu web, o solo lo que ya está guardado. Se abre sin "
+              "conexión y se actualiza cada vez que cambia un ajuste de la marca."))]
 
     # ------------------------------------------------------------------ 7
-    s += [CondPageBreak(90 * mm), P("7. Quicker changes", h1),
-          P("Rendering video is slow, and a small change used to mean redoing a lot. Three things make changes quicker.")]
-    s += [P("Only what changed is redone", h2),
-          P("Claude keeps a record of each slow step that is finished (the retouch, each graphic, the letters behind you) and what "
-            "each one was made from. When you change something, it redoes only the steps that read it. Change a title's text and the "
-            "title and the final video are redone, but the retouch is not. If anything it depends on changed, it says why."),
-          P("A quick preview of one stretch", h2),
-          P("To judge a change without waiting for the whole video, Claude makes a <b>half-size preview of just that stretch</b>, "
-            "with half a second either side, with the graphics, captions and sound in place. It is for timing, position and sound. "
-            "It is <b>not the finished video</b>: the real export is always made in full and checked."),
-          P("The slowest step comes last", h2),
-          P("Retouch and background blur are the slowest part, and they are tied to the exact picture they were made on: change a cut "
-            "or the colour afterwards and they must be rebuilt. So Claude settles the cut, the sound, the fillers and the graphics "
-            "first, shows you a draft <b>without</b> retouch, and builds the retouch only once you have approved. Graphics, captions "
-            "and sound can still change afterwards without redoing it."),
-          note("One exception", [
-              "If anyone but you is recognisable in the footage (bystanders, customers, children), the faces are pixelated "
-              "<b>before</b> any draft is shown, so no preview ever shows them. In that case the retouch comes first, as it used to. "
-              "Pixelating hides faces only: voices, name tags and licence plates stay, and a small, side-on or turned-away face can be missed."]),
-          P("Faster on a better computer", h2),
-          P("A faster processor shortens the slow steps: transcription, the main renders, retouch masks and animated graphics. "
-            "Retouch masks can also be built on several processor cores at once, which was about twice as fast on four cores in a "
-            "test. The result is very close to the single-core one but not identical where the face tracker loses the face for a moment. "
-            "Claude can check this on your own footage first (a built-in comparison) and falls back to the single-core method if the "
-            "two differ. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.")]
+    s += [CondPageBreak(90 * mm), P(L("7. Quicker changes", "7. Cambios más rápidos"), h1),
+          P(L("Rendering video is slow, and a small change used to mean redoing a lot. Three things make changes quicker.",
+              "Renderizar vídeo es lento, y un cambio pequeño solía significar rehacer mucho. Tres cosas hacen los cambios más rápidos."))]
+    s += [P(L("Only what changed is redone", "Solo se rehace lo que cambió"), h2),
+          P(L("Claude keeps a record of each slow step that is finished (the retouch, each graphic, the letters behind you) and what "
+              "each one was made from. When you change something, it redoes only the steps that read it. Change a title's text and the "
+              "title and the final video are redone, but the retouch is not. If anything it depends on changed, it says why.",
+              "Claude lleva un registro de cada paso lento que ya está terminado (el retoque, cada gráfico, las letras detrás de ti) y "
+              "de qué se hizo cada uno. Cuando cambias algo, rehace solo los pasos que lo usan. Cambia el texto de un título y se "
+              "rehacen el título y el vídeo final, pero no el retoque. Si algo de lo que depende cambió, dice por qué.")),
+          P(L("A quick preview of one stretch", "Una vista previa rápida de un tramo"), h2),
+          P(L("To judge a change without waiting for the whole video, Claude makes a <b>half-size preview of just that stretch</b>, "
+              "with half a second either side, with the graphics, captions and sound in place. It is for timing, position and sound. "
+              "It is <b>not the finished video</b>: the real export is always made in full and checked.",
+              "Para juzgar un cambio sin esperar al vídeo entero, Claude hace una <b>vista previa a mitad de tamaño solo de ese "
+              "tramo</b>, con medio segundo de margen a cada lado, con los gráficos, los subtítulos y el sonido en su sitio. Sirve "
+              "para el momento, la posición y el sonido. <b>No es el vídeo terminado</b>: la exportación real se hace siempre completa "
+              "y se comprueba.")),
+          P(L("The slowest step comes last", "Lo más lento va al final"), h2),
+          P(L("Retouch and background blur are the slowest part, and they are tied to the exact picture they were made on: change a cut "
+              "or the colour afterwards and they must be rebuilt. So Claude settles the cut, the sound, the fillers and the graphics "
+              "first, shows you a draft <b>without</b> retouch, and builds the retouch only once you have approved. Graphics, captions "
+              "and sound can still change afterwards without redoing it.",
+              "El retoque y el desenfoque de fondo son lo más lento, y están ligados a la imagen exacta sobre la que se hicieron: si "
+              "cambias un corte o el color después, hay que rehacerlos. Por eso Claude cierra primero el corte, el sonido, las "
+              "muletillas y los gráficos, te enseña un borrador <b>sin</b> retoque y construye el retoque solo cuando has aprobado. "
+              "Los gráficos, los subtítulos y el sonido todavía pueden cambiar después sin rehacerlo.")),
+          note(L("One exception", "Una excepción"), [
+              L("If anyone but you is recognisable in the footage (bystanders, customers, children), the faces are pixelated "
+                "<b>before</b> any draft is shown, so no preview ever shows them. In that case the retouch comes first, as it used to. "
+                "Pixelating hides faces only: voices, name tags and licence plates stay, and a small, side-on or turned-away face can be missed.",
+                "Si en el material se reconoce a alguien que no seas tú (transeúntes, clientes, niños), sus caras se pixelan <b>antes</b> "
+                "de enseñar ningún borrador, para que ninguna vista previa las muestre. En ese caso el retoque va primero, como antes. "
+                "Pixelar oculta solo las caras: las voces, los identificadores con nombre y las matrículas se quedan, y una cara "
+                "pequeña, de perfil o vuelta puede escaparse.")]),
+          P(L("Faster on a better computer", "Más rápido en un ordenador mejor"), h2),
+          P(L("A faster processor shortens the slow steps: transcription, the main renders, retouch masks and animated graphics. "
+              "Retouch masks can also be built on several processor cores at once, which was about twice as fast on four cores in a "
+              "test. The result is very close to the single-core one but not identical where the face tracker loses the face for a moment. "
+              "Claude can check this on your own footage first (a built-in comparison) and falls back to the single-core method if the "
+              "two differ. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.",
+              "Un procesador más rápido acorta los pasos lentos: la transcripción, los renders principales, las máscaras de retoque y "
+              "los gráficos animados. Las máscaras de retoque también pueden construirse en varios núcleos del procesador a la vez, lo "
+              "que en una prueba fue casi el doble de rápido con cuatro núcleos. El resultado es muy parecido al de un solo núcleo, "
+              "pero no idéntico donde el seguimiento de la cara la pierde un momento. Claude puede comprobarlo antes con tu propio "
+              "material (una comparación incorporada) y vuelve al método de un solo núcleo si no coinciden. La energía del ordenador "
+              "importa: en un portátil, conéctalo a la corriente, porque el modo batería puede ralentizar los trabajos largos."))]
 
     # ------------------------------------------------------------------ 8
-    s += [CondPageBreak(70 * mm), P("8. Several videos at once", h1),
-          P("At the start of the first edit in a session, Claude asks once whether this is the only video or whether more are "
-            "waiting. If you have several, it can edit them together."),
-          *B(["You answer the questions <b>once</b>, for all of them: brand, platform, openings and endings, extras, fillers.",
-              "Each video gets its own folder and runs the normal edit, <b>two at a time</b> so the computer is not overloaded.",
-              "You then see <b>every cut plan and draft in one list</b> and approve or change each one.",
-              "Only after your approval does Claude make the final exports, two at a time.",
-              "If one video fails, the others carry on, and Claude tells you which and why."]),
-          P("Editing one video at a time works exactly as before. Say \"it's only this one\" and Claude does not ask again in that "
-            "session.")]
+    s += [CondPageBreak(70 * mm), P(L("8. Several videos at once", "8. Varios vídeos a la vez"), h1),
+          P(L("At the start of the first edit in a session, Claude asks once whether this is the only video or whether more are "
+              "waiting. If you have several, it can edit them together.",
+              "Al empezar la primera edición de una sesión, Claude pregunta una vez si es el único vídeo o si hay más esperando. Si "
+              "tienes varios, puede editarlos juntos.")),
+          *B([L("You answer the questions <b>once</b>, for all of them: brand, platform, openings and endings, extras, fillers.",
+                "Respondes a las preguntas <b>una sola vez</b>, para todos: marca, plataforma, aperturas y finales, extras, muletillas."),
+              L("Each video gets its own folder and runs the normal edit, <b>two at a time</b> so the computer is not overloaded.",
+                "Cada vídeo tiene su propia carpeta y sigue la edición normal, <b>de dos en dos</b> para no sobrecargar el ordenador."),
+              L("You then see <b>every cut plan and draft in one list</b> and approve or change each one.",
+                "Después ves <b>todos los planes de corte y borradores en una sola lista</b> y apruebas o cambias cada uno."),
+              L("Only after your approval does Claude make the final exports, two at a time.",
+                "Solo después de tu aprobación hace Claude las exportaciones finales, de dos en dos."),
+              L("If one video fails, the others carry on, and Claude tells you which and why.",
+                "Si un vídeo falla, los demás siguen, y Claude te dice cuál y por qué.")]),
+          P(L("Editing one video at a time works exactly as before. Say \"it's only this one\" and Claude does not ask again in that "
+              "session.",
+              "Editar un vídeo cada vez funciona exactamente como antes. Di \"es solo este\" y Claude no vuelve a preguntar en esa "
+              "sesión."))]
 
     # ------------------------------------------------------------------ 9
-    s += [CondPageBreak(110 * mm), P("9. Your settings, brands and corrections", h1),
-          P("Everything the skill remembers about you is in <font name='Courier'>~/.video-editor/</font>, outside the skill, so "
-            "updates never touch it."),
+    s += [CondPageBreak(110 * mm), P(L("9. Your settings, brands and corrections", "9. Tus ajustes, marcas y correcciones"), h1),
+          P(L(f"Everything the skill remembers about you is in {mono('~/.video-editor/')}, outside the skill, so "
+              "updates never touch it.",
+              f"Todo lo que la skill recuerda sobre ti está en {mono('~/.video-editor/')}, fuera de la skill, así que las "
+              "actualizaciones nunca lo tocan.")),
           ]
-    s += grid([["File or place", "What it holds"],
-               ["my-setup.md", "Your computer, encoders, tools, cameras, folders, languages, and one section per brand: colours, fonts, "
-                "caption look, logos, end card, usual platforms, usual call to action, zooms, look defaults. You can edit it by hand, or "
-                "just ask Claude to change something."],
-               ["word-fixes.json", "Words a transcriber always gets wrong (brand names, products, foreign words), applied to every video"],
-               ["skill-issues.md", "Problems Claude logged so the skill can be fixed (chapter 11)"],
-               ["retouch.json (in a video's folder)", "Retouch levels for that one video only"],
-               ["project.md (in a video's folder)", "What is done for that video, your choices and approvals, so you can continue later"]],
+    s += grid([[L("File or place", "Archivo o lugar"), L("What it holds", "Qué contiene")],
+               ["my-setup.md",
+                L("Your computer, encoders, tools, cameras, folders, languages, and one section per brand: colours, fonts, "
+                  "caption look, logos, end card, usual platforms, usual call to action, zooms, look defaults. You can edit it by hand, or "
+                  "just ask Claude to change something.",
+                  "Tu ordenador, codificadores, herramientas, cámaras, carpetas, idiomas, y una sección por marca: colores, fuentes, "
+                  "aspecto de los subtítulos, logos, tarjeta final, plataformas habituales, llamada a la acción habitual, zooms y "
+                  "valores de aspecto. Puedes editarlo a mano, o simplemente pedirle a Claude que cambie algo.")],
+               ["word-fixes.json",
+                L("Words a transcriber always gets wrong (brand names, products, foreign words), applied to every video",
+                  "Palabras que un transcriptor siempre se equivoca (nombres de marca, productos, palabras extranjeras), aplicadas a todos los vídeos")],
+               ["skill-issues.md",
+                L("Problems Claude logged so the skill can be fixed (chapter 11)",
+                  "Problemas que Claude anotó para poder arreglar la skill (capítulo 11)")],
+               [L("retouch.json (in a video's folder)", "retouch.json (en la carpeta de un vídeo)"),
+                L("Retouch levels for that one video only", "Niveles de retoque solo para ese vídeo")],
+               [L("project.md (in a video's folder)", "project.md (en la carpeta de un vídeo)"),
+                L("What is done for that video, your choices and approvals, so you can continue later",
+                  "Lo que está hecho de ese vídeo, tus decisiones y aprobaciones, para poder seguir más tarde")]],
               [48, 122])
-    s += [P("Changing how videos are edited", h2),
-          P("Just ask: \"less blur\", \"too slow\", \"always put the logo here\". Claude makes the change and writes a dated one-line note "
-            "in your settings, so it never asks again. It records what you said, not a guess at why."),
-          P("Correcting a word", h2),
-          P("If a word is spelled wrong in the captions (a brand, a product, a foreign word), say so. Claude fixes it for this video "
-            "and asks once whether to remember it for every video. If yes, it is saved and applied from then on."),
-          P("Defaults for a brand", h2),
-          P("After the first transcript for a brand, Claude asks once about straight cuts or small punch-in zooms, and whether colour "
-            "boost, skin softening, beautify, teeth whitening and background blur should be applied to every video, or only when "
-            "you ask. It shows before-and-after frames from your own footage. Defaults you set to \"every video\" are applied "
-            "without asking again."),
-          note("Skin softening and skin tones", [
-              "The skin mask was tuned on light-to-medium skin. On the first retouch for each person, Claude checks the mask on a "
-              "frame and adjusts it. If skin looks wrong, say the time and Claude fixes the video and logs it."])]
+    s += [P(L("Changing how videos are edited", "Cambiar cómo se editan tus vídeos"), h2),
+          P(L("Just ask: \"less blur\", \"too slow\", \"always put the logo here\". Claude makes the change and writes a dated one-line note "
+              "in your settings, so it never asks again. It records what you said, not a guess at why.",
+              "Simplemente pídelo: \"menos desenfoque\", \"va muy lento\", \"pon siempre el logo aquí\". Claude hace el cambio y escribe "
+              "una nota con fecha de una línea en tus ajustes, para no volver a preguntar. Anota lo que dijiste, no una suposición de "
+              "por qué.")),
+          P(L("Correcting a word", "Corregir una palabra"), h2),
+          P(L("If a word is spelled wrong in the captions (a brand, a product, a foreign word), say so. Claude fixes it for this video "
+              "and asks once whether to remember it for every video. If yes, it is saved and applied from then on.",
+              "Si una palabra sale mal escrita en los subtítulos (una marca, un producto, una palabra extranjera), dilo. Claude la "
+              "corrige en este vídeo y pregunta una vez si quieres recordarla para todos. Si dices que sí, se guarda y se aplica a "
+              "partir de entonces.")),
+          P(L("Defaults for a brand", "Valores por defecto de una marca"), h2),
+          P(L("After the first transcript for a brand, Claude asks once about straight cuts or small punch-in zooms, and whether colour "
+              "boost, skin softening, beautify, teeth whitening and background blur should be applied to every video, or only when "
+              "you ask. It shows before-and-after frames from your own footage. Defaults you set to \"every video\" are applied "
+              "without asking again.",
+              "Tras la primera transcripción de una marca, Claude pregunta una vez por los cortes secos o los pequeños zooms, y si el "
+              "realce de color, el suavizado de piel, el embellecido, el blanqueado de dientes y el desenfoque de fondo deben "
+              "aplicarse a todos los vídeos o solo cuando lo pidas. Te enseña fotogramas de antes y después de tu propio material. "
+              "Los valores que marcas como \"todos los vídeos\" se aplican sin volver a preguntar.")),
+          note(L("Skin softening and skin tones", "Suavizado de piel y tonos de piel"), [
+              L("The skin mask was tuned on light-to-medium skin. On the first retouch for each person, Claude checks the mask on a "
+                "frame and adjusts it. If skin looks wrong, say the time and Claude fixes the video and logs it.",
+                "La máscara de piel se ajustó con pieles de tono claro a medio. En el primer retoque de cada persona, Claude comprueba "
+                "la máscara en un fotograma y la ajusta. Si la piel se ve mal, di el minuto y Claude arregla el vídeo y lo anota.")])]
 
     # ------------------------------------------------------------------ 10
-    s += [CondPageBreak(130 * mm), P("10. What gets checked for you", h1),
-          P("Claude checks these on every edit, and fixes what it finds before telling you the video is done.")]
-    s += grid([["Check", "What it catches"],
-               ["Every cut, before rendering", "A word clipped in half, a scrap of a removed word, a cut that flashes by"],
-               ["The export", "Black frames, a stray single frame left by a cut, picture and sound that end at different times, sound "
-                "that cuts out, missing colour tags (faces look darker and redder without them), words clipped at a cut"],
-               ["The opening", "A black first frame, a clipped first word, silence before you speak, a sound effect on your first "
-                "word, nothing to read with the sound off. It also shows you the words of the first 3 seconds and asks: is that the "
-                "promise or the question, not a greeting?"],
-               ["App buttons", "On vertical video, captions, titles or tags hidden under TikTok, Reels or Shorts buttons"],
-               ["Captions", "Two or more words flashing by in under 0.8 s, captions faster than about 21 letters a second, captions that "
-                "would wrap to more than two lines"],
-               ["Faces and zooms", "A zoom that would cut off the top of your head: that shot stays unzoomed"],
-               ["The edit in numbers", "Length before and after, pieces kept, retakes and fillers removed, pauses left, loudness and "
-                "true peak, picture size and frame rate"]], [40, 130])
-    s += [P("The fix loop", h2),
-          P("The export and opening checks run together and name what to fix for each finding, such as \"a cut left one stray "
-            "frame\" or \"the first word starts too soon\". Claude fixes it, exports again and checks again. If the same failure comes "
-            "back <b>three times</b>, it stops and tells you what fails and what it tried, instead of looping. Warnings (not failures) "
-            "are told to you in one line.")]
+    s += [CondPageBreak(130 * mm), P(L("10. What gets checked for you", "10. Qué se comprueba por ti"), h1),
+          P(L("Claude checks these on every edit, and fixes what it finds before telling you the video is done.",
+              "Claude comprueba esto en cada edición y arregla lo que encuentra antes de decirte que el vídeo está terminado."))]
+    s += grid([[L("Check", "Comprobación"), L("What it catches", "Qué detecta")],
+               [L("Every cut, before rendering", "Cada corte, antes de renderizar"),
+                L("A word clipped in half, a scrap of a removed word, a cut that flashes by",
+                  "Una palabra cortada a la mitad, un resto de una palabra quitada, un corte que pasa como un destello")],
+               [L("The export", "La exportación"),
+                L("Black frames, a stray single frame left by a cut, picture and sound that end at different times, sound "
+                  "that cuts out, missing colour tags (faces look darker and redder without them), words clipped at a cut",
+                  "Fotogramas negros, un fotograma suelto que dejó un corte, imagen y sonido que terminan en momentos distintos, sonido "
+                  "que se corta, etiquetas de color que faltan (sin ellas las caras se ven más oscuras y rojizas), palabras recortadas en un corte")],
+               [L("The opening", "El arranque"),
+                L("A black first frame, a clipped first word, silence before you speak, a sound effect on your first "
+                  "word, nothing to read with the sound off. It also shows you the words of the first 3 seconds and asks: is that the "
+                  "promise or the question, not a greeting?",
+                  "Un primer fotograma negro, una primera palabra recortada, silencio antes de hablar, un efecto de sonido sobre tu primera "
+                  "palabra, nada que leer con el sonido apagado. También te enseña las palabras de los primeros 3 segundos y pregunta: "
+                  "¿es eso la promesa o la pregunta, y no un saludo?")],
+               [L("App buttons", "Botones de las apps"),
+                L("On vertical video, captions, titles or tags hidden under TikTok, Reels or Shorts buttons",
+                  "En vídeo vertical, subtítulos, títulos o etiquetas tapados por los botones de TikTok, Reels o Shorts")],
+               [L("Captions", "Subtítulos"),
+                L("Two or more words flashing by in under 0.8 s, captions faster than about 21 letters a second, captions that "
+                  "would wrap to more than two lines",
+                  "Dos o más palabras que pasan en menos de 0,8 s, subtítulos más rápidos que unas 21 letras por segundo, subtítulos "
+                  "que ocuparían más de dos líneas")],
+               [L("Faces and zooms", "Caras y zooms"),
+                L("A zoom that would cut off the top of your head: that shot stays unzoomed",
+                  "Un zoom que cortaría la parte de arriba de tu cabeza: ese plano se queda sin zoom")],
+               [L("The edit in numbers", "La edición en cifras"),
+                L("Length before and after, pieces kept, retakes and fillers removed, pauses left, loudness and "
+                  "true peak, picture size and frame rate",
+                  "Duración antes y después, tramos conservados, repeticiones y muletillas quitadas, pausas que quedan, volumen y "
+                  "pico real, tamaño de imagen y velocidad de fotogramas")]], [40, 130])
+    s += [P(L("The fix loop", "El ciclo de arreglos"), h2),
+          P(L("The export and opening checks run together and name what to fix for each finding, such as \"a cut left one stray "
+              "frame\" or \"the first word starts too soon\". Claude fixes it, exports again and checks again. If the same failure comes "
+              "back <b>three times</b>, it stops and tells you what fails and what it tried, instead of looping. Warnings (not failures) "
+              "are told to you in one line.",
+              "Las comprobaciones de la exportación y del arranque se hacen juntas e indican qué arreglar en cada hallazgo, por ejemplo "
+              "\"un corte dejó un fotograma suelto\" o \"la primera palabra empieza demasiado pronto\". Claude lo arregla, vuelve a "
+              "exportar y a comprobar. Si el mismo fallo vuelve <b>tres veces</b>, se detiene y te cuenta qué falla y qué probó, en lugar "
+              "de dar vueltas. Los avisos (que no son fallos) te los cuenta en una línea."))]
 
     # ------------------------------------------------------------------ 11
-    s += [CondPageBreak(100 * mm), P("11. Updates, problems and privacy", h1),
-          P("Updating", h2),
-          P("Updates arrive through Claude Code's plugin system. Type <font name='Courier'>/plugin</font>, open <b>Marketplaces</b>, "
-            "choose <b>malenaaza</b> and update, or turn on <b>auto-update</b> there once. Then start a new session. If you allow it "
-            "(it asks once), Claude also checks once a week and tells you in one line when a newer version exists. That check only "
-            "contacts GitHub and sends nothing about you. To see your version, ask \"which version of the skill do I have?\"."),
-          P("Please do not edit the skill's own files. Preferences go in your settings: ask Claude and it saves them there."),
-          P("When something looks or sounds wrong", h2),
-          P("Say what and when: <i>\"the skin looks bad at 3:32\"</i>, <i>\"a word got cut\"</i>. Claude keeps fixing the video in front "
-            "of you, and also logs the problem: it saves the frame (or a few seconds of audio) in the project folder, writes an entry in "
-            "<font name='Courier'>skill-issues.md</font>, and tells you in one line. Those frames show your face and voice, so they stay "
-            "on your computer."),
-          P("Reporting to the author", h2),
-          P("Claude offers once: \"Do you want to send this to the skill's author, so it gets fixed for everyone?\" If you say yes, it "
-            "writes the report on your computer, removes your home folder path and user name, <b>shows it to you</b>, and gives you a link "
-            "to a pre-filled GitHub issue (or an email). <b>Nothing is sent unless you send it yourself.</b> Frames, audio and video are "
-            "never included, and GitHub issues are public. You can suggest ideas the same way."),
-          P("Privacy at a glance", h2),
-          *B(["Your videos, audio, transcripts, frames, masks and exports never leave your computer.",
-              "The internet is used to install tools (with your OK), to download model files once, to check for updates (only if you "
-              "said yes), to download a video when you give a link, and by Claude when it searches the web for hashtags.",
-              "The full statement is in <font name='Courier'>PRIVACY.md</font> in the repository."])]
+    s += [CondPageBreak(100 * mm), P(L("11. Updates, problems and privacy", "11. Actualizaciones, problemas y privacidad"), h1),
+          P(L("Updating", "Actualizar"), h2),
+          P(L(f"Updates arrive through Claude Code's plugin system. Type {mono('/plugin')}, open <b>Marketplaces</b>, "
+              "choose <b>malenaaza</b> and update, or turn on <b>auto-update</b> there once. Then start a new session. If you allow it "
+              "(it asks once), Claude also checks once a week and tells you in one line when a newer version exists. That check only "
+              "contacts GitHub and sends nothing about you. To see your version, ask \"which version of the skill do I have?\".",
+              f"Las actualizaciones llegan por el sistema de plugins de Claude Code. Escribe {mono('/plugin')}, abre <b>Marketplaces</b>, "
+              "elige <b>malenaaza</b> y actualiza, o activa ahí la <b>actualización automática</b> una vez. Después empieza una sesión "
+              "nueva. Si lo permites (lo pregunta una vez), Claude también comprueba una vez por semana y te avisa en una línea cuando "
+              "hay una versión más nueva. Esa comprobación solo contacta con GitHub y no envía nada sobre ti. Para ver tu versión, "
+              "pregunta \"¿qué versión de la skill tengo?\".")),
+          P(L("Please do not edit the skill's own files. Preferences go in your settings: ask Claude and it saves them there.",
+              "Por favor, no edites los archivos de la propia skill. Las preferencias van en tus ajustes: pídeselo a Claude y las "
+              "guarda ahí.")),
+          P(L("When something looks or sounds wrong", "Cuando algo se ve o se oye mal"), h2),
+          P(L(f"Say what and when: <i>\"the skin looks bad at 3:32\"</i>, <i>\"a word got cut\"</i>. Claude keeps fixing the video in front "
+              "of you, and also logs the problem: it saves the frame (or a few seconds of audio) in the project folder, writes an entry in "
+              f"{mono('skill-issues.md')}, and tells you in one line. Those frames show your face and voice, so they stay "
+              "on your computer.",
+              "Di qué y cuándo: <i>\"la piel se ve mal en el 3:32\"</i>, <i>\"se cortó una palabra\"</i>. Claude sigue arreglando el "
+              "vídeo que tienes delante y además anota el problema: guarda el fotograma (o unos segundos de audio) en la carpeta del "
+              f"proyecto, escribe una entrada en {mono('skill-issues.md')} y te lo dice en una línea. Esos fotogramas muestran tu cara y "
+              "tu voz, así que se quedan en tu ordenador.")),
+          P(L("Reporting to the author", "Avisar a quien creó la skill"), h2),
+          P(L("Claude offers once: \"Do you want to send this to the skill's author, so it gets fixed for everyone?\" If you say yes, it "
+              "writes the report on your computer, removes your home folder path and user name, <b>shows it to you</b>, and gives you a link "
+              "to a pre-filled GitHub issue (or an email). <b>Nothing is sent unless you send it yourself.</b> Frames, audio and video are "
+              "never included, and GitHub issues are public. You can suggest ideas the same way.",
+              "Claude te lo ofrece una vez: \"¿Quieres enviar esto a quien creó la skill, para que se arregle para todos?\" Si dices "
+              "que sí, escribe el informe en tu ordenador, quita la ruta de tu carpeta personal y tu nombre de usuario, <b>te lo "
+              "enseña</b> y te da un enlace a una incidencia de GitHub ya rellenada (o un correo). <b>No se envía nada si no lo envías "
+              "tú.</b> Nunca se incluyen fotogramas, audio ni vídeo, y las incidencias de GitHub son públicas. Las ideas se pueden "
+              "proponer de la misma manera.")),
+          P(L("Privacy at a glance", "La privacidad de un vistazo"), h2),
+          *B([L("Your videos, audio, transcripts, frames, masks and exports never leave your computer.",
+                "Tus vídeos, el audio, las transcripciones, los fotogramas, las máscaras y las exportaciones nunca salen de tu ordenador."),
+              L("The internet is used to install tools (with your OK), to download model files once, to check for updates (only if you "
+                "said yes), to download a video when you give a link, and by Claude when it searches the web for hashtags.",
+                "Internet se usa para instalar herramientas (con tu permiso), para descargar los archivos de modelos una vez, para "
+                "buscar actualizaciones (solo si dijiste que sí), para descargar un vídeo cuando das un enlace, y lo usa Claude cuando "
+                "busca hashtags en la web."),
+              L(f"The full statement is in {mono('PRIVACY.md')} in the repository.",
+                f"La declaración completa está en {mono('PRIVACY.md')} en el repositorio.")])]
 
     # ------------------------------------------------------------------ 12
-    s += [CondPageBreak(150 * mm), P("12. If something goes wrong", h1)]
-    s += grid([["What you see", "What to do"],
-               ["Claude does not seem to know the skill", "Restart Claude Code after installing. Type /plugin to check that video-editor is "
-                "installed. If you also have an old copy in ~/.claude/skills/, say \"update my video-editor skill\" so it is "
-                "removed and Claude does not find it twice."],
-               ["It asks to install something", "That is normal on first use. Say yes to what you are comfortable with; it explains "
-                "what each tool is for."],
-               ["It is slow on a laptop", "Plug it in. On battery, long jobs (transcription, retouch, export) can take much longer."],
-               ["Big files fail or time out", "Check that your work folder is not inside OneDrive, iCloud, Dropbox or Google Drive, and "
-                "that there is free disk space. Ask Claude to check the folder."],
-               ["The footage looks grey and flat", "It may be Log. Tell Claude your camera; you download the camera maker's official LUT."],
-               ["A brand name is spelled wrong in captions", "Tell Claude the right spelling and say yes when it offers to remember it."],
-               ["Skin, blur or a word looks wrong at a time in the video", "Tell Claude the time and what you see (chapter 11). "
-                "It fixes it and logs it."],
-               ["Faces of other people are visible", "Tell Claude before the draft that others appear: it pixelates them first. It cannot "
-                "hide voices, name tags or licence plates."],
-               ["The export check keeps failing", "After three tries Claude stops and tells you why. Share that with it; you can also "
-                "report it (chapter 11)."],
-               ["Claude changed something you had approved", "It should show the scene as \"changed since your OK\" and ask again. If it "
-                "did not, say so: that is worth reporting."]], [55, 115])
-    s += [P("A note on what is tested", h2),
-          P("The skill was developed and used on Windows 11 with an Intel laptop, on Spanish and English videos. Settings for NVIDIA, AMD "
-            "and Apple encoders, CUDA transcription, and macOS and Linux commands are included but have not been tested on real "
-            "hardware. Every encoder is test-encoded before use, so a setting that does not work on your machine is never picked.")]
+    s += [CondPageBreak(150 * mm), P(L("12. If something goes wrong", "12. Si algo sale mal"), h1)]
+    s += grid([[L("What you see", "Qué ves"), L("What to do", "Qué hacer")],
+               [L("Claude does not seem to know the skill", "Claude no parece conocer la skill"),
+                L("Restart Claude Code after installing. Type /plugin to check that video-editor is "
+                  "installed. If you also have an old copy in ~/.claude/skills/, say \"update my video-editor skill\" so it is "
+                  "removed and Claude does not find it twice.",
+                  "Reinicia Claude Code después de instalar. Escribe /plugin para comprobar que video-editor está instalado. Si además "
+                  "tienes una copia antigua en ~/.claude/skills/, di \"actualiza mi skill video-editor\" para que se elimine y Claude no "
+                  "la encuentre dos veces.")],
+               [L("It asks to install something", "Te pide instalar algo"),
+                L("That is normal on first use. Say yes to what you are comfortable with; it explains "
+                  "what each tool is for.",
+                  "Es normal la primera vez. Di que sí a lo que te parezca bien; te explica para qué sirve cada herramienta.")],
+               [L("It is slow on a laptop", "Va lento en un portátil"),
+                L("Plug it in. On battery, long jobs (transcription, retouch, export) can take much longer.",
+                  "Conéctalo a la corriente. Con batería, los trabajos largos (transcripción, retoque, exportación) pueden tardar mucho más.")],
+               [L("Big files fail or time out", "Los archivos grandes fallan o dan error por tiempo"),
+                L("Check that your work folder is not inside OneDrive, iCloud, Dropbox or Google Drive, and "
+                  "that there is free disk space. Ask Claude to check the folder.",
+                  "Comprueba que tu carpeta de trabajo no esté dentro de OneDrive, iCloud, Dropbox o Google Drive, y que haya espacio "
+                  "libre en el disco. Pídele a Claude que revise la carpeta.")],
+               [L("The footage looks grey and flat", "El material se ve gris y plano"),
+                L("It may be Log. Tell Claude your camera; you download the camera maker's official LUT.",
+                  "Puede ser Log. Dile a Claude tu cámara; tú descargas la LUT oficial del fabricante.")],
+               [L("A brand name is spelled wrong in captions", "Un nombre de marca sale mal escrito en los subtítulos"),
+                L("Tell Claude the right spelling and say yes when it offers to remember it.",
+                  "Dile a Claude la grafía correcta y di que sí cuando te ofrezca recordarla.")],
+               [L("Skin, blur or a word looks wrong at a time in the video", "La piel, el desenfoque o una palabra fallan en un momento del vídeo"),
+                L("Tell Claude the time and what you see (chapter 11). It fixes it and logs it.",
+                  "Dile a Claude el minuto y lo que ves (capítulo 11). Lo arregla y lo anota.")],
+               [L("Faces of other people are visible", "Se ven las caras de otras personas"),
+                L("Tell Claude before the draft that others appear: it pixelates them first. It cannot "
+                  "hide voices, name tags or licence plates.",
+                  "Dile a Claude antes del borrador que aparecen otras personas: las pixela primero. No puede ocultar voces, "
+                  "identificadores con nombre ni matrículas.")],
+               [L("The export check keeps failing", "La comprobación de la exportación sigue fallando"),
+                L("After three tries Claude stops and tells you why. Share that with it; you can also "
+                  "report it (chapter 11).",
+                  "Tras tres intentos Claude se detiene y te dice por qué. Cuéntaselo a Claude; también puedes avisar a quien creó la skill (capítulo 11).")],
+               [L("Claude changed something you had approved", "Claude cambió algo que habías aprobado"),
+                L("It should show the scene as \"changed since your OK\" and ask again. If it "
+                  "did not, say so: that is worth reporting.",
+                  "Debería mostrar la escena como \"cambiada desde tu OK\" y volver a preguntar. Si no lo hizo, díselo: merece la "
+                  "pena avisar.")]], [55, 115])
+    s += [P(L("A note on what is tested", "Una nota sobre lo que está probado"), h2),
+          P(L("The skill was developed and used on Windows 11 with an Intel laptop, on Spanish and English videos. Settings for NVIDIA, AMD "
+              "and Apple encoders, CUDA transcription, and macOS and Linux commands are included but have not been tested on real "
+              "hardware. Every encoder is test-encoded before use, so a setting that does not work on your machine is never picked.",
+              "La skill se desarrolló y se usó en Windows 11 con un portátil Intel, con vídeos en español y en inglés. Los ajustes para "
+              "codificadores NVIDIA, AMD y Apple, la transcripción con CUDA y los comandos de macOS y Linux están incluidos, pero no se "
+              "han probado en equipos reales. Cada codificador se prueba antes de usarse, así que nunca se elige un ajuste que no "
+              "funcione en tu equipo."))]
 
     # ------------------------------------------------------------------ 13
-    s += [CondPageBreak(110 * mm), P("13. Quick reference", h1),
-          P("Words to say", h2)]
-    s += grid([["To", "Say"],
-               ["Start an edit", "edit this video for Reels and TikTok: (file or link)"],
-               ["See the options", "what can you do?"],
-               ["See the plan", "show me the storyboard"],
-               ["Approve and change scenes", "OK 1, 2; change 3: shorter"],
-               ["Skip the approval check", "export anyway"],
-               ["Copy another video's style", "edit this like this reel: (link)"],
-               ["Look at one stretch", "show me a preview of 12 to 18 seconds"],
-               ["Several videos", "I have three videos: edit them together"],
-               ["Change a habit", "less blur / always put my logo here / too slow"],
-               ["Check your version", "which version of the skill do I have?"],
-               ["Update", "update my video-editor skill"],
-               ["Report a problem", "say what looks wrong and when; accept the offer to report it"]], [55, 115])
-    s += [P("Behind the scenes", h2),
-          P("You never need to run these. They are the new tools Claude uses in this version, in case you are curious.")]
-    s += grid([["Tool", "What it does"],
-               ["storyboard.py", "Keeps the storyboard, your approval scene by scene, the page, and the check before the final export"],
-               ["pace.py", "Measures how fast a video moves and compares your edit with a reference"],
-               ["stage.py", "Remembers which slow steps are finished and what they were made from"],
-               ["section.py", "Makes a quick half-size preview of one stretch"],
-               ["finalcheck.py", "Runs the export and opening checks together and counts the fix rounds"],
-               ["retouch/maskpar.py", "Builds the retouch masks on several cores at once, with a comparison against the single-core way"]], [52, 118])
-    s += [Spacer(1, 6), P("Questions, bugs and ideas: github.com/malenaaza/video-editor-skill/issues", small)]
+    s += [CondPageBreak(110 * mm), P(L("13. Quick reference", "13. Referencia rápida"), h1),
+          P(L("Words to say", "Frases para decir"), h2)]
+    s += grid([[L("To", "Para"), L("Say", "Di")],
+               [L("Start an edit", "Empezar una edición"), L("edit this video for Reels and TikTok: (file or link)", "edita este vídeo para Reels y TikTok: (archivo o enlace)")],
+               [L("See the options", "Ver las opciones"), L("what can you do?", "¿qué puedes hacer?")],
+               [L("See the plan", "Ver el plan"), L("show me the storyboard", "enséñame el storyboard")],
+               [L("Approve and change scenes", "Aprobar y cambiar escenas"), L("OK 1, 2; change 3: shorter", "OK 1, 2; cambia la 3: más corta")],
+               [L("Skip the approval check", "Saltar la comprobación de aprobación"), L("export anyway", "exporta igualmente")],
+               [L("Copy another video's style", "Copiar el estilo de otro vídeo"), L("edit this like this reel: (link)", "edítalo como este reel: (enlace)")],
+               [L("Look at one stretch", "Ver un tramo"), L("show me a preview of 12 to 18 seconds", "enséñame una vista previa de los segundos 12 a 18")],
+               [L("Several videos", "Varios vídeos"), L("I have three videos: edit them together", "tengo tres vídeos: edítalos juntos")],
+               [L("Change a habit", "Cambiar una costumbre"), L("less blur / always put my logo here / too slow", "menos desenfoque / pon siempre mi logo aquí / va muy lento")],
+               [L("Check your version", "Ver tu versión"), L("which version of the skill do I have?", "¿qué versión de la skill tengo?")],
+               [L("Update", "Actualizar"), L("update my video-editor skill", "actualiza mi skill video-editor")],
+               [L("Report a problem", "Avisar de un problema"), L("say what looks wrong and when; accept the offer to report it", "di qué se ve mal y cuándo; acepta la oferta de avisar")]],
+              [55, 115])
+    s += [P(L("Behind the scenes", "Entre bastidores"), h2),
+          P(L("You never need to run these. They are the new tools Claude uses in this version, in case you are curious.",
+              "Nunca necesitas ejecutarlas. Son las herramientas nuevas que Claude usa en esta versión, por si tienes curiosidad."))]
+    s += grid([[L("Tool", "Herramienta"), L("What it does", "Qué hace")],
+               ["storyboard.py", L("Keeps the storyboard, your approval scene by scene, the page, and the check before the final export",
+                                   "Guarda el storyboard, tu aprobación escena por escena, la página y la comprobación antes de la exportación final")],
+               ["pace.py", L("Measures how fast a video moves and compares your edit with a reference",
+                             "Mide lo rápido que se mueve un vídeo y compara tu edición con una referencia")],
+               ["stage.py", L("Remembers which slow steps are finished and what they were made from",
+                              "Recuerda qué pasos lentos están terminados y de qué se hicieron")],
+               ["section.py", L("Makes a quick half-size preview of one stretch", "Hace una vista previa rápida a mitad de tamaño de un tramo")],
+               ["finalcheck.py", L("Runs the export and opening checks together and counts the fix rounds",
+                                   "Hace juntas las comprobaciones de la exportación y del arranque y cuenta las rondas de arreglos")],
+               ["retouch/maskpar.py", L("Builds the retouch masks on several cores at once, with a comparison against the single-core way",
+                                        "Construye las máscaras de retoque en varios núcleos a la vez, con una comparación con el método de un solo núcleo")]],
+              [52, 118])
+    s += [Spacer(1, 6), P(L("Questions, bugs and ideas: github.com/malenaaza/video-editor-skill/issues",
+                            "Preguntas, errores e ideas: github.com/malenaaza/video-editor-skill/issues"), small)]
     return s
 
 
 def build():
-    doc = Manual(OUT)
-    doc.multiBuild(story())
-    print(f"Wrote {OUT} for version {VERSION}")
+    global LANG
+    for LANG, out in OUTS.items():
+        Manual(out).multiBuild(story())
+        print(f"Wrote {out} for version {VERSION}")
 
 
 if __name__ == "__main__":

@@ -2190,6 +2190,11 @@ class SkillTest(unittest.TestCase):
         compile(builder, "build_manual.py", "exec")                              # the builder is valid Python
         self.assertIn("VERSION", builder)                                          # the cover takes the version from the skill
         self.assertIn("docs/video-editor-manual.pdf", (REPO / "README.md").read_text("utf-8"))
+        spanish = REPO / "docs" / "video-editor-manual.es.pdf"
+        self.assertTrue(spanish.read_bytes().startswith(b"%PDF"))
+        self.assertGreater(spanish.stat().st_size, 20_000)
+        self.assertIn("docs/video-editor-manual.es.pdf", (REPO / "README.es.md").read_text("utf-8"))
+        self.assertIn('L("Contents", "Contenido")', builder)                       # every text is written in both languages
 
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
