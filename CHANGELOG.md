@@ -2,6 +2,16 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-11-30 · version 2.24.0
+
+### New
+- **Graphics land on their words.** Titles, product tags, emojis, product pop-ins, zooms and sound effects used to be
+  placed by reading times off the captions by eye. Now a list of moments is matched to the words of the finished cut
+  (`moments.py`): each one starts a set time after its word, on a whole frame, and follows the cut when you change it. It
+  stops and shows the closest wording when a phrase isn't said, refuses two emojis or tags too close together, and warns
+  when it gets busy (more than 3 graphics, or 2 sound effects, in 10 seconds). Sound effects get the right delay for
+  where each one peaks, so the pop or whoosh is loudest on the word.
+
 ## 2026-11-30 · version 2.23.0
 
 ### New
