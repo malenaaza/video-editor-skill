@@ -42,6 +42,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 - Checks every cut by its sound before rendering (a word clipped in half, a scrap of a removed word, a cut that flashes by) and fixes it, keeping or dropping the word whole
 - Checks the opening of every video: a black first frame, a clipped first word, silence before you speak, a sound effect on your first word, nothing to read with the sound off, and what the first 3 seconds say
 - Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, and words clipped at a cut
+- A storyboard you approve scene by scene: a table with what is said, what is on screen and what each scene is for, so you can reply "OK 1, 2, 4; change 3: shorter". An approval only holds for the scene as you saw it: change a scene afterwards and it asks again, and the final export stops until every scene is approved (or you say to export anyway). Previews and test renders are never held up
 - Script first: ask for a script and it writes one (with no topic yet, it suggests five ideas, each with a hook, and writes the one you pick) with chapters, screen recordings and Shorts marked, and one to three AI clips for atmosphere (a visual metaphor, an intro scene) with prompts ready to paste into Google Flow or another generator, all in the same look and never for text, diagrams or real people; after filming it matches each clip to your camera and places it under your voice, plus a clean text for your teleprompter if you use one (it asks once); after you film it, it keeps the last good take of each line, tells you what you missed, and cuts the chapters and Shorts from it
 - Several videos in one request: you answer the questions once for all of them, each video gets its own folder and runs the normal edit (two at a time, so the computer isn't overloaded), and you see every cut plan and draft together and approve each before the final export. One video at a time works exactly as before
 
@@ -126,7 +127,7 @@ plugins/video-editor/
                            Log footage, sound, retouch and blur, graphics, covers, brand sheet, batches of several videos,
                            scripts, cameras, a brand's look defaults (brand-defaults.md), white balance, black and white
                            and push in (look.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
-                           hashtags (posting.md), logging problems and reporting them (feedback.md)
+                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md)
     project-template.md    becomes project.md in each video's folder, so an edit can continue later
     support.json           where reports go: the GitHub page and, if set, an email address
     setup-template.md      becomes ~/.video-editor/my-setup.md on first use (your hardware, brands, choices)
@@ -151,6 +152,7 @@ plugins/video-editor/
       conform.py           makes a clip from a second camera (an iPhone) match the main camera before the edit
       cutedges.py          checks every cut edge by its sound (clipped words, fragments, slivers) and fixes the plan
       hookcheck.py         checks the first seconds of a finished video: first frame, first word, silence, text on screen
+      storyboard.py        the storyboard table, your approval scene by scene, and the check before the final export
       checkexport.py       checks a finished export for black frames, stray frames, sound that ends early or cuts out, and clipped words
       wordfixes.py         keeps your list of word corrections (brands, products, foreign words) and applies it to every video
       asrcompare.py        compares Whisper and Parakeet on a piece of your own voice: speed, words, fillers, timing

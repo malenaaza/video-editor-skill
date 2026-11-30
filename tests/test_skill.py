@@ -1758,6 +1758,74 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(manifest["version"], version)                                 # the plugin system sees updates
         self.assertEqual((REPO / "video-editor" / "VERSION").read_text("utf-8").strip(), version)  # old installs too
 
+    def test_97_storyboard_is_approved_scene_by_scene(self):
+        script = SCRIPTS / "storyboard.py"
+        path = self.dir / "storyboard.json"
+        scenes = [{"start": 0.0, "end": 2.4, "say": "Stop doing this", "show": "big title", "job": "hook"},
+                  {"start": 2.4, "end": 9.0, "say": "Mistake one", "show": "a 1 badge", "job": "point"},
+                  {"start": 9.0, "end": 12.0, "say": "Follow me", "show": "end card", "job": "ask"}]
+        path.write_text(json.dumps({"title": "T", "scenes": scenes}), "utf-8")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(script), *a, ], capture_output=True, text=True,
+                                        encoding="utf-8")
+        table = run("table", str(path))
+        self.assertEqual(table.returncode, 0, table.stderr)
+        self.assertIn("| 2 | 2.4–9.0 | Mistake one |", table.stdout)
+        self.assertIn("Waiting for the user: scenes 1, 2, 3", table.stdout)
+        failed = run("check", str(path))
+        self.assertEqual(failed.returncode, 1)                                   # nothing approved: no final export
+        self.assertIn("scene 1 (0.0–2.4 s): not approved yet", failed.stdout)
+        self.assertEqual(run("approve", str(path), "1,2").returncode, 0)
+        self.assertEqual(run("check", str(path)).returncode, 1)                  # scene 3 still waiting
+        self.assertIn("scene 3", run("check", str(path)).stdout)
+        self.assertEqual(run("approve", str(path), "all").returncode, 0)
+        ok = run("check", str(path))
+        self.assertEqual((ok.returncode, "all 3 scenes" in ok.stdout), (0, True), ok.stdout)
+        # a scene that only moved in time (something was added before it) keeps its OK
+        data = json.loads(path.read_text("utf-8"))
+        for s in data["scenes"][1:]:
+            s["start"] += 1.0
+            s["end"] += 1.0
+        path.write_text(json.dumps(data), "utf-8")
+        moved = run("check", str(path))
+        self.assertEqual(moved.returncode, 0, moved.stdout + moved.stderr)
+        # a scene whose words changed is no longer approved
+        data["scenes"][1]["say"] = "Mistake two"
+        path.write_text(json.dumps(data), "utf-8")
+        stale = run("check", str(path))
+        self.assertEqual(stale.returncode, 1)
+        self.assertIn("scene 2", stale.stdout)
+        self.assertIn("changed after the user's OK", stale.stdout)
+        self.assertIn("changed since OK", run("table", str(path)).stdout)
+        # a length change counts too, and a change request clears the OK
+        run("approve", str(path), "2")
+        data = json.loads(path.read_text("utf-8"))
+        data["scenes"][2]["end"] += 2.0
+        path.write_text(json.dumps(data), "utf-8")
+        self.assertIn("scene 3", run("check", str(path)).stdout)
+        run("approve", str(path), "3")
+        self.assertEqual(run("check", str(path)).returncode, 0)
+        self.assertEqual(run("change", str(path), "1", "shorter").returncode, 0)
+        asked = run("check", str(path))
+        self.assertEqual(asked.returncode, 1)
+        self.assertIn("the user asked for a change: shorter", asked.stdout)
+        # "export anyway" is recorded and kept
+        run("waive", str(path))
+        self.assertEqual(run("check", str(path)).returncode, 0)
+        self.assertTrue(json.loads(path.read_text("utf-8"))["waived"])
+        # no storyboard asked for: nothing to check; a broken one is refused with a reason
+        self.assertEqual(run("check", str(self.dir / "none.json")).returncode, 0)
+        path.write_text(json.dumps({"scenes": [{"start": 0, "end": 3}, {"start": 2, "end": 5}]}), "utf-8")
+        overlap = run("table", str(path))
+        self.assertNotEqual(overlap.returncode, 0)
+        self.assertIn("before scene 1 ends", overlap.stderr)
+        # the instructions send Claude to it before the final export
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("storyboard.py check", skill)
+        self.assertIn("references/storyboard.md", skill)
+        ref = (ROOT / "references" / "storyboard.md").read_text("utf-8")
+        for kept in ("OK 1, 2, 4; change 3: shorter", "Only the final export is gated", "waive"):
+            self.assertIn(kept, ref)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

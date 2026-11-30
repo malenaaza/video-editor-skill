@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-11-30 · version 2.22.0
+
+### New
+- **A storyboard you approve scene by scene.** Ask for a storyboard and Claude shows a table: the time, what is said,
+  what is on screen and what each scene is for (hook, point, proof, ask). Reply like "OK 1, 2, 4; change 3: shorter".
+  Only the scenes you name are approved, and only the scenes you marked get changed.
+- **The final export waits for your OK.** An approval is tied to the scene as you saw it, so a scene changed afterwards
+  asks again, and `storyboard.py check` stops the final export until every scene is approved. Moving a scene in time
+  doesn't count as a change; making it longer or shorter does. Say "export anyway" and it carries on and remembers.
+  Test renders and previews are never held up, and an edit without a storyboard works exactly as before.
+
 ## 2026-11-28 · version 2.21.0
 
 ### Changed

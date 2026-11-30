@@ -30,6 +30,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | Balance de blancos, una parte en blanco y negro, un acercamiento a la cara | `references/look.md` |
 | Shorts a partir de un vídeo horizontal, grabaciones de pantalla, capítulos y miniatura de YouTube | `references/youtube.md` |
 | Hashtags para el paquete listo para publicar | `references/posting.md` |
+| El usuario pide un storyboard o un plan que aprobar, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
 | Una ficha de marca, o se cambia un ajuste de una marca que ya tiene ficha | `references/brand-sheet.md` |
 
@@ -118,7 +119,7 @@ La respuesta a la pregunta 1 decide la imagen de marca de la Regla 5.
 - Crea `<carpeta de trabajo>/<nombre-del-proyecto>/` y su carpeta `build/` si no existen (nadie crea carpetas a mano), y copia el original en la carpeta del proyecto. La carpeta de trabajo sale de `my-setup.md`; si no tiene ninguna (una configuración hecha antes de que se preguntara esto), pregunta una vez con la sugerencia de `detect_setup.py folder`, compruébala y guárdala ahí. La carpeta de trabajo no debe estar nunca dentro de iCloud, Dropbox, OneDrive ni Google Drive, porque los vídeos grandes se quedan sin tiempo allí.
 - Haz todo el trabajo sobre esa copia.
 - Guarda cada vídeo terminado con un nombre nuevo, como `<nombre-original>-edited-reels.mp4`, en la carpeta de vídeos terminados de `my-setup.md`, o junto al original. No sobrescribas nunca un archivo existente; añade `-v2`, `-v3`.
-- Si el usuario pide un storyboard, enséñaselo y consigue sus respuestas antes de exportar.
+- Si el usuario pide un storyboard, enséñaselo escena por escena y consigue sus respuestas antes de la exportación final: `references/storyboard.md`. Antes de esa exportación, ejecuta `storyboard.py check` sobre `build/storyboard.json`; si da FAIL, no exportes.
 - **Mantén un `project.md` en la carpeta del proyecto**, para poder seguir la edición en una conversación nueva sin repetir el trabajo lento. Empiézalo desde `<skill>/project-template.md`. Actualízalo después de cada paso del orden de trabajo: qué se hizo, el archivo que produjo, los ajustes usados, cada decisión del usuario y todo lo que siga esperando su respuesta.
 - **Antes de empezar cualquier edición, busca la carpeta de proyecto del vídeo.** Si tiene un `project.md`, léelo, comprueba que los archivos que nombra siguen existiendo, dile al usuario en una línea en qué punto está todo ("El corte y el retoque están hechos; faltan los subtítulos y la exportación") y continúa desde ahí. No vuelvas a transcribir, cortar ni construir máscaras salvo que haya cambiado el original o los cortes.
 - Los archivos de cada vídeo viven en la carpeta build del proyecto: `cuts.json` y `plan.json` (Regla 3), `captions.json` y `retouch.json` (niveles de retoque y desenfoque de este vídeo). No edites nunca los scripts de la skill para un solo vídeo.

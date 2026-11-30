@@ -28,6 +28,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | White balance, a part in black and white, a push in on the face | `references/look.md` |
 | Shorts from a wide video, screen recordings, YouTube chapters and thumbnail | `references/youtube.md` |
 | Hashtags for the ready-to-post pack | `references/posting.md` |
+| The user asks for a storyboard or a plan to approve, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |
 
@@ -116,7 +117,7 @@ The answer to question 1 decides the branding in Rule 5.
 - Create `<work folder>/<project-name>/` and its `build/` folder if they don't exist (nobody makes folders by hand), and copy the original into the project folder. The work folder comes from `my-setup.md`; if it has none (a setup made before this was asked), ask once with the suggestion from `detect_setup.py folder`, check it, and save it there. The work folder must never be inside iCloud, Dropbox, OneDrive or Google Drive, because big videos time out there.
 - Do all the work on that copy.
 - Save each finished video under a new name, like `<original-name>-edited-reels.mp4`, in the finished-videos folder from `my-setup.md`, or next to the original. Never overwrite an existing file; add `-v2`, `-v3` instead.
-- If the user asks for a storyboard, show it and get their answers before exporting.
+- If the user asks for a storyboard, show it scene by scene and get their answers before the final export: `references/storyboard.md`. Before that export, run `storyboard.py check` on `build/storyboard.json`; on a FAIL, don't export.
 - **Keep a `project.md` in the project folder**, so the edit can continue in a new conversation without redoing slow work. Start it from `<skill>/project-template.md`. Update it after every step of the Build order: what was done, the file it produced, the settings used, each choice the user made, and anything still waiting for their answer.
 - **Before starting any edit, look for the video's project folder.** If it has a `project.md`, read it, check that the files it names still exist, tell the user in one line where things stand ("The cut and retouch are done; captions and export are left"), and continue from there. Don't transcribe, cut or build masks again unless the source or the cuts changed.
 - Per-video files live in the project's build folder: `cuts.json` and `plan.json` (Rule 3), `captions.json`, and `retouch.json` (retouch and blur levels for this video). Never edit the skill's scripts for one video.
