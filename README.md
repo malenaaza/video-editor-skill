@@ -20,7 +20,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 
 - Removes retakes, pauses, fillers ("um", "uh", hums) and silent stretches, using word-level transcription, a filler-hunting second pass, and a mouth-movement check
 - Speeds up delivery slightly (optional) while keeping your pitch
-- Captions (plain, or with each word lit up as you say it), titles, handle, end card and logos in your brand's colors and fonts, saved once and reused
+- Captions (plain, or with each word lit up as you say it), titles, handle, end card and logos in your brand's colors and fonts, saved once and reused, with a warning when a caption flashes by too quickly to read
 - Vertical (Reels, TikTok, Shorts) and wide (YouTube) exports, splitting long recordings into several videos
 - Background noise and hum removal, voice polish and leveling, sound effects, animated emojis, titles and product tags (via Remotion), dark-footage fixes
 - Big letters behind you (the "text behind subject" effect): a hook word or a title in the background, with you in front of it, fading in as you say it
@@ -31,7 +31,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 - Log footage (Apple Log, S-Log and others) converted with the camera maker's official LUT
 - A ready-to-post pack for each video: caption, hashtags and cover frame, or a cover with pictures of your products (you choose the cover frame while you edit; product images already cut out are used as they are)
 - Checks how each video was recorded (Blackmagic Camera, the iPhone Camera app, Android phones, Sony, GoPro, DJI) and tells you once what to change for better footage: frame rate for your country's lights, shutter, 4K, Bluetooth sound, HDR, front camera
-- For YouTube: Shorts cut from your horizontal video that follow you like a camera operator, screen recordings with smooth zooms onto the action (and a screen-above-you layout for Shorts), chapters for the description, and thumbnails with your face and a few big words
+- For YouTube: Shorts cut from your horizontal video that follow you like a camera operator, ranked by how strong their opening is and checked for starts mid-thought and endings before the point (in 4:5 or square when a vertical crop would cut something off), screen recordings with smooth zooms onto the action (and a screen-above-you layout for Shorts), chapters for the description, and thumbnails with your face and a few big words
 - Puppet videos (a separate plugin, `puppet-video`), with no one on camera: one or two illustrated adult characters or a robot (drawn in code, all original, with your brand's colours and the skin tones and hair you choose) say your script with a free voice made on your computer, Spanish from Spain and British English included, with mouths that match every sound, blinking, expressions, captions in the script's exact words, and an optional translation under each line for language students
 - For educational videos: a real web page in a browser window that scrolls to what you mention and highlights it, two to four numbers counting up as you say them, and a before and after with a sweep (a weak prompt and a good one), and a checklist that ticks off "three things" one by one as you say them (with the items you name, or just 1, 2, 3), and a row of steps that light up one by one for a process told in order, a name-and-role bar when you introduce someone, a quote card that fades in the words you read out, a countdown for "in three, two, one", a ring that fills to the percentage you say, bars that grow as you compare numbers, a marker-style highlight for the phrase you stress, a subscribe button that gets pressed, section titles on screen, message notifications that stack up as you list them, and a picture or short video in a corner window while you talk
 - Tool cards for videos about AI: when you name a tool, its logo and name slide in, tools named in a row stack, and a tool isn't shown again for a while
@@ -41,7 +41,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 - A choice of transcription engine: Whisper, or NVIDIA Parakeet (several times faster on a computer without a graphics card), with a tool that compares both on your own voice before you switch
 - Checks every cut by its sound before rendering (a word clipped in half, a scrap of a removed word, a cut that flashes by) and fixes it, keeping or dropping the word whole
 - Checks the opening of every video: a black first frame, a clipped first word, silence before you speak, a sound effect on your first word, nothing to read with the sound off, and what the first 3 seconds say
-- Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, and words clipped at a cut
+- Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, words clipped at a cut, and captions, titles or tags hidden under TikTok, Reels or Shorts buttons
 - Script first: ask for a script and it writes one (with no topic yet, it suggests five ideas, each with a hook, and writes the one you pick) with chapters, screen recordings and Shorts marked, and one to three AI clips for atmosphere (a visual metaphor, an intro scene) with prompts ready to paste into Google Flow or another generator, all in the same look and never for text, diagrams or real people; after filming it matches each clip to your camera and places it under your voice, plus a clean text for your teleprompter if you use one (it asks once); after you film it, it keeps the last good take of each line, tells you what you missed, and cuts the chapters and Shorts from it
 - Several videos in one request: you answer the questions once for all of them, each video gets its own folder and runs the normal edit (two at a time, so the computer isn't overloaded), and you see every cut plan and draft together and approve each before the final export. One video at a time works exactly as before
 
@@ -161,7 +161,8 @@ plugins/video-editor/
       syncclip.py          syncs a second camera filmed at the same time by its sound and puts its picture into the main recording
       screen.py            screen recordings: smooth zooms onto the action, and screen-above-speaker Shorts
       scriptcut.py         follows your script in the edit: keeps the last good take of each line, finds chapters and Shorts
-      shorts.py            cuts the Shorts out of the long video, with their words for vertical captions
+      shorts.py            cuts the Shorts out of the long video, with their words for vertical captions, ranked
+      safezones.py         shows where TikTok, Reels and Shorts buttons cover a vertical video, checks captions and graphics
       editreport.py        the edit in numbers: what was cut, pauses left, loudness, size
       update_skill.py      updates the skill safely, with a backup
       fillers.py, filler_prompts.py, findfill.py, checkcuts.py   filler hunting and cut checks

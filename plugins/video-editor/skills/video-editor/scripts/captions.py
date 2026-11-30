@@ -24,6 +24,10 @@ under it, so a word is corrected once, not in each video; --fix wins when both f
 --skip skip.json takes a list of [start, end] source ranges (transcript clock) whose words stay
 in the audio but out of the captions (for example a word in the speaker's other language).
 
+Readability: it warns (WARN lines) when captions of two or more words are on screen under 0.8 s, when a caption
+goes faster than 21 characters a second, or when one would likely wrap to more than two lines, with their times and
+what to change.
+
 A word that crosses a cut is kept when at least half of it is in the cut. After a repeat is
 removed, check captions.json around that cut: the kept take's word must appear once.
 
@@ -158,6 +162,41 @@ def apply_fixes(words, fixes):
         else:
             out.append(words[i])
             i += 1
+    return out
+
+
+MIN_SECONDS = 0.8      # shorter than this, a caption of two or more words flashes by before it's read
+MAX_CPS = 21           # characters per second people can read comfortably
+
+
+def readability(caps, size, width, margin_h, split=lambda s: s):
+    """Warnings about captions people can't read in time: two or more words on screen under MIN_SECONDS, faster than MAX_CPS
+    characters a second, or likely to wrap to more than two lines (an average letter is about 0.6 of the size)."""
+    short, fast, tall = [], [], []
+    room = max(1.0, width - 2 * margin_h)
+    for c in caps:
+        shown = c["end"] - c["start"]
+        text = c["text"]
+        if shown < MIN_SECONDS - 1e-6 and len(text.split()) >= 2:
+            short.append(c)
+        if shown > 0 and len(text) / shown > MAX_CPS:
+            fast.append(c)
+        lines = sum(max(1, -(-len(part) * size * 0.6 // room)) for part in split(text).split("\\N"))
+        if lines > 2:
+            tall.append(c)
+    out = []
+
+    def where(group):
+        return ", ".join(f"{c['start']:.1f} s" for c in group[:5]) + (" and more" if len(group) > 5 else "")
+    if short:
+        out.append(f"{len(short)} caption(s) on screen under {MIN_SECONDS} s, too quick to read (at {where(short)}): "
+                   "group more words per caption (--max-words, --max-chars) or keep them longer (--hold)")
+    if fast:
+        out.append(f"{len(fast)} caption(s) faster than {MAX_CPS} characters a second (at {where(fast)}): "
+                   "fewer characters per caption, or a slower speed-up")
+    if tall:
+        out.append(f"{len(tall)} caption(s) would wrap to more than two lines (at {where(tall)}): "
+                   "lower --max-chars or the font size")
     return out
 
 
@@ -335,6 +374,8 @@ def main():
                  "fps": a.fps, "width": a.width, "height": a.height}
         json.dump(props, open(a.remotion_props, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
         print(f"Wrote {a.remotion_props}: props for WordCaptions.tsx ({len(props_caps)} captions, {total:.2f} s).")
+    for w in readability(out, a.size, a.width, a.margin_h, two_lines):
+        print(f"WARN {w}.")
     longest = max(out, key=lambda c: len(c["text"]))
     print(f"Longest caption ({len(longest['text'])} characters): {longest['text']!r}. "
           "Look at that frame to check it fits the width.")
