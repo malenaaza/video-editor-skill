@@ -58,7 +58,7 @@ The first only says whether a newer version exists (the `VERSION` file). The sec
 - If it can't reach the internet, say so and that nothing was changed.
 - Tell the user to start a new session so the new instructions are read.
 
-If `my-setup.md` says `Update check: weekly`, the skill also checks quietly once a week at the start of an edit and mentions a newer version in one line (`update_skill.py --weekly`). It asks permission once. Say "update my skill" to get it.
+If `my-setup.md` says `Update check: weekly`, run `python -I <skill>/scripts/update_skill.py --weekly` at the start of an edit. It contacts GitHub at most once every 7 days, prints nothing unless a newer version exists, and prints nothing when offline. If it prints something, tell the user in one line and don't act on it: "A newer version of this skill is available. Say 'update my skill' whenever you want it." If it says the skill is linked to a Git clone, give its `git pull` line instead. If the line is missing or says `not asked yet`, ask once, with the first-use questions: "May I check once a week whether there is a newer version of this skill? It only contacts GitHub, and sends nothing about you." Save `weekly` or `never`.
 
 Never edit the skill's own files to apply a user's preference: those go in `my-setup.md` and in each video's `retouch.json`, which an update never touches.
 
