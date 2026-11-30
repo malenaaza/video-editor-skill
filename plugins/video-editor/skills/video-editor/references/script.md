@@ -180,6 +180,21 @@ captions. `scriptcut.py` also wrote:
 Without a script, Claude can still write `shorts.json` after reading the transcript of the finished video: 3 to 5
 moments that stand alone, each with a title, a phrase where it starts (`say`) and one where it ends (`until`).
 
+**Choosing the moments** (with or without a script):
+- **Start on the hook itself:** the promise, the question, the surprising result. Not on the setup before it, and
+  not on a word that links back ("y", "pero", "entonces", "so", "and"): someone scrolling has none of that context.
+- **End just after the point lands:** the answer, the result, the punchline. No trailing "bueno…", no lead-in to
+  the next topic.
+- **It must make sense alone:** no "as I said before", no "this one" pointing at something shown earlier. If it
+  needs one line of context, the title can carry it.
+- **Rank them:** list them strongest opening first, each with `why`, one line on what makes its first seconds
+  work. `shorts.py` writes `shorts/ranking.txt`: show it to the user with its warnings, and let them pick which to
+  make. Don't make all five if the last ones are weak.
+- **Choose the shape:** `"format": "9:16"` by default. When a vertical crop would cut off what matters (two people
+  side by side, a product held out to the side, a wide shot of a room), use `"4:5"` (1080x1350, the Instagram feed,
+  also fine on TikTok and Shorts) or `"1:1"`: a weaker shape that shows everything beats a vertical crop that
+  doesn't.
+
 ## 4. The Shorts
 
 On the finished long video **without** captions or titles (they're made again for the vertical size):
@@ -192,4 +207,6 @@ For each Short it writes `shorts/short-N/` with its times, its words (for vertic
 `captions.py --on-cut`) and `steps.txt`, the commands in order: cut the piece, reframe it to vertical
 (`reframe.py`), captions, the hook title and a closing line pointing to the full video ("Vídeo completo en mi
 canal"), and the final export. Follow the steps, check a frame from the start, the middle and the end of each Short,
-and give each its own ready-to-post pack (Rule 11). A Short under 15 s or over 60 s is flagged: adjust its phrases.
+and give each its own ready-to-post pack (Rule 11). It flags a Short under 15 s or over 60 s, one that starts on a
+linking word, a pause of more than 1 s inside it, and an ending with no full stop: adjust its phrases and run it
+again. Check each vertical Short with `safezones.py` (SKILL.md, Rule 6).

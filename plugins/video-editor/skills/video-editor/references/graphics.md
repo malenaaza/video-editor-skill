@@ -17,6 +17,11 @@ npx remotion render src/index.ts <composition-id> out/intro.mp4 --codec=h264 --c
 
 Then bring the result into FFmpeg and do the final export as in Rule 6. Look at a few rendered frames before using it.
 
+**On vertical video, keep every graphic inside the area the apps leave clear:** TikTok, Reels and Shorts cover
+roughly the bottom 300 to 320 px, the top 110 to 210 px and 85 to 120 px on the right (at 1080x1920) with their
+buttons and text. `scripts/safezones.py` draws those areas on a frame and checks the captions and any box you give it
+(`--box "title:x,y,w,h"`); run it on the export with a box for each graphic.
+
 ## Ready-made templates
 
 Use these before writing a new graphic from scratch. Each renders one short transparent clip; register its composition in `src/Root.tsx` once (the import line is at the top of each file). Write the props to a JSON file and pass `--props=<file>.json`, so quotes, emoji and currency symbols survive on Windows. Fill the brand's colors from `my-setup.md`, and the font by its name plus `fontFile`, a path inside the project's `public` folder (copy the brand's font file to `public/fonts/` first). A missing font file stops the render with an error instead of falling back to another font. Always pass the video's `fps`, `width` and `height`.
