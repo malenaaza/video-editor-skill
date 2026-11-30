@@ -2196,6 +2196,85 @@ class SkillTest(unittest.TestCase):
         self.assertIn("docs/video-editor-manual.es.pdf", (REPO / "README.es.md").read_text("utf-8"))
         self.assertIn('L("Contents", "Contenido")', builder)                       # every text is written in both languages
 
+    def test_104_graphics_land_on_the_words_they_belong_to(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import moments
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        words = "Hola amigas hoy os cuento tres errores con el retinol el primero es usarlo todos los días y gastar dinero con el Glow Serum este es el secreto de verdad y otra vez dinero".split()
+        caps = [{"start": 0.3, "end": 20, "words": [[round(0.3 + i * 0.4, 2), round(0.6 + i * 0.4, 2), w] for i, w in enumerate(words)]}]
+        at = lambda w, nth=1: [0.3 + i * 0.4 for i, x in enumerate(words) if x.lower() == w][nth - 1]
+        resolved, notes = moments.resolve([
+            {"kind": "title", "say": "tres errores", "text": "3 errores"},
+            {"kind": "sfx", "say": "dias", "sound": "cash"},                              # accents and case ignored
+            {"kind": "emoji", "say": "dinero", "emoji": "X"},
+            {"kind": "tag", "say": "glow serum", "name": "Glow Serum", "price": "24,90"},
+            {"kind": "zoom", "say": "este es el secreto"},
+            {"kind": "emoji", "say": "dinero", "which": 2}], caps, 25, 20)
+        by = {m["id"]: m for m in resolved}
+        title, emoji, tag, zoom = by["title-1"], by["emoji-3"], by["tag-4"], by["zoom-5"]
+        self.assertEqual(title["frame"], round(at("tres") * 25))                            # on a whole frame
+        self.assertAlmostEqual(title["start"], round(at("tres") * 25) / 25)
+        self.assertEqual(emoji["frame"], round((at("dinero") + 0.10) * 25))                 # 0.1 s after its word
+        self.assertEqual(tag["frame"], round((at("glow") + 0.15) * 25))                     # a few frames after the name
+        self.assertEqual(zoom["frame"], round((at("este") - 0.10) * 25))                    # a zoom starts just before the stressed words
+        self.assertLess(zoom["start"], zoom["word_at"])
+        self.assertEqual((tag["props"], emoji["props"]), ({"name": "Glow Serum", "price": "24,90"}, {"emoji": "X"}))
+        self.assertEqual([m["start"] for m in resolved], sorted(m["start"] for m in resolved))
+        self.assertAlmostEqual(by["emoji-6"]["word_at"], at("dinero", 2))                  # "which": the second time
+        self.assertTrue(any('"dinero" is said 2 times' in n for n in notes))                # the first emoji chose without saying which
+        self.assertEqual(emoji["sounds"][0]["sound"], "pop")
+        self.assertEqual(zoom["sounds"][0]["ms"], round((zoom["start"] - 0.2) * 1000))      # whoosh peaks 0.2 s in: delayed that much less
+        self.assertEqual(by["sfx-2"]["sounds"][0]["sound"], "cash")
+        self.assertTrue(any("sound effects within" in n for n in notes))                    # four effects in 10 s is busy
+        # a phrase that isn't said stops with the closest wording; "also" and "fuzzy" are the ways out
+        with self.assertRaises(ValueError) as e:
+            moments.resolve([{"kind": "tag", "say": "gloh serum"}], caps, 25)
+        self.assertIn("Closest", str(e.exception))
+        self.assertIn("glow serum", str(e.exception))
+        r, _ = moments.resolve([{"kind": "tag", "say": "gloh serum", "also": ["glow serum"]}], caps, 25)
+        self.assertAlmostEqual(r[0]["word_at"], at("glow"))
+        r, n = moments.resolve([{"kind": "tag", "say": "glow sirum", "fuzzy": True}], caps, 25)
+        self.assertAlmostEqual(r[0]["word_at"], at("glow"))
+        self.assertTrue(any("fuzzy" in x for x in n))
+        # two moments on one layer too close are refused; a longer overlap is trimmed to end before the next
+        with self.assertRaises(ValueError) as e:
+            moments.resolve([{"kind": "emoji", "say": "hoy"}, {"kind": "emoji", "say": "os"}], caps, 25)
+        self.assertIn("keep one", str(e.exception))
+        r, n = moments.resolve([{"kind": "emoji", "say": "cuento", "hold": 3}, {"kind": "emoji", "say": "errores"}], caps, 25)
+        self.assertAlmostEqual(r[0]["end"], r[1]["start"] - 1 / 25, places=2)
+        self.assertTrue(any("do not overlap" in x for x in n))
+        # an exact time works, a sound on the first word is flagged, and nothing may start after the end
+        r, n = moments.resolve([{"kind": "sfx", "at": 1.0, "sound": "pop", "id": "hit"}], caps, 25)
+        self.assertEqual((r[0]["id"], r[0]["frame"]), ("hit", 25))
+        _, n = moments.resolve([{"kind": "sfx", "say": "hola", "sound": "pop"}], caps, 25)
+        self.assertTrue(any("first word" in x for x in n))
+        with self.assertRaises(ValueError):
+            moments.resolve([{"kind": "emoji", "say": "otra vez"}], caps, 25, length=10)
+        busy = [{"kind": "tag", "say": "hoy"}, {"kind": "title", "say": "cuento"}, {"kind": "pop", "say": "errores"},
+                {"kind": "emoji", "say": "retinol"}]
+        _, n = moments.resolve(busy, caps, 25)
+        self.assertTrue(any("busy" in x and "graphics" in x for x in n))
+        # the command line writes the file
+        work = self.dir / "moments"
+        work.mkdir()
+        (work / "captions.json").write_text(json.dumps(caps), "utf-8")
+        (work / "moments.json").write_text(json.dumps([{"kind": "emoji", "say": "retinol", "emoji": "X"}]), "utf-8")
+        r = subprocess.run([sys.executable, "-I", str(SCRIPTS / "moments.py"), "moments.json", "--fps", "30"], cwd=work,
+                           capture_output=True, text=True, encoding="utf-8")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        out = json.loads((work / "moments-resolved.json").read_text("utf-8"))
+        self.assertEqual(out["fps"], 30)
+        self.assertEqual(out["moments"][0]["frame"], round((at("retinol") + 0.10) * 30))
+        self.assertIn("setpts=PTS-STARTPTS+<frame>/(30*TB)", r.stdout)
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "moments.py"), "moments.json", "--fps", "30", "--captions", "nope.json"],
+                             cwd=work, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(bad.returncode, 0)
+        graphics = (ROOT / "references" / "graphics.md").read_text("utf-8")
+        self.assertIn("Placing graphics on words", graphics)
+        self.assertIn("moments.py", (ROOT / "references" / "sound.md").read_text("utf-8"))
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

@@ -148,11 +148,12 @@ def story():
               L("A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
-                "retouch masks built on <b>several cores</b>.",
+                "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to.",
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
-                "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b>."),
+                "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b> · gráficos, emojis y "
+                "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen."),
               L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
                 "tell Claude: it logs the problem and offers to report it (chapter 11).",
                 "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
@@ -379,7 +380,15 @@ def story():
                   "a cover with pictures of your products · a brand sheet",
                   "Versiones vertical y horizontal · un informe de la edición en cifras · texto, hashtags y portada · una portada con "
                   "fotos de tus productos · una ficha de marca")]], [32, 138])
-    s += [box(L("Phrases that work", "Frases que funcionan"), [
+    s += [P(L("Graphics land on your words", "Los gráficos caen sobre tus palabras"), h2),
+          P(L("Titles, product tags, emojis, product pop-ins, zooms and sound effects are matched to the words you say, not placed by "
+              "eye. Each starts a moment after its word, on an exact frame, and follows the cut if you change it. If a phrase isn't "
+              "said, two graphics would be too close together, or the picture is getting busy, Claude tells you.",
+              "Los títulos, las etiquetas de producto, los emojis, los productos que aparecen, los zooms y los efectos de sonido se "
+              "emparejan con las palabras que dices, no se colocan a ojo. Cada uno empieza un instante después de su palabra, en un "
+              "fotograma exacto, y sigue al corte si lo cambias. Si una frase no se dice, dos gráficos quedarían demasiado juntos o la "
+              "imagen se está cargando, Claude te avisa.")),
+          box(L("Phrases that work", "Frases que funcionan"), [
         L("\"Edit this video for Reels.\" · \"Make the title bigger.\" · \"Less blur.\" · \"Always put my logo bottom right.\" · "
           "\"Add a product tag where I say Glow Serum.\" · \"Show me the storyboard.\" · \"Edit this like this reel: (link).\" · "
           "\"What can you do?\"",

@@ -59,7 +59,7 @@ Shared style props: `font`, `fontFile`, `fontSize`, `textColor`, `boxColor` (`tr
 - **TitleCard:** keep it under about 6 words. Start it on the first frame, or a few frames in if the video opens on a word. Keep it below the app's top bar and off the face (see Titles and captions in Rule 10). When the brand's title style in `my-setup.md` is a still title, use that instead unless the user asks for an animated one.
 - **TitleCard as a typewriter** (`"animation": "typewriter"`): each line's box wipes in as its first letter arrives, the letters are typed one by one (`lettersPerSecond`, default 16: a 20-letter title in about 1.3 s) with a blinking cursor in the accent colour, and the title gives a small bounce when it's complete. Letters not typed yet are already in place, so nothing shifts while typing. The clip lasts long enough to finish typing and be read for about a second. Keep typewriter titles short (about 25 letters): the typing delays the hook. Use it when the brand's `Title:` line says typewriter, or when the user asks. **Key clicks** (optional, as the brand's line says): `python -I <skill>/scripts/sfx/typing.py --line "<line 1>" --line "<line 2>" --lps <lettersPerSecond> --start <typingStart>` writes `typing.wav`, timed to the same letters; mix it like the other sound effects, delayed to the title's start, at about 0.3 to 0.45 under the voice. Checked on a real frame: the letters, cursor, highlight word and clicks lined up, and the frame count stayed the same.
 - **WordCaptions (word highlight captions):** when the brand's `Captions:` line says word highlight, or the user asks. The captions are the same as the normal ones (same grouping, timing, size, position and line breaks), but each word gets a rounded box in the accent colour that wipes in from the left while it is said and fades as it ends; the words never move. Run `captions.py` as usual and add `--remotion-props word-captions.json --accent-color "<accent>" --fps <fps>` (with the video's `--width`/`--height`); add `"fontFile"` to that JSON if the font comes from a file. Render `WordCaptions` with `--props=word-captions.json` to a transparent `.mov` the length of the video, and place it from frame 0 in the captions' layer **instead of** burning `captions.ass` (never both). It renders the whole video, so it takes longer than the other templates (about 5 s per second of a 960x948 video in a test; a 3-minute Reel takes several minutes). Without Node and Remotion, use the normal captions and tell the user. Check a frame mid-word: the box sits behind the right word and the caption stays off the face.
-- **ProductTag:** show it when the product is first named or held up, starting a few frames after the name is said. Use it only for the main products, once each, unless asked for more. Keep it above the caption area from `my-setup.md` and on the side away from the speaker's face and the product. Put the price only if the user gave it or it's said in the video; never guess a price.
+- **ProductTag:** show it when the product is first named or held up, starting a few frames after the name is said (`moments.py` finds the frame). Use it only for the main products, once each, unless asked for more. Keep it above the caption area from `my-setup.md` and on the side away from the speaker's face and the product. Put the price only if the user gave it or it's said in the video; never guess a price.
 - **Placing:** the same as emojis: `setpts=PTS-STARTPTS+<frame>/(<fps>*TB)` and `overlay=0:0:format=rgb:eof_action=pass`, with `format=rgba` on both inputs.
 - **Check:** look at one frame mid-animation and one fully shown for each graphic, on the real footage: text readable, nothing covering the face, product, captions or logo.
 
@@ -266,13 +266,36 @@ Without Remotion, the FFmpeg fallback grows the cut-out in over 0.2 s and overla
 
 It has no bounce, tilt, label or clip card, so say that it's a simpler animation.
 
+## Placing graphics on words (`moments.py`)
+
+Titles, product tags, emojis, product pop-ins, zooms and sound effects belong to a word the speaker says. Don't read their times off the captions by eye: write them as a list of moments from the transcript and let `moments.py` find each one.
+
+```
+python -I <skill>/scripts/moments.py moments.json --captions captions.json --fps <the video's frame rate> [--length <seconds>]
+```
+
+```
+[{"kind": "title", "say": "tres errores", "text": "3 errores con el retinol"},
+ {"kind": "emoji", "say": "dinero", "emoji": "💰"},
+ {"kind": "tag", "say": "glow serum", "also": ["gloh serum"], "name": "Glow Serum", "price": "€24,90"},
+ {"kind": "zoom", "say": "este es el secreto"},
+ {"kind": "emoji", "say": "dinero", "which": 2}]
+```
+
+- `captions.json` is the finished cut's, so the times already follow the cuts and the speed-up. **Run it again after any change to the cut, the fillers or the speed**, and use its output, not the old times.
+- Each moment starts on a **whole frame**, a set time after its word: title 0, tag +0.15 s, emoji +0.1 s, product pop +0.05 s, zoom 0.1 s before. `lead` and `hold` change them for one moment. The output (`moments-resolved.json`) has the word's time, the start, the frame to put in `setpts=PTS-STARTPTS+<frame>/(<fps>*TB)`, how long it stays, and the props you gave (`text`, `emoji`, `name`, `price`...) for the template.
+- A phrase said several times: it uses the first and says so; add `"which": 2` to choose. A transcript spelling of a name goes in `"also"`. If the phrase isn't said it stops and shows the closest wording; `"fuzzy": true` accepts the closest words and says what it took.
+- Two moments of one kind closer than 0.5 s are refused (keep one); a longer overlap ends the first a frame before the next. It warns when more than 3 graphics start within 10 s, and when more than 2 sound effects do.
+- Sound effects: each moment lists its sound (emoji and product pop: `pop`; zoom: `whoosh`) with `ms`, the `adelay` time for the mix, already reduced by where that effect peaks (`references/sound.md`). Add `"sfx": null` to leave a moment silent, or `{"kind": "sfx", "say": "...", "sound": "cash"}` for an effect on a word. It warns when an effect lands on the video's first word.
+- It places things in time only. Where a graphic goes on the picture (off the face, above the captions) is still checked on a frame, as everywhere else in this file.
+
 ## Animated emojis
 
 Add these when the user asks; don't ask them to supply emoji files.
 
 - **Source:** Remotion with `<skill>/scripts/remotion/EmojiPop.tsx`. It renders one short 43-frame clip per emoji in full color, with the emoji and position passed in `--props`. FFmpeg's `ass` filter doesn't show color emoji reliably, so don't use captions for these. Use Noto Color Emoji (free to reuse) or the system emoji font; don't use Apple's emoji, which can't be reused freely. Twemoji requires credit.
 - **Placing:** FFmpeg places each clip with `setpts=PTS-STARTPTS+<frame>/(<fps>*TB)` and `overlay=...:eof_action=pass`. That's much faster than one transparent overlay as long as the whole video.
-- **Timing:** read the caption times from the `.ass` file and match each emoji to the word it illustrates. Start it a few frames after that caption appears, and end it with the caption or before the next emoji.
+- **Timing:** `moments.py` (below) finds each emoji from the word it illustrates, so you don't read times off the captions by eye. It starts the emoji 0.1 s after the word, on a whole frame, and ends it before the next emoji.
 - **Look:** 150 px, a spring pop, a small wobble, a soft shadow. Keep it off the face and away from captions, logos and text. Pick a clear spot for each video, away from where the speaker moves: spots near head height can touch the hair when the speaker leans.
 - **Layer order:** footage, retouch, title, product tags, emojis, then captions (or the word highlight captions) and handle, and finally the end card.
 - **Choosing:** match literal words in the speech. Offer to pick them if the user only asks for "emojis". Use them only occasionally unless asked for more, and say which ones you'd remove first if it feels busy.
