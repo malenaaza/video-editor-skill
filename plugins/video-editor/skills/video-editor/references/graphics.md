@@ -232,7 +232,7 @@ stays in front too.
 3. **Look at a frame from the middle** of it, with the user: the speaker in front, the letters readable around
    them. If the head covers most of a word, lower `--top`, use fewer words, or a smaller `--width`; if the letters
    show through the hair, rebuild the mask with a bigger head area (`crown` in `retouch.json`).
-4. **Then the rest of step 6 on `behind.mp4`:** a push in or black and white (they take the letters with the
+4. **Then the rest of step 9 on `behind.mp4`:** a push in or black and white (they take the letters with the
    picture, which looks right: the letters are in the scene), then title, captions and end card on top. Keep a
    title off the same seconds, since the letters already are the title there.
 

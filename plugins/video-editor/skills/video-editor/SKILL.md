@@ -41,12 +41,13 @@ Each step works on the result of the one before. Skip the steps a video doesn't 
 1. Find or start the project folder and its `project.md` (Rule 2). Copy the original into it. Log footage: convert to a light copy first (`references/log.md`). Clips from a second camera (an iPhone filming some parts): ask once whether the main camera kept recording, run `scripts/conform.py` on each, and if it did, put them into one recording with `scripts/syncclip.py` before transcribing (`references/cameras.md`, Two cameras).
 2. Transcribe (Rule 3). Measure the voice's noise on the original (Rule 7).
 3. Decide the cuts: retakes, pauses, fillers. Build `plan.json` with `cutplan.py` (Rule 3).
-4. Render the clean edit `clean.mp4`: cuts, speed-up, reframing, white balance if the user wants it (Rule 8), grade, zooms. No text yet. (If the grade changes later, build masks on the render the colour keys were sampled on: `references/retouch.md`.)
-5. Retouch and background blur on `clean.mp4`, giving `retouched.mp4`; then, if the brand uses beautify, `beautify.py` on it (Rule 9). If anyone but the speaker is recognisable in the footage, pixelate their faces on the result, before anything that crops, zooms or adds a layer (Rule 9, `references/retouch.md`).
-6. Letters behind the speaker, if wanted (`behindtext.py`, `references/graphics.md`), rendered first on `retouched.mp4` as `behind.mp4`. A push in on the face or black and white for a part, if wanted (`pushin.py`, `mono.py`, Rule 8), first in this render's picture chain. Then text and graphics, in this layer order: title, product tags, emojis, captions and handle, end card.
-7. Sound: clean the cut voice, level it, mix in sound effects (Rule 7).
-8. Second pass, if fillers or held sounds were found in the joined voice: `drops.py`, which cuts picture and voice together with no mask rebuild (`references/fillers.md`).
-9. Final export, checks, and the ready-to-post pack (Rules 6, 10, 11).
+4. Render the clean edit `clean.mp4`: cuts, speed-up, reframing, white balance if the user wants it (Rule 8), grade, zooms. No text yet.
+5. Sound: clean the cut voice, level it, mix in sound effects (Rule 7).
+6. Second pass, if fillers or held sounds were found in the joined voice: `drops.py`, which cuts picture and voice together (`references/fillers.md`). After this the cut is final.
+7. **Draft for approval:** `clean.mp4` with the titles, product tags, emojis, captions and handle, and the sound; no retouch or blur yet. Settle the cut, the grade and the graphics here (the storyboard, `references/storyboard.md`). **The masks (step 8) are the slowest step, so they come last, on a picture that won't change.** If anyone but the speaker is recognisable in the footage, do step 8 first, so nothing shown has their face.
+8. Retouch and background blur on `clean.mp4`, giving `retouched.mp4`; then, if the brand uses beautify, `beautify.py` on it (Rule 9). Pixelate other people's faces on the result, before anything that crops, zooms or adds a layer (Rule 9, `references/retouch.md`). A grade changed after the masks were built needs them rebuilt on the new picture: `references/retouch.md`.
+9. Letters behind the speaker, if wanted (`behindtext.py`, `references/graphics.md`; it needs the blur mask), rendered first on `retouched.mp4` as `behind.mp4`. A push in on the face or black and white for a part, if wanted (`pushin.py`, `mono.py`, Rule 8), first in this render's picture chain. Then put the text and graphics on this picture, in this layer order: title, product tags, emojis, captions and handle, end card. Graphics made for the draft are reused: `references/render-cache.md`.
+10. Final export, checks, and the ready-to-post pack (Rules 6, 10, 11).
 
 ## Rule 0: Know the computer and the user
 
@@ -243,7 +244,7 @@ Measure brightness with `signalstats` (average `YAVG`). If the footage is too da
 
 Apply the color choice from the brand's `Look:` lines in the clean render. If the user finds normal footage dull, the cause is usually ungraded indoor light, not retouch or blur. Offer a gentle grade (`eq=contrast=1.06:saturation=1.15:gamma=1.02`) in the clean render and show a before/after frame. Stronger saturation (x1.25) turned skin orange-red in testing.
 
-**White balance, measured, not judged by eye** (`balance.py`; with the brand's colour boost, offer half the correction first), **a part in black and white** (`mono.py`), and **a slow push in on the face** at a key line (`pushin.py`, one or two per video): `references/look.md`. The black and white and the push in go first in the picture chain of step 6, on `retouched.mp4`, never in `clean.mp4`. Show the user a check frame and apply only what they choose; never "correct" a look the user made on purpose.
+**White balance, measured, not judged by eye** (`balance.py`; with the brand's colour boost, offer half the correction first), **a part in black and white** (`mono.py`), and **a slow push in on the face** at a key line (`pushin.py`, one or two per video): `references/look.md`. The black and white and the push in go first in the picture chain of step 9, on `retouched.mp4`, never in `clean.mp4`. Show the user a check frame and apply only what they choose; never "correct" a look the user made on purpose.
 
 ## Rule 9: Retouch, background blur and extras
 

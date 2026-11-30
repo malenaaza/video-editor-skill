@@ -9,6 +9,10 @@ What each update of the video-editor skill brings. Newest first.
   already done (the retouch, each graphic, the letters behind you), so changing a title doesn't redo the retouch. And it
   can show one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place, so you
   don't wait for a full render to judge a change. The final export is always made in full and checked.
+- **The slowest step now comes last.** Retouch and background blur are built frame by frame, and any later change to the
+  cut, the grade or a filler removed made them wrong and started them again. Now the cut is settled and a draft without
+  retouch is shown for your approval first, and only then are the masks built. If anyone but you is recognisable in the
+  footage, the old order stays, so no draft shows their face.
 - **Edit "like this video", with numbers.** Give a reel or video as a reference: Claude studies the look, measures its
   pace (how often the picture changes, the longest stretch with nothing changing, words a second, when the first word
   comes), and after the edit measures yours and says where it differs and what to try. Only the format, type and pace

@@ -2001,6 +2001,17 @@ class SkillTest(unittest.TestCase):
             self.assertEqual(darkest(0.9), 255)                                         # 7.2 s: white, no caption yet
             self.assertLess(darkest(1.4), 100)                                          # 7.7 s: the caption's letters
         skill = (ROOT / "SKILL.md").read_text("utf-8")
+        order = skill.split("### Build order", 1)[1].split("## Rule 0", 1)[0]
+        at = lambda text: order.index(text)
+        # the slowest step, the masks, comes after the cut is final and the draft is approved
+        self.assertLess(at("Render the clean edit"), at("Second pass"))
+        self.assertLess(at("Second pass"), at("**Draft for approval:**"))
+        self.assertLess(at("**Draft for approval:**"), at("Retouch and background blur"))
+        self.assertLess(at("Retouch and background blur"), at("Letters behind the speaker"))
+        self.assertLess(at("Letters behind the speaker"), at("Final export"))
+        spanish = (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8").split("## Regla 0", 1)[0]
+        self.assertLess(spanish.index("Segunda pasada"), spanish.index("Borrador para aprobar"))
+        self.assertLess(spanish.index("Borrador para aprobar"), spanish.index("Retoque y desenfoque de fondo"))
         self.assertIn("references/render-cache.md", skill)
         ref = (ROOT / "references" / "render-cache.md").read_text("utf-8")
         for kept in ("stage.py check", "section.py", "not the deliverable", "final export"):

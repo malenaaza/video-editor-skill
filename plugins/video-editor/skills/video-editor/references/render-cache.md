@@ -30,6 +30,18 @@ python -I <skill>/scripts/stage.py save  title --out out/title.mov --inputs titl
 - After a new original, a changed cut plan or a changed grade, upstream files change, so the steps that read them say MISS
   on their own. When a result looks stale anyway, `clear all` and make it again.
 
+## Masks go last
+
+The retouch, background blur and beautify masks are built frame by frame on `clean.mp4`, and they are the slowest step.
+Anything that changes `clean.mp4` afterwards (a cut, the grade, a zoom, a filler removed) makes them wrong, and they are
+built again from the start. So the build order (SKILL.md) settles all of that first, shows a draft **without** retouch
+or blur for approval, and only then builds the masks. Graphics, captions and sound don't change the masks, so they can
+still change after. Record the masks as a step: `stage.py check retouch --out retouched.mp4 --inputs clean.mp4
+retouch.json --params "<levels>"`.
+
+Two things keep the old order: when anyone but the speaker is recognisable (their face is pixelated before anything is
+shown), and when the speaker later asks for a different cut, in which case the masks are rebuilt and `stage.py` says so.
+
 ## 2. Look at one stretch (`section.py`)
 
 To judge a change (timing, position, sound) without a full render:
