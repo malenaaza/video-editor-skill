@@ -2,6 +2,15 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-11-30 · version 2.25.0
+
+### New
+- **Notes on a stretch of a video.** After a draft, mark a range and say what to do there: `0:12 to 0:18 change: caption
+  smaller`, `0:30 to 0:36 keep`, `0:41 question: why the whoosh?`, or `scene 3 cut`. Only the marked stretches are changed.
+  A `keep` is a promise: nothing in it changes. A question gets an answer and no edit. A change that overlaps a keep is
+  flagged for you to decide. After editing, `review.py touched` checks that nothing outside the marks was touched, and
+  after a cut the later marks move with the video. Each closed mark has a one-line reply saying exactly what changed.
+
 ## 2026-11-30 · version 2.24.0
 
 ### New

@@ -30,6 +30,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | Hashtags for the ready-to-post pack | `references/posting.md` |
 | A change after a render, or a slow step (retouch, a Remotion graphic) to redo; a quick look at one stretch | `references/render-cache.md` |
 | The user gives a video or reel to edit "like this one" (its look and pace) | `references/reference-style.md` |
+| The user marks stretches of a draft or video to change, cut, keep, or asks about them ("at 0:12 the caption is small") | `references/review.md` |
 | The user asks for a storyboard or a plan to approve, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |

@@ -2275,6 +2275,87 @@ class SkillTest(unittest.TestCase):
         self.assertIn("Placing graphics on words", graphics)
         self.assertIn("moments.py", (ROOT / "references" / "sound.md").read_text("utf-8"))
 
+    def test_105_notes_on_a_stretch_change_only_what_was_marked(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import review
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        scenes = [{"start": 0, "end": 4.8, "job": "hook"}, {"start": 4.8, "end": 12, "job": "point"}]
+        # a range can be written several ways, and a single moment means that second
+        self.assertEqual(review.parse_range("0:12-0:18"), (12.0, 18.0))
+        self.assertEqual(review.parse_range("12 to 18.5"), (12.0, 18.5))
+        self.assertEqual(review.parse_range("1:02:03 – 1:02:10"), (3723.0, 3730.0))
+        self.assertEqual(review.parse_range("0:41"), (41.0, 42.0))
+        self.assertEqual(review.parse_range("scene 2", scenes), (4.8, 12.0))
+        for bad in ("0:18-0:12", "soon", "scene 9"):
+            with self.assertRaises(ValueError):
+                review.parse_range(bad, scenes)
+        with self.assertRaises(ValueError):
+            review.parse_range("scene 1")                                              # needs the storyboard
+        self.assertEqual(review.parse_line("0:12-0:18 change: caption smaller"), (12.0, 18.0, "change", "caption smaller"))
+        self.assertEqual(review.parse_line("0:30-0:36 deja")[2:], ("keep", ""))          # Spanish kinds
+        self.assertEqual(review.parse_line("0:41 pregunta: por qué el whoosh?")[2:], ("question", "por qué el whoosh?"))
+        with self.assertRaises(ValueError):
+            review.parse_line("0:12-0:18 caption smaller")                               # no kind: nothing recorded
+
+        work = self.dir / "review"
+        work.mkdir()
+        (work / "storyboard.json").write_text(json.dumps({"scenes": scenes}), "utf-8")
+        words = [[round(0.3 + i * 0.4, 2), round(0.6 + i * 0.4, 2), w] for i, w in enumerate("uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis".split())]
+        (work / "captions.json").write_text(json.dumps([{"start": 0.3, "end": 7, "words": words}]), "utf-8")
+        (work / "moments.json").write_text(json.dumps({"fps": 25, "moments": [{"kind": "emoji", "say": "cinco", "start": 2.0, "end": 3.7}]}), "utf-8")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "review.py"), *a], cwd=work, capture_output=True,
+                                        text=True, encoding="utf-8")
+        r = run("import", "review.json", "--storyboard", "storyboard.json", "--text",
+                "0:03-0:06 change: caption smaller\n0:08 to 0:11 keep\nscene 2 cut\n0:09 question: why the tag?")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("m3  cut      0:04.8-0:12.0", r.stdout)
+        self.assertIn("CONFLICT: m3 overlaps keep m2", r.stdout)                         # a cut over a keep: ask which wins
+        bad = run("import", "review.json", "--text", "0:20-0:25 caption")                 # nothing is recorded from a bad line
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertEqual(len(json.loads((work / "review.json").read_text("utf-8"))["marks"]), 4)
+        self.assertNotEqual(run("add", "review.json", "0:20-0:22", "change").returncode, 0)   # a change needs a note
+        listed = run("list", "review.json", "--captions", "captions.json", "--storyboard", "storyboard.json", "--moments", "moments.json")
+        self.assertIn("4 open (1 change, 1 cut, 1 keep, 1 question)", listed.stdout)
+        self.assertIn('says: "', listed.stdout)
+        self.assertIn("scene 1 (hook)", listed.stdout)
+        self.assertIn('emoji "cinco" at 0:02.0', listed.stdout)
+        self.assertIn("Leave exactly as they are: 0:08.0-0:11.0 (m2)", listed.stdout)
+        # the keep wins here: the cut is replaced by a change that stays clear of it
+        self.assertEqual(run("done", "review.json", "m3", "the user kept 0:08 to 0:11, so no cut").returncode, 0)
+        # after editing: only inside a change or cut, never touching a keep
+        ok = run("touched", "review.json", "0:03.5-0:05")
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        out = run("touched", "review.json", "0:03.5-0:05", "0:09-0:10", "0:20-0:21")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("touches a keep (m2)", out.stdout)
+        self.assertIn("0:20.0-0:21.0 is not inside any open change or cut", out.stdout)
+        # statuses: progress, a question is answered not edited, done needs a line, reopen
+        self.assertIn("m1: working", run("progress", "review.json", "m1").stdout)
+        self.assertEqual(run("done", "review.json", "m1").returncode, 1)                  # the user reads this line
+        self.assertEqual(run("reply", "review.json", "m4", "it is on the product named at 0:09").returncode, 0)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual((marks["m4"]["status"], marks["m4"]["reply"]), ("done", "it is on the product named at 0:09"))
+        self.assertEqual(run("reply", "review.json", "m1", "bigger or only bolder?").returncode, 0)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual(marks["m1"]["status"], "working")                               # a question back leaves it open
+        self.assertEqual(run("done", "review.json", "m1", "caption 20% bigger from 0:03 to 0:06").returncode, 0)
+        self.assertEqual(run("reopen", "review.json", "m1").returncode, 0)
+        self.assertIn("No mark m9", run("done", "review.json", "m9", "x").stderr)
+        # after a cut removes 2 s before 0:08, the later open marks follow the video
+        self.assertIn("Moved 1 open mark", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual((marks["m2"]["start"], marks["m2"]["end"]), (6.0, 9.0))
+        self.assertEqual(marks["m1"]["start"], 3.0)
+        self.assertIn("m4", run("list", "review.json", "--all").stdout)                   # closed marks only with --all
+        self.assertNotIn("m4", run("list", "review.json").stdout)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("references/review.md", skill)
+        ref = (ROOT / "references" / "review.md").read_text("utf-8")
+        for kept in ("review.py touched", "keep` marks are promises", "A `question` is never an edit"):
+            self.assertIn(kept, ref)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

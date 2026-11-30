@@ -148,12 +148,14 @@ def story():
               L("A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
-                "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to.",
+                "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
+                "<b>notes on a stretch</b> of the video (change, cut, keep, question).",
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
                 "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b> · gráficos, emojis y "
-                "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen."),
+                "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen · <b>notas sobre un tramo</b> del vídeo "
+                "(cambiar, cortar, mantener, preguntar)."),
               L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
                 "tell Claude: it logs the problem and offers to report it (chapter 11).",
                 "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
@@ -450,6 +452,23 @@ def story():
               "Antes de la <b>exportación final</b>, Claude hace una comprobación: si alguna escena no está aprobada o ha cambiado, no "
               "exporta y te dice cuál. Las vistas previas y los renders de prueba nunca se retrasan. Si quieres saltártela, di "
               "<b>\"exporta igualmente\"</b>: Claude lo anota y sigue. Sin storyboard no se comprueba nada y todo funciona como antes."))]
+
+    s += [KeepTogether([
+              P(L("Notes on a stretch of the video", "Notas sobre un tramo del vídeo"), h2),
+              P(L("After a draft, you can mark a stretch by its times and say what to do there. Write one line per note:",
+                  "Después de un borrador, puedes marcar un tramo por sus tiempos y decir qué hacer ahí. Escribe una línea por nota:")),
+              C(L("0:12-0:18 change: caption smaller\n0:30-0:36 keep\n0:41 question: why the whoosh?\nscene 3 cut",
+                  "0:12-0:18 cambia: subtítulo más pequeño\n0:30-0:36 deja\n0:41 pregunta: ¿por qué el whoosh?\nescena 3 corta"))]),
+          *B([L("<b>change</b> and <b>cut</b> are done only in that stretch. <b>keep</b> is a promise: nothing in it changes. "
+                "<b>question</b> gets an answer, not an edit.",
+                "<b>cambia</b> y <b>corta</b> se hacen solo en ese tramo. <b>deja</b> es una promesa: nada de ahí cambia. "
+                "<b>pregunta</b> recibe una respuesta, no una edición."),
+              L("If a change overlaps a keep, Claude does not guess: it asks you which one wins.",
+                "Si un cambio se solapa con un tramo que quieres mantener, Claude no adivina: te pregunta cuál manda."),
+              L("After editing, Claude checks that it touched nothing outside your notes, shows you a preview of each changed "
+                "stretch, and closes each note with one line saying exactly what changed.",
+                "Después de editar, Claude comprueba que no tocó nada fuera de tus notas, te enseña una vista previa de cada tramo "
+                "cambiado y cierra cada nota con una línea que dice exactamente qué cambió.")])]
 
     # ------------------------------------------------------------------ 6
     s += [CondPageBreak(100 * mm), P(L("6. Editing like another video", "6. Editar como otro vídeo"), h1),
@@ -774,6 +793,7 @@ def story():
                [L("Approve and change scenes", "Aprobar y cambiar escenas"), L("OK 1, 2; change 3: shorter", "OK 1, 2; cambia la 3: más corta")],
                [L("Skip the approval check", "Saltar la comprobación de aprobación"), L("export anyway", "exporta igualmente")],
                [L("Copy another video's style", "Copiar el estilo de otro vídeo"), L("edit this like this reel: (link)", "edítalo como este reel: (enlace)")],
+               [L("Mark a stretch", "Marcar un tramo"), L("0:12-0:18 change: caption smaller", "0:12-0:18 cambia: subtítulo más pequeño")],
                [L("Look at one stretch", "Ver un tramo"), L("show me a preview of 12 to 18 seconds", "enséñame una vista previa de los segundos 12 a 18")],
                [L("Several videos", "Varios vídeos"), L("I have three videos: edit them together", "tengo tres vídeos: edítalos juntos")],
                [L("Change a habit", "Cambiar una costumbre"), L("less blur / always put my logo here / too slow", "menos desenfoque / pon siempre mi logo aquí / va muy lento")],

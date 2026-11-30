@@ -32,6 +32,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | Hashtags para el paquete listo para publicar | `references/posting.md` |
 | Un cambio tras un render, o un paso lento (retoque, un gráfico de Remotion) que rehacer; mirar rápido un tramo | `references/render-cache.md` |
 | El usuario da un vídeo o reel para editar "como este" (su aspecto y su ritmo) | `references/reference-style.md` |
+| El usuario marca tramos de un borrador o vídeo para cambiar, cortar, mantener, o pregunta por ellos ("en el 0:12 el subtítulo es pequeño") | `references/review.md` |
 | El usuario pide un storyboard o un plan que aprobar, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
 | Una ficha de marca, o se cambia un ajuste de una marca que ya tiene ficha | `references/brand-sheet.md` |
