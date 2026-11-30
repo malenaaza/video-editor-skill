@@ -17,6 +17,8 @@ Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu pro
 
 ## Qué hace
 
+Hay un manual de usuario en PDF (en inglés) en [docs/video-editor-manual.pdf](docs/video-editor-manual.pdf).
+
 - Quita repeticiones de toma, pausas, muletillas ("eh", "mm", tarareos) y tramos de silencio, con transcripción palabra por palabra, una segunda pasada para cazar muletillas y una comprobación del movimiento de la boca
 - Acelera un poco la forma de hablar (opcional) manteniendo tu tono
 - Subtítulos (normales, o con cada palabra iluminada a medida que la dices), títulos, usuario, tarjeta final y logos con los colores y las fuentes de tu marca, guardados una vez y reutilizados, con un aviso cuando un subtítulo pasa demasiado deprisa para leerlo

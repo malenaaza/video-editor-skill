@@ -2182,6 +2182,15 @@ class SkillTest(unittest.TestCase):
         for name in skin_name:
             self.assertIn(name, text)
 
+    def test_103_the_user_manual_is_there(self):
+        pdf = REPO / "docs" / "video-editor-manual.pdf"
+        self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
+        self.assertGreater(pdf.stat().st_size, 20_000)
+        builder = (REPO / "docs" / "manual" / "build_manual.py").read_text("utf-8")
+        compile(builder, "build_manual.py", "exec")                              # the builder is valid Python
+        self.assertIn("VERSION", builder)                                          # the cover takes the version from the skill
+        self.assertIn("docs/video-editor-manual.pdf", (REPO / "README.md").read_text("utf-8"))
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
