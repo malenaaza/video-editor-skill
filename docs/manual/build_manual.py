@@ -149,13 +149,13 @@ def story():
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
-                "<b>notes on a stretch</b> of the video (change, cut, keep, question).",
+                "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b>.",
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
                 "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b> · gráficos, emojis y "
                 "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen · <b>notas sobre un tramo</b> del vídeo "
-                "(cambiar, cortar, mantener, preguntar)."),
+                "(cambiar, cortar, mantener, preguntar) · gráficos <b>comprobados contra tu cara</b>."),
               L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
                 "tell Claude: it logs the problem and offers to report it (chapter 11).",
                 "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
@@ -666,6 +666,11 @@ def story():
                   "would wrap to more than two lines",
                   "Dos o más palabras que pasan en menos de 0,8 s, subtítulos más rápidos que unas 21 letras por segundo, subtítulos "
                   "que ocuparían más de dos líneas")],
+               [L("Graphics on your face", "Gráficos sobre tu cara"),
+                L("A title, tag, emoji or pop-in that covers 4% or more of your face at any moment it is on screen: Claude measures it "
+                  "on the real picture and says which way to move it",
+                  "Un título, etiqueta, emoji o producto que cubre el 4 % o más de tu cara en algún momento mientras está en pantalla: "
+                  "Claude lo mide sobre la imagen real y dice hacia dónde moverlo")],
                [L("Faces and zooms", "Caras y zooms"),
                 L("A zoom that would cut off the top of your head: that shot stays unzoomed",
                   "Un zoom que cortaría la parte de arriba de tu cabeza: ese plano se queda sin zoom")],

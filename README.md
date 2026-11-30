@@ -45,6 +45,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - Checks the opening of every video: a black first frame, a clipped first word, silence before you speak, a sound effect on your first word, nothing to read with the sound off, and what the first 3 seconds say
 - Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, words clipped at a cut, and captions, titles or tags hidden under TikTok, Reels or Shorts buttons
 - Runs the export and opening checks in one command that names what to fix for each problem, re-checks after each fix, and stops to ask you when the same failure comes back three times
+- Graphics are checked against the face: for each title, tag, emoji or pop-in it finds the face at several moments while the graphic is on, measures how much of it is covered, and fails at 4% or more with which way to move the graphic
 - Notes on a stretch: after a draft you mark a range ("0:12 to 0:18 change: caption smaller", "0:30 to 0:36 keep", "0:41 question: why the whoosh?") and only that gets changed. Keep marks are promises, questions get an answer and no edit, a change that overlaps a keep is flagged for you to decide, and after editing it checks that nothing outside the marks was touched
 - Graphics, emojis, product tags, zooms and sound effects are placed on the word they belong to, not by eye: a list of moments is matched to the words of the finished cut (accents and case ignored), each lands on a whole frame, and it says when a phrase isn't said, two things are too close, or it is getting busy
 - Faster changes: it remembers which slow render steps are already done (the retouch, each graphic, the letters behind you), so changing one title doesn't redo the retouch, the masks can be built on several cores at once (about twice as fast on 4 cores in a test), and the retouch itself now comes last, after you have approved a draft without it, and it can show you one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place. The final export is always made in full and checked
@@ -164,6 +165,7 @@ plugins/video-editor/
       hookcheck.py         checks the first seconds of a finished video: first frame, first word, silence, text on screen
       stage.py             remembers which slow render steps are done, so only what changed is redone
       section.py           a quick half-size preview of one stretch (picture, graphics, captions, sound) without a full render
+      faceclear.py         measures how much of the face each graphic covers while it is on screen, and fails above 4%
       review.py            notes on a stretch of a video (change, cut, keep, question): lists them with what is there, and checks that only what was marked got changed
       moments.py           puts titles, tags, emojis, product pop-ins, zooms and sound effects on the words they belong to, on whole frames
       pace.py              measures how fast a video moves (picture changes, longest still stretch, words a second) and compares your edit with a reference

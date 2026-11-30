@@ -276,7 +276,7 @@ Enseña fotogramas de antes y después del propio vídeo del usuario antes de un
 - **Corta sobre la cuadrícula de fotogramas:** redondea cada segmento conservado a fotogramas enteros, y corta el audio exactamente en esos tiempos de fotograma. Si no, cada unión redondea de forma distinta y la imagen y el sonido se separan tras muchos cortes. `cutplan.py` lo hace. Comprueba que el vídeo terminado y la voz tengan la misma duración.
 - **Whisper puede perder palabras:** una frase puede empezar más tarde de lo que muestran sus marcas de tiempo. La revisión del vídeo terminado (Regla 3) lo encuentra, y `silencedetect` o una forma de onda muestran el punto de corte exacto.
 - **Muxing:** no uses `-shortest` al unir vídeo y audio terminados de la misma duración; puede perder los últimos fotogramas. Comprueba que `nb_frames` coincide con el número esperado.
-- **Títulos y subtítulos:** mantén el título fuera de la cara de quien habla. Cuando la cara llena la parte superior del encuadre, pon el título sobre la ropa, debajo de los subtítulos, y los emojis en el fondo junto a la cabeza.
+- **Títulos y subtítulos:** mantén el título fuera de la cara de quien habla (`faceclear.py` lo mide: `references/graphics.md`, Check). Cuando la cara llena la parte superior del encuadre, pon el título sobre la ropa, debajo de los subtítulos, y los emojis en el fondo junto a la cabeza.
 - **Reordenar y quitar frases:** es una decisión de criterio, así que enséñala antes en el storyboard para su aprobación.
 - **Reels de más de 3 minutos, y cambios tras exportar que solo quitan frases:** `references/after-export.md`. No reconstruyas nunca las máscaras ni vuelvas a retocar por un cambio que solo quita frases.
 

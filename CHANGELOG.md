@@ -4,7 +4,15 @@ What each update of the video-editor skill brings. Newest first.
 
 ## 2026-11-30 · version 2.25.0
 
+### Changed
+- **Less in the instructions Claude reads on every edit** (51.7 KB to 50.0 KB): the weekly update wording, the notes on Reels
+  over 3 minutes and on changes after export (new `after-export.md`), and some repeated detail moved to the files Claude
+  reads before those steps. Nothing changes in how it edits.
+
 ### New
+- **Graphics are checked against your face.** For each title, tag, emoji or pop-in, `faceclear.py` finds your face at several
+  moments while the graphic is on screen and measures how much of it the graphic covers. Four per cent or more fails, with
+  which way to move it. It looks at the real pictures, not at where a graphic was meant to sit.
 - **Notes on a stretch of a video.** After a draft, mark a range and say what to do there: `0:12 to 0:18 change: caption
   smaller`, `0:30 to 0:36 keep`, `0:41 question: why the whoosh?`, or `scene 3 cut`. Only the marked stretches are changed.
   A `keep` is a promise: nothing in it changes. A question gets an answer and no edit. A change that overlaps a keep is

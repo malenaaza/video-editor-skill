@@ -276,7 +276,7 @@ Show before/after frames from the user's own video before a full render of any o
 - **Cut on the frame grid:** round every kept segment to whole video frames, and cut the audio at exactly those frame times. Otherwise each join rounds differently and picture and sound drift apart over many cuts. `cutplan.py` does this. Check that the finished video and voice have the same duration.
 - **Whisper can miss words:** a sentence may start later than its timestamps show. The re-check on the finished video (Rule 3) finds this, and `silencedetect` or a waveform shows the exact cut point.
 - **Muxing:** don't use `-shortest` when joining finished video and audio of the same length; it can drop the last frames. Check that `nb_frames` matches the expected count.
-- **Titles and captions:** keep the title off the speaker's face. When the face fills the top of the frame, put the title on the clothing below the captions, and emojis in the background beside the head.
+- **Titles and captions:** keep the title off the speaker's face (`faceclear.py` measures it: `references/graphics.md`, Check). When the face fills the top of the frame, put the title on the clothing below the captions, and emojis in the background beside the head.
 - **Reordering and removing lines:** a judgment call, so show it in the storyboard for approval first.
 - **Reels over 3 minutes, and changes after export that only remove lines:** `references/after-export.md`. Never rebuild masks or retouch for a change that only removes lines.
 

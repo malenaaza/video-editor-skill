@@ -2356,6 +2356,74 @@ class SkillTest(unittest.TestCase):
         for kept in ("review.py touched", "keep` marks are promises", "A `question` is never an edit"):
             self.assertIn(kept, ref)
 
+    def test_106_graphics_are_checked_against_the_face(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy not installed")
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import faceclear
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        # the geometry: the face outline gets room for hair, sides and chin; the share covered is measured on the pixels
+        box = faceclear.padded((100, 100, 200, 220), 540, 960)
+        self.assertEqual(box, (92, 70, 208, 226))
+        alpha = np.zeros((960, 540), np.uint8)
+        alpha[0:100, :] = 255                                                     # a bar above the face
+        self.assertAlmostEqual(faceclear.covered(alpha, box), 30 / 156, places=3)  # only the hair margin rows 70 to 100
+        alpha[:] = 0
+        alpha[400:500, 0:300] = 255                                               # below the face, to the left: away from it
+        self.assertEqual(faceclear.covered(alpha, box), 0.0)
+        alpha[:] = 255
+        self.assertEqual(faceclear.covered(alpha, box), 1.0)
+        alpha[:] = 0
+        alpha[300:400, 100:200] = 255
+        self.assertEqual(faceclear.advice(alpha, box), "move it down")
+        alpha[:] = 0
+        alpha[100:200, 400:540] = 255
+        self.assertEqual(faceclear.advice(alpha, box), "move it to the right")
+        # the command, on pictures made here and face boxes given by hand (no MediaPipe needed)
+        work = self.dir / "faceclear"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        ff("-f", "lavfi", "-i", "testsrc2=s=540x960:r=25:d=4", "-pix_fmt", "yuv420p", "base.mp4")
+
+        def graphic(name, x0, x1, y0, y1):
+            ff("-f", "lavfi", "-i", f"color=c=black:s=540x960:r=25:d=2,format=rgba,geq=r=255:g=0:b=0:a='if(gte(X,{x0})*lte(X,{x1})*gte(Y,{y0})*lte(Y,{y1}),255,0)'",
+               "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", f"{name}.mov")
+
+        graphic("on", 150, 350, 150, 350)             # right on the face
+        graphic("clear", 20, 520, 700, 900)           # low in the frame, well away
+        graphic("edge", 300, 540, 100, 400)           # overlapping the right side of the face
+        ff("-f", "lavfi", "-i", "color=c=red:s=540x960:r=25:d=2", "-pix_fmt", "yuv420p", "solid.mp4")
+        (work / "faces.json").write_text(json.dumps({str(t / 4): [0.30, 0.12, 0.60, 0.35] for t in range(0, 17)}), "utf-8")   # a face, 0.30-0.60 wide
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--boxes", "faces.json", *a],
+                                        cwd=work, capture_output=True, text=True, encoding="utf-8")
+        bad = run("--overlay", "on.mov@1", "--overlay", "clear.mov@1")
+        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+        self.assertIn("FAIL: on.mov (from 0:01.00) covers", bad.stdout)
+        self.assertNotIn("clear.mov (from", bad.stdout)                           # nothing to say about a clear graphic
+        self.assertIn("Result: FAIL", bad.stdout)
+        good = run("--overlay", "clear.mov@1")
+        self.assertEqual((good.returncode, "Result: OK" in good.stdout), (0, True), good.stdout)
+        warn = run("--overlay", "edge.mov@1", "--fail", "90")
+        self.assertEqual(warn.returncode, 0, warn.stdout)
+        self.assertIn("WARN: edge.mov", warn.stdout)
+        solid = run("--overlay", "solid.mp4@1")                                   # no transparency: said, not guessed
+        self.assertIn("no transparency", solid.stdout)
+        self.assertEqual(solid.returncode, 0)
+        (work / "none.json").write_text("{}", "utf-8")                            # no face found: skipped and said
+        none = subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--boxes", "none.json", "--overlay", "on.mov@1"],
+                              cwd=work, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("no face found", none.stdout)
+        self.assertEqual(none.returncode, 0)
+        self.assertNotEqual(run("--overlay", "on.mov").returncode, 0)            # file@seconds is required
+        self.assertNotEqual(subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--overlay", "on.mov@1"],
+                                           cwd=work, capture_output=True).returncode, 0)   # needs --model or --boxes
+        self.assertIn("faceclear.py", (ROOT / "SKILL.md").read_text("utf-8"))
+        self.assertIn("faceclear.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
