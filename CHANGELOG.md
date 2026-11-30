@@ -9,6 +9,9 @@ What each update of the video-editor skill brings. Newest first.
   already done (the retouch, each graphic, the letters behind you), so changing a title doesn't redo the retouch. And it
   can show one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place, so you
   don't wait for a full render to judge a change. The final export is always made in full and checked.
+- **One check for a finished export, with a fix loop.** `finalcheck.py` runs the export check and the opening check
+  together, says what to fix for each problem (a stray frame, a clipped first word, picture and sound ending apart),
+  and counts the rounds. After three rounds of the same failure it stops and asks you, instead of trying again on its own.
 - **The slowest step now comes last.** Retouch and background blur are built frame by frame, and any later change to the
   cut, the grade or a filler removed made them wrong and started them again. Now the cut is settled and a draft without
   retouch is shown for your approval first, and only then are the masks built. If anyone but you is recognisable in the

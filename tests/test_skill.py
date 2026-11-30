@@ -2017,6 +2017,53 @@ class SkillTest(unittest.TestCase):
         for kept in ("stage.py check", "section.py", "not the deliverable", "final export"):
             self.assertIn(kept, ref)
 
+    def test_101_one_check_with_a_fix_loop(self):
+        try:
+            import numpy  # noqa: F401
+        except ImportError:
+            self.skipTest("numpy not installed")
+        work = self.dir / "final"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        tag = "setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+        tags = ["-color_primaries", "bt709", "-color_trc", "bt709", "-colorspace", "bt709"]
+        ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4", "-f", "lavfi", "-i", "sine=f=300:r=48000:d=4", "-vf", tag,
+           "-af", "adelay=300:all=1", "-t", "4", "-c:v", "libx264", "-pix_fmt", "yuv420p", *tags, "-c:a", "aac", "good.mp4")
+        ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=4", "-f", "lavfi", "-i", "sine=f=300:r=48000:d=3.5", "-vf",
+           "drawbox=enable='between(n,40,42)':color=black:t=fill", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", "bad.mov")
+        (work / "caps.json").write_text(json.dumps([{"start": 0.3, "end": 1.5, "words": [[0.3, 0.6, "Tres"], [0.6, 1.0, "errores"]]}]), "utf-8")
+        final = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "finalcheck.py"), *a], cwd=work,
+                                          capture_output=True, text=True, encoding="utf-8")
+        ok = final("good.mp4", "--captions", "caps.json")
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        self.assertIn('The first 3 seconds say: "Tres errores"', ok.stdout)
+        self.assertIn("Result: PASS", ok.stdout)
+        self.assertIn("not checked", final("good.mp4").stdout)                         # without captions it says so
+        # a bad export: every finding comes with what to do, and the same failure three times ends the loop
+        first = final("bad.mov", "--captions", "caps.json")
+        self.assertEqual(first.returncode, 1)
+        for found in ("black picture", "picture 4.00 s but sound 3.50 s", "is clipped"):
+            self.assertIn(found, first.stdout)
+        self.assertIn("Fix: A piece of picture is missing", first.stdout)
+        self.assertIn("Fix: Picture and sound end at different times", first.stdout)
+        self.assertIn("2 more tries", first.stdout)
+        self.assertEqual(final("bad.mov", "--captions", "caps.json").returncode, 1)
+        stuck = final("bad.mov", "--captions", "caps.json")
+        self.assertEqual(stuck.returncode, 2)
+        self.assertIn("STUCK", stuck.stdout)
+        self.assertIn("Stop. Tell the user", stuck.stdout)
+        self.assertEqual(final("bad.mov", "--captions", "caps.json", "--fresh").returncode, 1)   # a new record
+        # a fixed export passes and the count starts again
+        (work / "bad.mov").unlink()
+        (work / "good.mp4").replace(work / "bad.mov")
+        self.assertEqual(final("bad.mov", "--captions", "caps.json").returncode, 0)
+        self.assertEqual(json.loads((work / "bad-rounds.json").read_text("utf-8")), [])
+        self.assertTrue((work / "bad-final-check.txt").exists())
+        self.assertEqual(final("missing.mp4").returncode, 1)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("finalcheck.py", skill)
+        self.assertIn("finalcheck.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
