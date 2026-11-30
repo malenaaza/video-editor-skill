@@ -30,6 +30,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | Balance de blancos, una parte en blanco y negro, un acercamiento a la cara | `references/look.md` |
 | Shorts a partir de un vídeo horizontal, grabaciones de pantalla, capítulos y miniatura de YouTube | `references/youtube.md` |
 | Hashtags para el paquete listo para publicar | `references/posting.md` |
+| Un cambio tras un render, o un paso lento (retoque, un gráfico de Remotion) que rehacer; mirar rápido un tramo | `references/render-cache.md` |
 | El usuario da un vídeo o reel para editar "como este" (su aspecto y su ritmo) | `references/reference-style.md` |
 | El usuario pide un storyboard o un plan que aprobar, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
@@ -214,6 +215,7 @@ Cuando el usuario quiera tomar prestado el estilo de creadores que admira, toma 
   y termina la cadena de filtros de la imagen con `setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709`
   (después de `format=yuv420p`). Sin etiquetas de color, algunos reproductores adivinan y las caras se ven más oscuras y rojizas. FFmpeg 7 y posteriores toman las etiquetas de los fotogramas e ignoran las opciones `-color_*`, así que ahí es el filtro el que etiqueta el archivo; las opciones cubren las versiones anteriores. `checkexport.py` avisa cuando faltan.
 
+- **Rehacer un cambio:** salta los pasos cuyas entradas no cambiaron y mira un tramo sin un render completo: `references/render-cache.md` (`stage.py`, `section.py`). La exportación final se hace siempre completa.
 - **Renders intermedios** (la edición limpia, `retouched.mp4`, cortes de prueba, renders de comprobación, cualquier cosa que se reconvierta después): usa la línea del codificador de 8 bits guardada en `my-setup.md`. Un codificador por hardware suele ser varias veces más rápido con la misma calidad. Si falla, usa la línea de reserva de ahí y dilo.
 - **Originales de 10 bits** (ProRes, Log, HDR; comprueba `pix_fmt` con `ffprobe`, p. ej. `yuv422p10le`) deben seguir en 10 bits en los renders intermedios hasta que se conviertan y se corrijan de color, o los degradados forman bandas. Usa la línea de 10 bits de `my-setup.md`. ProRes 4K se decodifica despacio en la CPU (aproximadamente en tiempo real en un portátil) y ocupa unos 6 GB por minuto, así que comprueba antes el espacio libre en disco.
 

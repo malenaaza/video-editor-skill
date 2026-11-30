@@ -28,6 +28,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | White balance, a part in black and white, a push in on the face | `references/look.md` |
 | Shorts from a wide video, screen recordings, YouTube chapters and thumbnail | `references/youtube.md` |
 | Hashtags for the ready-to-post pack | `references/posting.md` |
+| A change after a render, or a slow step (retouch, a Remotion graphic) to redo; a quick look at one stretch | `references/render-cache.md` |
 | The user gives a video or reel to edit "like this one" (its look and pace) | `references/reference-style.md` |
 | The user asks for a storyboard or a plan to approve, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
@@ -214,6 +215,7 @@ When the user wants to borrow the style of creators they admire, borrow the form
   later take the tags from the frames and ignore the `-color_*` options, so the filter is what tags the file there;
   the options cover older versions. `checkexport.py` warns when they're missing.
 
+- **Redoing a change:** skip steps whose inputs didn't change and look at one stretch without a full render: `references/render-cache.md` (`stage.py`, `section.py`). The final export is always made in full.
 - **In-between renders** (the clean edit, `retouched.mp4`, test cuts, check renders, anything re-encoded later): use the 8-bit encoder line saved in `my-setup.md`. A hardware encoder is usually several times faster at the same quality. If it fails, use the fallback line there and say so.
 - **10-bit sources** (ProRes, Log, HDR; check `pix_fmt` with `ffprobe`, e.g. `yuv422p10le`) must stay 10-bit in in-between renders until they're converted and graded, or gradients band. Use the 10-bit line in `my-setup.md`. ProRes 4K decodes slowly on the CPU (about real time on a laptop) and uses about 6 GB per minute, so check free disk space first.
 

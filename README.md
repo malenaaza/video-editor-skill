@@ -42,6 +42,7 @@ A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form
 - Checks every cut by its sound before rendering (a word clipped in half, a scrap of a removed word, a cut that flashes by) and fixes it, keeping or dropping the word whole
 - Checks the opening of every video: a black first frame, a clipped first word, silence before you speak, a sound effect on your first word, nothing to read with the sound off, and what the first 3 seconds say
 - Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, and words clipped at a cut
+- Faster changes: it remembers which slow render steps are already done (the retouch, each graphic, the letters behind you), so changing one title doesn't redo the retouch, and it can show you one stretch of the edit as a quick half-size preview with the graphics, captions and sound in place. The final export is always made in full and checked
 - Edit "like this video": give it a reel or video as a reference and it studies the look, then measures the pace (how often the picture changes, the longest still stretch, words a second, when the first word comes) and, after the edit, measures yours and says where it differs, so a "like this" edit doesn't end up at a different speed. It borrows the format, type and pace only, never the creator's lines or footage
 - A storyboard you approve scene by scene: a page you open in your browser (no server), with your draft playing in a phone frame, a picture per scene, an optional app safe zone and 👍 or ✎ Change on each scene, or a table in the chat, with what is said, what is on screen and what each scene is for, so you can reply "OK 1, 2, 4; change 3: shorter". An approval only holds for the scene as you saw it: change a scene afterwards and it asks again, and the final export stops until every scene is approved (or you say to export anyway). Previews and test renders are never held up
 - Script first: ask for a script and it writes one (with no topic yet, it suggests five ideas, each with a hook, and writes the one you pick) with chapters, screen recordings and Shorts marked, and one to three AI clips for atmosphere (a visual metaphor, an intro scene) with prompts ready to paste into Google Flow or another generator, all in the same look and never for text, diagrams or real people; after filming it matches each clip to your camera and places it under your voice, plus a clean text for your teleprompter if you use one (it asks once); after you film it, it keeps the last good take of each line, tells you what you missed, and cuts the chapters and Shorts from it
@@ -128,7 +129,7 @@ plugins/video-editor/
                            Log footage, sound, retouch and blur, graphics, covers, brand sheet, batches of several videos,
                            scripts, cameras, a brand's look defaults (brand-defaults.md), white balance, black and white
                            and push in (look.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
-                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), editing like a reference video (reference-style.md)
+                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
     project-template.md    becomes project.md in each video's folder, so an edit can continue later
     support.json           where reports go: the GitHub page and, if set, an email address
     setup-template.md      becomes ~/.video-editor/my-setup.md on first use (your hardware, brands, choices)
@@ -153,6 +154,8 @@ plugins/video-editor/
       conform.py           makes a clip from a second camera (an iPhone) match the main camera before the edit
       cutedges.py          checks every cut edge by its sound (clipped words, fragments, slivers) and fixes the plan
       hookcheck.py         checks the first seconds of a finished video: first frame, first word, silence, text on screen
+      stage.py             remembers which slow render steps are done, so only what changed is redone
+      section.py           a quick half-size preview of one stretch (picture, graphics, captions, sound) without a full render
       pace.py              measures how fast a video moves (picture changes, longest still stretch, words a second) and compares your edit with a reference
       storyboard.py        the storyboard table and page, your approval scene by scene, and the check before the final export
       storyboard_page.html the template of the storyboard page (one file, opens by double-click, loads nothing from the internet)

@@ -1903,6 +1903,109 @@ class SkillTest(unittest.TestCase):
         self.assertIn("references/reference-style.md", skill)
         self.assertIn("pace.py compare", (ROOT / "references" / "reference-style.md").read_text("utf-8"))
 
+    def test_100_finished_steps_are_remembered_and_a_stretch_can_be_previewed(self):
+        work = self.dir / "cache"
+        work.mkdir()
+        stage = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "stage.py"), *a], cwd=work,
+                                          capture_output=True, text=True, encoding="utf-8")
+        (work / "props.json").write_text('{"text": "Hola"}', "utf-8")
+        (work / "fonts").mkdir()
+        (work / "fonts" / "a.ttf").write_bytes(b"font")
+        (work / "title.mov").write_bytes(b"x" * 3000)
+        args = ["title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 25fps"]
+        first = stage("check", *args)
+        self.assertEqual(first.returncode, 1)
+        self.assertIn("never made before", first.stdout)
+        self.assertEqual(stage("save", *args).returncode, 0)
+        hit = stage("check", *args)
+        self.assertEqual((hit.returncode, hit.stdout.startswith("HIT")), (0, True), hit.stdout)
+        (work / "props.json").write_text('{"text": "Adios"}', "utf-8")                 # an input changed
+        miss = stage("check", *args)
+        self.assertEqual(miss.returncode, 1)
+        self.assertIn("changed: props.json", miss.stdout)
+        stage("save", *args)
+        (work / "fonts" / "a.ttf").write_bytes(b"other")                                # a file inside a folder input
+        self.assertIn("changed: fonts", stage("check", *args).stdout)
+        stage("save", *args)
+        other = stage("check", "title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps")
+        self.assertIn("settings changed: 1080x1920 30fps", other.stdout)                # a setting changed
+        stage("save", "title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps")
+        args = ["title", "--out", "title.mov", "--inputs", "props.json", "fonts", "--params", "1080x1920 30fps"]
+        self.assertEqual(stage("check", *args).returncode, 0)
+        (work / "title.mov").write_bytes(b"y" * 3000)                                   # the output was altered
+        self.assertIn("output file was changed", stage("check", *args).stdout)
+        stage("save", *args)
+        (work / "title.mov").unlink()
+        self.assertIn("output file is gone", stage("check", *args).stdout)
+        self.assertEqual(stage("save", *args).returncode, 1)                            # nothing to record
+        (work / "title.mov").write_bytes(b"z" * 3000)
+        stage("save", *args)
+        self.assertIn("title:", stage("status").stdout)
+        self.assertEqual(stage("clear", "title").returncode, 0)
+        self.assertEqual(stage("check", *args).returncode, 1)
+        self.assertTrue((work / "title.mov").exists())                                  # clear never deletes files
+        self.assertEqual(stage("check", "x", "--out", "title.mov", "--inputs", "nope.json").returncode, 1)
+        (work / ".stages.json").write_text("{ not json", "utf-8")                       # a damaged record: just redo
+        self.assertEqual(stage("check", *args).returncode, 1)
+
+        # a stretch of an edit: ten one-second colours, a red graphic from 5 s to 6 s, a caption from 7.4 s
+        colours = ["0x202020", "0x2040ff", "0x20ff40", "0xffff20", "0xff20ff", "0x20ffff", "0x808080", "0xffffff", "0x804000", "0x004080"]
+        ins = [x for c in colours for x in ("-f", "lavfi", "-i", f"color=c={c}:s=320x568:r=25:d=1")]
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        ff(*ins, "-f", "lavfi", "-i", "sine=f=300:d=10", "-filter_complex", "".join(f"[{i}:v]" for i in range(10)) + "concat=n=10:v=1:a=0[v]",
+           "-map", "[v]", "-map", "10:a", "-pix_fmt", "yuv420p", "-c:a", "aac", "base.mp4")
+        ff("-f", "lavfi", "-i", "color=c=red:s=320x568:r=25:d=1", "-pix_fmt", "yuv420p", "red.mp4")
+        section = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "section.py"), *a], cwd=work,
+                                            capture_output=True, text=True, encoding="utf-8")
+
+        def frames(name):
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-vf", "scale=1:1,format=rgb24", "-f", "rawvideo", "-"],
+                                 cwd=work, capture_output=True).stdout
+            return [tuple(raw[i * 3:i * 3 + 3]) for i in range(len(raw) // 3)]
+
+        red = lambda c: c[0] > 240 and c[1] < 20
+        r = section("base.mp4", "--from", "4", "--to", "7", "--overlay", "red.mp4@5", "--out", "p.mp4")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        fr = frames("p.mp4")                                                           # starts at 3.5 s, first frame 3.52
+        self.assertAlmostEqual(len(fr), 100, delta=2)                                  # 4 s of frames: the stretch and 0.5 s each side
+        on = [i for i, c in enumerate(fr) if red(c)]
+        self.assertAlmostEqual(3.52 + on[0] / 25, 5.0, delta=0.05)                     # the graphic lands at its own second
+        self.assertAlmostEqual(3.52 + (on[-1] + 1) / 25, 6.0, delta=0.05)
+        self.assertEqual(len(on), on[-1] - on[0] + 1)
+        self.assertTrue(fr[10][0] > 200 and fr[10][1] > 200 and fr[10][2] < 80)       # 3.9 s: the base picture, yellow
+        info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", str(work / "p.mp4")],
+                                         capture_output=True, text=True).stdout)
+        self.assertEqual({s["codec_type"] for s in info["streams"]}, {"video", "audio"})
+        self.assertEqual(info["streams"][0]["width"], 160)                              # half size
+        # a graphic that began before the stretch is picked up where it is
+        r = section("base.mp4", "--from", "5.4", "--to", "6.5", "--overlay", "red.mp4@5", "--out", "q.mp4")
+        on = [i for i, c in enumerate(frames("q.mp4")) if red(c)]
+        self.assertAlmostEqual(4.92 + on[0] / 25, 5.0, delta=0.05)
+        self.assertAlmostEqual(4.92 + (on[-1] + 1) / 25, 6.0, delta=0.05)
+        # errors say what is wrong
+        self.assertIn("--to must be after --from", section("base.mp4", "--from", "5", "--to", "4").stderr)
+        self.assertIn("is after its end", section("base.mp4", "--from", "30", "--to", "31").stderr)
+        self.assertIn("file@seconds", section("base.mp4", "--from", "1", "--to", "2", "--overlay", "red.mp4").stderr)
+        if shutil.which("fc-list") and subprocess.run(["fc-list"], capture_output=True, text=True).stdout.strip():
+            (work / "c.ass").write_text("[Script Info]\nScriptType: v4.00+\nPlayResX: 320\nPlayResY: 568\n\n[V4+ Styles]\n"
+                                        "Format: Name, Fontname, Fontsize, PrimaryColour, OutlineColour, BackColour, Bold, BorderStyle, Outline, Shadow, Alignment\n"
+                                        "Style: Default,DejaVu Sans,40,&H00000000,&H00000000,&H00000000,1,1,0,0,5\n\n[Events]\n"
+                                        "Format: Layer, Start, End, Style, Name, MarkerLayer, Effect, Text\n"
+                                        "Dialogue: 0,0:00:07.40,0:00:08.00,Default,,0,,HELLO\n", "utf-8")
+            r = section("base.mp4", "--from", "6.8", "--to", "8", "--ass", "c.ass", "--out", "c.mp4", "--scale", "1")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            def darkest(t):
+                raw = subprocess.run(["ffmpeg", "-v", "error", "-ss", str(t), "-i", "c.mp4", "-frames:v", "1", "-vf", "format=gray",
+                                      "-f", "rawvideo", "-"], cwd=work, capture_output=True).stdout
+                return min(raw)
+            self.assertEqual(darkest(0.9), 255)                                         # 7.2 s: white, no caption yet
+            self.assertLess(darkest(1.4), 100)                                          # 7.7 s: the caption's letters
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("references/render-cache.md", skill)
+        ref = (ROOT / "references" / "render-cache.md").read_text("utf-8")
+        for kept in ("stage.py check", "section.py", "not the deliverable", "final export"):
+            self.assertIn(kept, ref)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
