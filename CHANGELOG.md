@@ -10,6 +10,10 @@ What each update of the video-editor skill brings. Newest first.
   reads before those steps. Nothing changes in how it edits.
 
 ### New
+- **Three more sound effects, and more on request.** A soft pop, a soft whoosh and a camera shutter, made with Earshot (a
+  free, open-source sound-effect maker; credited in `scripts/sfx/CREDITS.md`). If you install Earshot (optional, about
+  350 MB, on your own computer, nothing sent anywhere), Claude can make more from a few words: a door, a coin, typing.
+  Every effect is delayed by where it is loudest, so it lands on the word.
 - **Graphics are checked against your face.** For each title, tag, emoji or pop-in, `faceclear.py` finds your face at several
   moments while the graphic is on screen and measures how much of it the graphic covers. Four per cent or more fails, with
   which way to move it. It looks at the real pictures, not at where a graphic was meant to sit.

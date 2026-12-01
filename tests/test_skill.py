@@ -2424,6 +2424,39 @@ class SkillTest(unittest.TestCase):
         self.assertIn("faceclear.py", (ROOT / "SKILL.md").read_text("utf-8"))
         self.assertIn("faceclear.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
 
+    def test_108_more_sound_effects_with_their_credits(self):
+        import struct
+        import wave
+        sfx = ROOT / "scripts" / "sfx"
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import moments
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        # the new files mix like the old ones (16-bit, 48 kHz, stereo) and are loudest where the table says
+        for name in ("pop-soft", "whoosh-soft", "shutter", "whoosh", "sparkle"):
+            with wave.open(str(sfx / f"{name}.wav")) as w:
+                self.assertEqual((w.getsampwidth(), w.getnchannels(), w.getframerate()), (2, 2, 48000), name)
+                frames = w.readframes(w.getnframes())
+                self.assertLess(w.getnframes() / 48000, 1.0, name)
+            values = struct.unpack("<%dh" % (len(frames) // 2), frames)
+            loudest = max(range(len(values)), key=lambda i: abs(values[i])) // 2 / 48000
+            self.assertAlmostEqual(loudest, moments.PEAK[name], delta=0.02, msg=name)
+        credits = (sfx / "CREDITS.md").read_text("utf-8")
+        for kept in ("Earshot", "MIT", "pop/soft", "camera/shutter", "CC0"):
+            self.assertIn(kept, credits)
+        # a sound of your own can be given its loudest moment
+        caps = [{"start": 0.3, "end": 3, "words": [[0.3, 0.6, "hola"], [2.0, 2.4, "puerta"]]}]
+        moved, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "knock"}], caps, 25, peaks={"knock": 0.1})
+        self.assertEqual(moved[0]["sounds"][0]["ms"], round((moved[0]["start"] - 0.1) * 1000))
+        plain, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "knock"}], caps, 25)
+        self.assertEqual(plain[0]["sounds"][0]["ms"], round(plain[0]["start"] * 1000))        # unknown: counted as 0
+        shutter, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "shutter"}], caps, 25)
+        self.assertEqual(shutter[0]["sounds"][0]["ms"], round((shutter[0]["start"] - 0.12) * 1000))
+        sound = (ROOT / "references" / "sound.md").read_text("utf-8")
+        for kept in ("Earshot", "not from PyPI", "pop-soft.wav", "--sfx-peak", "Offer it only when the user wants"):
+            self.assertIn(kept.replace("not from PyPI", "**not from PyPI**") if kept == "not from PyPI" else kept, sound)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}

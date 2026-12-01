@@ -22,6 +22,7 @@ Fields:
   hold    how long it stays, seconds
   sfx     the sound that goes with it ("pop", "whoosh"...), or null for none; a kind's own sound is below
   id      a name for it; every other field (text, emoji, name, price...) is carried through for the template
+--sfx-peak NAME=SECONDS tells it where a sound of your own is loudest (sounds it doesn't know count as 0).
 Per kind (lead, hold, sound): title 0.0 s, 2.5 s · tag +0.15, 3.5 · emoji +0.10, 1.72 (the 43 frames of EmojiPop), pop on ·
 pop +0.05, 2.6, pop on it · zoom -0.10, 1.2, whoosh peaking as it starts · sfx 0.0, no hold.
 
@@ -60,7 +61,7 @@ KINDS = {
     "sfx": (0.0, 0.0, "sfx", None, 0.0),
 }
 OTHER = (0.0, 2.0, "other", None, 0.0)
-PEAK = {"whoosh": 0.2, "sparkle": 0.16}   # seconds into the file where each effect is loudest (references/sound.md)
+PEAK = {"whoosh": 0.2, "sparkle": 0.16, "pop-soft": 0.025, "whoosh-soft": 0.24, "shutter": 0.12}   # seconds into the file where each effect is loudest (scripts/sfx/CREDITS.md)
 MAX_SOUNDS = 2         # effects in WINDOW seconds: more reads as busy, not lively
 MIN_GAP = 0.5          # two moments on one layer closer than this can't both be read
 BUSY = 3               # graphics starting within WINDOW seconds
@@ -122,7 +123,7 @@ def locate(entry, flat, notes):
     return found[which - 1], phrase
 
 
-def resolve(moments, captions, fps, length=None):
+def resolve(moments, captions, fps, length=None, peaks=None):
     """(resolved moments sorted by time, warnings). Raises ValueError for what can't be placed."""
     flat = flat_words(captions)
     if not flat:
@@ -149,7 +150,7 @@ def resolve(moments, captions, fps, length=None):
             sound_at = 0.0
         if wanted:
             at = max(0.0, start + sound_at)       # when it should be loudest
-            sounds.append({"sound": wanted, "at": round(at, 3), "ms": round(max(0.0, at - PEAK.get(wanted, 0.0)) * 1000)})
+            sounds.append({"sound": wanted, "at": round(at, 3), "ms": round(max(0.0, at - {**PEAK, **(peaks or {})}.get(wanted, 0.0)) * 1000)})
         props = {k: v for k, v in entry.items() if k not in ("kind", "say", "at", "which", "also", "fuzzy", "lead", "hold", "sfx", "sound", "id")}
         out.append({"id": entry.get("id") or f"{kind}-{len(out) + 1}", "kind": kind, "say": phrase, "word_at": round(word_at, 3),
                     "start": round(start, 3), "frame": frame, "hold": round(hold, 3), "end": round(end, 3), "layer": layer,
@@ -204,13 +205,19 @@ def main():
     ap.add_argument("--fps", type=float, required=True, help="the finished video's frame rate (25, 30, 29.97...)")
     ap.add_argument("--length", type=float, help="the video's length in seconds")
     ap.add_argument("--out", default="moments-resolved.json")
+    ap.add_argument("--sfx-peak", action="append", default=[], metavar="NAME=SECONDS",
+                    help="where a sound of your own is loudest, for the delay: --sfx-peak knock=0.08 (repeat for more)")
     a = ap.parse_args()
     try:
         with open(a.moments, encoding="utf-8") as f:
             moments = json.load(f)
         with open(a.captions, encoding="utf-8") as f:
             captions = json.load(f)
-        resolved, notes = resolve(moments, captions, a.fps, a.length)
+        peaks = {}
+        for item in a.sfx_peak:
+            name, _, seconds = item.partition("=")
+            peaks[name] = float(seconds)
+        resolved, notes = resolve(moments, captions, a.fps, a.length, peaks)
     except (OSError, json.JSONDecodeError) as e:
         sys.exit(f"Can't read the input: {e}")
     except ValueError as e:

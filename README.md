@@ -45,6 +45,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - Checks the opening of every video: a black first frame, a clipped first word, silence before you speak, a sound effect on your first word, nothing to read with the sound off, and what the first 3 seconds say
 - Checks every export before it's delivered: black frames, a stray single frame left by a cut, picture and sound that end apart, sound that cuts out, missing colour tags, words clipped at a cut, and captions, titles or tags hidden under TikTok, Reels or Shorts buttons
 - Runs the export and opening checks in one command that names what to fix for each problem, re-checks after each fix, and stops to ask you when the same failure comes back three times
+- Sound effects: the skill ships pop, whoosh, sparkle, cash register and, new, a soft pop, a soft whoosh and a camera shutter (made with the free open-source Earshot, credited), and it can use Earshot, if you install it, to make more from a few words (a door, a coin, typing) on your own computer, free for any use; each effect is delayed so it is loudest on the word
 - Graphics are checked against the face: for each title, tag, emoji or pop-in it finds the face at several moments while the graphic is on, measures how much of it is covered, and fails at 4% or more with which way to move the graphic
 - Notes on a stretch: after a draft you mark a range ("0:12 to 0:18 change: caption smaller", "0:30 to 0:36 keep", "0:41 question: why the whoosh?") and only that gets changed. Keep marks are promises, questions get an answer and no edit, a change that overlaps a keep is flagged for you to decide, and after editing it checks that nothing outside the marks was touched
 - Graphics, emojis, product tags, zooms and sound effects are placed on the word they belong to, not by eye: a list of moments is matched to the words of the finished cut (accents and case ignored), each lands on a whole frame, and it says when a phrase isn't said, two things are too close, or it is getting busy
@@ -194,7 +195,7 @@ plugins/video-editor/
                            they matter, about 5 times faster); feather.py (the skin mask fades out gradually
                            over the forehead, with no line near the hairline);
                            settings.py reads each video's retouch.json
-      sfx/                 four small sound effects, generated with FFmpeg, and typing.py (key clicks
+      sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) and typing.py (key clicks
                            for a typewriter title)
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion

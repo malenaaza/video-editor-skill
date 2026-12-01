@@ -360,8 +360,10 @@ def story():
                   "productos · caras de otras personas pixeladas · una parte en blanco y negro · un acercamiento lento a tu cara · "
                   "zooms rápidos · conversión de Log")],
                [L("Sound", "Sonido"),
-                L("Background noise and hum removal · voice polish · voice leveling · sound effects",
-                  "Quitar ruido de fondo y zumbidos · pulir la voz · nivelar la voz · efectos de sonido")],
+                L("Background noise and hum removal · voice polish · voice leveling · sound effects (pop, whoosh, sparkle, cash register, camera shutter), "
+                  "and more from a few words if you install the free Earshot tool",
+                  "Quitar ruido de fondo y zumbidos · pulir la voz · nivelar la voz · efectos de sonido (pop, whoosh, destello, caja registradora, "
+                  "obturador de cámara), y más a partir de unas palabras si instalas la herramienta gratuita Earshot")],
                [L("Script first", "Primero el guion"),
                 L("Five video ideas with a hook each; then a script with chapters, screen recordings and Shorts marked; "
                   "after you film, it keeps the best take of each line",
