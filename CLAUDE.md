@@ -37,7 +37,11 @@ Two kinds of session use this repo. Keep them apart so they never overwrite each
    `Fixes #<issue>`, and raises `VERSION`, so the reporter gets it with "update my skill".
 10. Update `CHANGELOG.md` and the docs in `video-editor/references/` in the same change as the code. Update
     `README.md` too: a new feature goes in **What it does** (the list people read first), not only in the file
-    list, and every new script or template goes in **Files**.
+    list, and every new script or template goes in **Files**. The user manuals
+    (`docs/video-editor-manual.pdf` and `.es.pdf`) are built by `python docs/manual/build_manual.py` (needs
+    `reportlab`): when a change alters what a user does or sees, edit its text there (every text is written in English
+    and Spanish side by side), rebuild both PDFs and commit them with the change. `SKILL.md` stays under 52 KB: put
+    detail for a step only some videos need in `references/`.
 11. **Before opening a pull request,** fetch `main` and merge it into the branch, so the pull request shows only this
     branch's changes and never seems to undo something the owner changed on `main` (for example a README edit made
     on GitHub).

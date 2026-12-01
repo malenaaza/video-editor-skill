@@ -28,6 +28,15 @@ It measures each clip, adjusts the whole-voice gain up to four times until the r
 
 ## Sound effects
 
+**More sounds, optional (Earshot).** For a sound the folder doesn't have (a door, a notification, typing, a coin, rain), the user can install Earshot, a free, open-source tool that makes sound effects from a few words, on their own computer, with no account and nothing sent anywhere. What it renders is free for any use, commercial included. Install it from GitHub, **not from PyPI**: the name `earshot` there belongs to another project.
+
+```
+pip install "earshot @ git+https://github.com/Leonxlnx/earshot"
+earshot make "a camera shutter click" -o shutter.wav
+```
+
+It is about 350 MB installed, needs Python 3.10 or newer, and takes a few seconds a sound (the first one a little longer). Offer it only when the user wants a sound the folder lacks; never install it unasked. Ask for the thing by name ("a door knock", "a coin"), keep the file in `~/.video-editor/sfx/` (outside the skill), and note the request in `project.md`. Its answer says where the sound is loudest ("peak at 0.10 s"): pass it to `moments.py` as `--sfx-peak <name>=<seconds>`, and check the file's own loudest moment in a waveform if it matters. Convert it to 16-bit 48 kHz stereo (`ffmpeg -i in.wav -c:a pcm_s16le -ar 48000 -ac 2 out.wav`) so it mixes like the others, and mix it at the usual volumes below. It makes no speech or melodies. The same rule applies: a sound needs a cause on screen, and no more than one or two in 10 seconds.
+
 **A sound needs a cause on screen.** Silence is the default: a pop when something appears, a click when a cursor
 clicks, typing when someone types, the cash sound for money. Never a whoosh under text, and no more than one or two
 effects in a 10-second stretch: more reads as busy, not lively. Place each effect so its loudest moment, not the
@@ -36,7 +45,7 @@ time minus that, in milliseconds.
 
 Add these when the user asks; don't ask them to supply sounds.
 
-- **Source:** `<skill>/scripts/sfx/`: `pop.wav`, `whoosh.wav`, `sparkle.wav`, `cash.wav`. They were generated with FFmpeg and are free to use. Don't download music or effects unless the user asks and the license allows it.
+- **Source:** `<skill>/scripts/sfx/`: `pop.wav`, `whoosh.wav`, `sparkle.wav`, `cash.wav`, and the softer `pop-soft.wav`, `whoosh-soft.wav` and `shutter.wav` (a camera shutter, for a photo or a reveal). They are free to use (`scripts/sfx/CREDITS.md`). `moments.py` knows where each is loudest. Don't download music or effects unless the user asks and the license allows it.
 - **Where:** `pop` on each emoji, handle pop and product pop-in, soft key clicks under a typewriter title (`sfx/typing.py`, see `references/graphics.md`), the animated
   explanation's own track (`explainer-sfx.wav` from `explainer.py`, one input delayed to the graphic's start), `whoosh` just before a zoom or end card (start about 0.15 s early so it peaks on the cut), `sparkle` on the title and handle, `cash` on money moments.
 - **When:** for an effect tied to a graphic or a word, take the `adelay` milliseconds from `moments.py` (`references/graphics.md`, Placing graphics on words): it finds the word and subtracts the effect's peak. It also warns about too many effects in 10 s.

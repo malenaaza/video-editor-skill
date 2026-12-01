@@ -2275,6 +2275,188 @@ class SkillTest(unittest.TestCase):
         self.assertIn("Placing graphics on words", graphics)
         self.assertIn("moments.py", (ROOT / "references" / "sound.md").read_text("utf-8"))
 
+    def test_105_notes_on_a_stretch_change_only_what_was_marked(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import review
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        scenes = [{"start": 0, "end": 4.8, "job": "hook"}, {"start": 4.8, "end": 12, "job": "point"}]
+        # a range can be written several ways, and a single moment means that second
+        self.assertEqual(review.parse_range("0:12-0:18"), (12.0, 18.0))
+        self.assertEqual(review.parse_range("12 to 18.5"), (12.0, 18.5))
+        self.assertEqual(review.parse_range("1:02:03 – 1:02:10"), (3723.0, 3730.0))
+        self.assertEqual(review.parse_range("0:41"), (41.0, 42.0))
+        self.assertEqual(review.parse_range("scene 2", scenes), (4.8, 12.0))
+        for bad in ("0:18-0:12", "soon", "scene 9"):
+            with self.assertRaises(ValueError):
+                review.parse_range(bad, scenes)
+        with self.assertRaises(ValueError):
+            review.parse_range("scene 1")                                              # needs the storyboard
+        self.assertEqual(review.parse_line("0:12-0:18 change: caption smaller"), (12.0, 18.0, "change", "caption smaller"))
+        self.assertEqual(review.parse_line("0:30-0:36 deja")[2:], ("keep", ""))          # Spanish kinds
+        self.assertEqual(review.parse_line("0:41 pregunta: por qué el whoosh?")[2:], ("question", "por qué el whoosh?"))
+        with self.assertRaises(ValueError):
+            review.parse_line("0:12-0:18 caption smaller")                               # no kind: nothing recorded
+
+        work = self.dir / "review"
+        work.mkdir()
+        (work / "storyboard.json").write_text(json.dumps({"scenes": scenes}), "utf-8")
+        words = [[round(0.3 + i * 0.4, 2), round(0.6 + i * 0.4, 2), w] for i, w in enumerate("uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciseis".split())]
+        (work / "captions.json").write_text(json.dumps([{"start": 0.3, "end": 7, "words": words}]), "utf-8")
+        (work / "moments.json").write_text(json.dumps({"fps": 25, "moments": [{"kind": "emoji", "say": "cinco", "start": 2.0, "end": 3.7}]}), "utf-8")
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "review.py"), *a], cwd=work, capture_output=True,
+                                        text=True, encoding="utf-8")
+        r = run("import", "review.json", "--storyboard", "storyboard.json", "--text",
+                "0:03-0:06 change: caption smaller\n0:08 to 0:11 keep\nscene 2 cut\n0:09 question: why the tag?")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertIn("m3  cut      0:04.8-0:12.0", r.stdout)
+        self.assertIn("CONFLICT: m3 overlaps keep m2", r.stdout)                         # a cut over a keep: ask which wins
+        bad = run("import", "review.json", "--text", "0:20-0:25 caption")                 # nothing is recorded from a bad line
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertEqual(len(json.loads((work / "review.json").read_text("utf-8"))["marks"]), 4)
+        self.assertNotEqual(run("add", "review.json", "0:20-0:22", "change").returncode, 0)   # a change needs a note
+        listed = run("list", "review.json", "--captions", "captions.json", "--storyboard", "storyboard.json", "--moments", "moments.json")
+        self.assertIn("4 open (1 change, 1 cut, 1 keep, 1 question)", listed.stdout)
+        self.assertIn('says: "', listed.stdout)
+        self.assertIn("scene 1 (hook)", listed.stdout)
+        self.assertIn('emoji "cinco" at 0:02.0', listed.stdout)
+        self.assertIn("Leave exactly as they are: 0:08.0-0:11.0 (m2)", listed.stdout)
+        # the keep wins here: the cut is replaced by a change that stays clear of it
+        self.assertEqual(run("done", "review.json", "m3", "the user kept 0:08 to 0:11, so no cut").returncode, 0)
+        # after editing: only inside a change or cut, never touching a keep
+        ok = run("touched", "review.json", "0:03.5-0:05")
+        self.assertEqual(ok.returncode, 0, ok.stdout)
+        out = run("touched", "review.json", "0:03.5-0:05", "0:09-0:10", "0:20-0:21")
+        self.assertEqual(out.returncode, 1)
+        self.assertIn("touches a keep (m2)", out.stdout)
+        self.assertIn("0:20.0-0:21.0 is not inside any open change or cut", out.stdout)
+        # statuses: progress, a question is answered not edited, done needs a line, reopen
+        self.assertIn("m1: working", run("progress", "review.json", "m1").stdout)
+        self.assertEqual(run("done", "review.json", "m1").returncode, 1)                  # the user reads this line
+        self.assertEqual(run("reply", "review.json", "m4", "it is on the product named at 0:09").returncode, 0)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual((marks["m4"]["status"], marks["m4"]["reply"]), ("done", "it is on the product named at 0:09"))
+        self.assertEqual(run("reply", "review.json", "m1", "bigger or only bolder?").returncode, 0)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual(marks["m1"]["status"], "working")                               # a question back leaves it open
+        self.assertEqual(run("done", "review.json", "m1", "caption 20% bigger from 0:03 to 0:06").returncode, 0)
+        self.assertEqual(run("reopen", "review.json", "m1").returncode, 0)
+        self.assertIn("No mark m9", run("done", "review.json", "m9", "x").stderr)
+        # after a cut removes 2 s before 0:08, the later open marks follow the video
+        self.assertIn("Moved 1 open mark", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
+        marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
+        self.assertEqual((marks["m2"]["start"], marks["m2"]["end"]), (6.0, 9.0))
+        self.assertEqual(marks["m1"]["start"], 3.0)
+        self.assertIn("m4", run("list", "review.json", "--all").stdout)                   # closed marks only with --all
+        self.assertNotIn("m4", run("list", "review.json").stdout)
+        skill = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("references/review.md", skill)
+        ref = (ROOT / "references" / "review.md").read_text("utf-8")
+        for kept in ("review.py touched", "keep` marks are promises", "A `question` is never an edit"):
+            self.assertIn(kept, ref)
+
+    def test_106_graphics_are_checked_against_the_face(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("numpy not installed")
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import faceclear
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        # the geometry: the face outline gets room for hair, sides and chin; the share covered is measured on the pixels
+        box = faceclear.padded((100, 100, 200, 220), 540, 960)
+        self.assertEqual(box, (92, 70, 208, 226))
+        alpha = np.zeros((960, 540), np.uint8)
+        alpha[0:100, :] = 255                                                     # a bar above the face
+        self.assertAlmostEqual(faceclear.covered(alpha, box), 30 / 156, places=3)  # only the hair margin rows 70 to 100
+        alpha[:] = 0
+        alpha[400:500, 0:300] = 255                                               # below the face, to the left: away from it
+        self.assertEqual(faceclear.covered(alpha, box), 0.0)
+        alpha[:] = 255
+        self.assertEqual(faceclear.covered(alpha, box), 1.0)
+        alpha[:] = 0
+        alpha[300:400, 100:200] = 255
+        self.assertEqual(faceclear.advice(alpha, box), "move it down")
+        alpha[:] = 0
+        alpha[100:200, 400:540] = 255
+        self.assertEqual(faceclear.advice(alpha, box), "move it to the right")
+        # the command, on pictures made here and face boxes given by hand (no MediaPipe needed)
+        work = self.dir / "faceclear"
+        work.mkdir()
+        ff = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-y", *a], cwd=work, check=True)
+        ff("-f", "lavfi", "-i", "testsrc2=s=540x960:r=25:d=4", "-pix_fmt", "yuv420p", "base.mp4")
+
+        def graphic(name, x0, x1, y0, y1):
+            ff("-f", "lavfi", "-i", f"color=c=black:s=540x960:r=25:d=2,format=rgba,geq=r=255:g=0:b=0:a='if(gte(X,{x0})*lte(X,{x1})*gte(Y,{y0})*lte(Y,{y1}),255,0)'",
+               "-c:v", "prores_ks", "-profile:v", "4444", "-pix_fmt", "yuva444p10le", f"{name}.mov")
+
+        graphic("on", 150, 350, 150, 350)             # right on the face
+        graphic("clear", 20, 520, 700, 900)           # low in the frame, well away
+        graphic("edge", 300, 540, 100, 400)           # overlapping the right side of the face
+        ff("-f", "lavfi", "-i", "color=c=red:s=540x960:r=25:d=2", "-pix_fmt", "yuv420p", "solid.mp4")
+        (work / "faces.json").write_text(json.dumps({str(t / 4): [0.30, 0.12, 0.60, 0.35] for t in range(0, 17)}), "utf-8")   # a face, 0.30-0.60 wide
+        run = lambda *a: subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--boxes", "faces.json", *a],
+                                        cwd=work, capture_output=True, text=True, encoding="utf-8")
+        bad = run("--overlay", "on.mov@1", "--overlay", "clear.mov@1")
+        self.assertEqual(bad.returncode, 1, bad.stdout + bad.stderr)
+        self.assertIn("FAIL: on.mov (from 0:01.00) covers", bad.stdout)
+        self.assertNotIn("clear.mov (from", bad.stdout)                           # nothing to say about a clear graphic
+        self.assertIn("Result: FAIL", bad.stdout)
+        good = run("--overlay", "clear.mov@1")
+        self.assertEqual((good.returncode, "Result: OK" in good.stdout), (0, True), good.stdout)
+        warn = run("--overlay", "edge.mov@1", "--fail", "90")
+        self.assertEqual(warn.returncode, 0, warn.stdout)
+        self.assertIn("WARN: edge.mov", warn.stdout)
+        solid = run("--overlay", "solid.mp4@1")                                   # no transparency: said, not guessed
+        self.assertIn("no transparency", solid.stdout)
+        self.assertEqual(solid.returncode, 0)
+        (work / "none.json").write_text("{}", "utf-8")                            # no face found: skipped and said
+        none = subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--boxes", "none.json", "--overlay", "on.mov@1"],
+                              cwd=work, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("no face found", none.stdout)
+        self.assertEqual(none.returncode, 0)
+        self.assertNotEqual(run("--overlay", "on.mov").returncode, 0)            # file@seconds is required
+        self.assertNotEqual(subprocess.run([sys.executable, "-I", str(SCRIPTS / "faceclear.py"), "base.mp4", "--overlay", "on.mov@1"],
+                                           cwd=work, capture_output=True).returncode, 0)   # needs --model or --boxes
+        self.assertIn("faceclear.py", (ROOT / "SKILL.md").read_text("utf-8"))
+        self.assertIn("faceclear.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
+
+    def test_108_more_sound_effects_with_their_credits(self):
+        import struct
+        import wave
+        sfx = ROOT / "scripts" / "sfx"
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import moments
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        # the new files mix like the old ones (16-bit, 48 kHz, stereo) and are loudest where the table says
+        for name in ("pop-soft", "whoosh-soft", "shutter", "whoosh", "sparkle"):
+            with wave.open(str(sfx / f"{name}.wav")) as w:
+                self.assertEqual((w.getsampwidth(), w.getnchannels(), w.getframerate()), (2, 2, 48000), name)
+                frames = w.readframes(w.getnframes())
+                self.assertLess(w.getnframes() / 48000, 1.0, name)
+            values = struct.unpack("<%dh" % (len(frames) // 2), frames)
+            loudest = max(range(len(values)), key=lambda i: abs(values[i])) // 2 / 48000
+            self.assertAlmostEqual(loudest, moments.PEAK[name], delta=0.02, msg=name)
+        credits = (sfx / "CREDITS.md").read_text("utf-8")
+        for kept in ("Earshot", "MIT", "pop/soft", "camera/shutter", "CC0"):
+            self.assertIn(kept, credits)
+        # a sound of your own can be given its loudest moment
+        caps = [{"start": 0.3, "end": 3, "words": [[0.3, 0.6, "hola"], [2.0, 2.4, "puerta"]]}]
+        moved, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "knock"}], caps, 25, peaks={"knock": 0.1})
+        self.assertEqual(moved[0]["sounds"][0]["ms"], round((moved[0]["start"] - 0.1) * 1000))
+        plain, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "knock"}], caps, 25)
+        self.assertEqual(plain[0]["sounds"][0]["ms"], round(plain[0]["start"] * 1000))        # unknown: counted as 0
+        shutter, _ = moments.resolve([{"kind": "sfx", "say": "puerta", "sound": "shutter"}], caps, 25)
+        self.assertEqual(shutter[0]["sounds"][0]["ms"], round((shutter[0]["start"] - 0.12) * 1000))
+        sound = (ROOT / "references" / "sound.md").read_text("utf-8")
+        for kept in ("Earshot", "not from PyPI", "pop-soft.wav", "--sfx-peak", "Offer it only when the user wants"):
+            self.assertIn(kept.replace("not from PyPI", "**not from PyPI**") if kept == "not from PyPI" else kept, sound)
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
@@ -3228,10 +3410,14 @@ class SkillTest(unittest.TestCase):
 
     def test_38_recent_hashtag_list_is_reused(self):
         skill = (ROOT / "SKILL.md").read_text("utf-8")
-        self.assertIn("**Reuse a recent list:**", skill)
+        posting = (ROOT / "references" / "posting.md").read_text("utf-8")
+        self.assertIn("**Reuse a recent list**", skill)
         self.assertIn("7 days ago or less", skill)
-        self.assertIn("In a batch, search once", skill)
         self.assertIn("look them up", skill)                    # an old list or a new topic still searches
+        self.assertIn("references/posting.md", skill)
+        self.assertIn("**Reuse a recent list:**", posting)       # the full rule is where it is read before choosing hashtags
+        self.assertIn("7 days ago or less", posting)
+        self.assertIn("In a batch, search once", posting)
 
     def test_39_spanish_readme_is_linked_both_ways(self):
         en = (REPO / "README.md").read_text("utf-8")

@@ -4,6 +4,8 @@ Read when the user says something in a result looks or sounds wrong, or wishes t
 
 ## A problem in a result
 
+For a change the user wants in **this** video, marked on a time range ("at 0:12 the caption is small", "keep 0:30 to 0:36"), use `references/review.md`: it records the range and changes only that. What follows is for a problem the skill itself should handle.
+
 **When the user says something looks or sounds wrong in a result** ("the skin looks bad at 3:32", "the product is blurred", "a word got cut"), a problem the skill itself should handle and not a preference, also log it so it can be fixed in the skill later. Keep fixing the video in front of you as usual; don't edit the skill's own files during an edit.
 
 1. Save the frame (or a few seconds of audio) at the moment they name, in `<work folder>/<project>/issues/`: `ffmpeg -ss <time> -i <video> -frames:v 1 <date>-<n>.png`. Add the matching mask or stage if it helps (for example the frame of `skin.mkv` at that time). These show the user's face and voice: keep them on their computer, never in the repository.
