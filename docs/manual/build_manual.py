@@ -490,10 +490,12 @@ def story():
                 "stretch, and closes each note with one line saying exactly what changed.",
                 "Después de editar, Claude comprueba que no tocó nada fuera de tus notas, te enseña una vista previa de cada tramo "
                 "cambiado y cierra cada nota con una línea que dice exactamente qué cambió."),
-              L("Each closed note keeps the reply Claude wrote. When a cut removes seconds, the later notes, open or closed, move "
+              L("A note is <b>closed</b> once Claude has made the change or answered the question. Closed notes leave the list of "
+                "open ones and keep the reply Claude wrote. When a cut removes seconds, the later notes, open or closed, move "
                 "with the video, so each one still points at the same moment.",
-                "Cada nota cerrada conserva la respuesta que Claude escribió. Cuando un corte quita segundos, las notas posteriores, "
-                "abiertas o cerradas, se mueven con el vídeo, para que cada una siga apuntando al mismo momento.")]),
+                "Una nota está <b>cerrada</b> cuando Claude ha hecho el cambio o ha respondido la pregunta. Las cerradas salen de la "
+                "lista de abiertas y conservan la respuesta que Claude escribió. Cuando un corte quita segundos, las notas "
+                "posteriores, abiertas o cerradas, se mueven con el vídeo, para que cada una siga apuntando al mismo momento.")]),
           C(L("Claude asks: 0:07-0:12 (cut) overlaps 0:06-0:09 (keep). Which one wins?",
               "Claude pregunta: 0:07-0:12 (corta) se solapa con 0:06-0:09 (deja). ¿Cuál manda?"))]
 
