@@ -1,4 +1,4 @@
-# Script first (YouTube and longer videos)
+# Script first (YouTube, longer videos and Reels or TikToks)
 
 Part of the video-editor skill. `<skill>` is the folder that holds SKILL.md; rule numbers refer to SKILL.md.
 
@@ -41,8 +41,10 @@ Este es el resultado final. ¿Qué os parece?
   `[GRAPHIC]`/`[GRÁFICO]`, `[CLIP]` (the same in both), `[SHORT "Title"]`/`[/SHORT]`). `>` lines are directions to the speaker, never spoken.
 - **The opening:** the first line is the hook, said within 5 seconds: the promise or the question, not a greeting. After the export, `scripts/hookcheck.py` checks it (SKILL.md, Rule 11): it prints the words said in the first 3 seconds, to judge with the user against this.
   The intro (before the first chapter) stays under 30 seconds.
-- **Chapters:** 3 to 8, each covering one idea, with short titles (under 40 characters) that viewers would search for.
-- **Shorts:** mark 3 to 5 passages, each 30 to 60 seconds when said (about 75 to 150 words in Spanish or English),
+- **A short video (a Reel or a TikTok):** write one part, with no chapters and no `[SHORT]` markers. If the user doesn't say
+  how long it is, ask (15 to 60 seconds is typical), and write to that length. The first line is the hook, said within 3 seconds.
+- **Chapters (longer videos):** 3 to 8, each covering one idea, with short titles (under 40 characters) that viewers would search for.
+- **Shorts (longer videos):** mark 3 to 5 passages, each 30 to 60 seconds when said (about 75 to 150 words in Spanish or English),
   that work with no context: the first line is its own hook, no "as I said before", and it ends on a complete idea.
   Give each a title that works as the Short's hook on screen.
 - **Screen recordings and graphics:** a `[SCREEN]` line before the line it illustrates, saying exactly what to show;
