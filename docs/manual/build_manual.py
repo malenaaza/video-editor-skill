@@ -457,10 +457,18 @@ def story():
 
     s += [KeepTogether([
               P(L("Notes on a stretch of the video", "Notas sobre un tramo del vídeo"), h2),
-              P(L("After a draft, you can mark a stretch by its times and say what to do there. Write one line per note:",
-                  "Después de un borrador, puedes marcar un tramo por sus tiempos y decir qué hacer ahí. Escribe una línea por nota:")),
+              P(L("After a draft (chapter 7), you can mark a stretch by its times and say what to do there. Write one line per note:",
+                  "Después de un borrador (capítulo 7), puedes marcar un tramo por sus tiempos y decir qué hacer ahí. Escribe una línea por nota:")),
               C(L("0:12-0:18 change: caption smaller\n0:30-0:36 keep\n0:41 question: why the whoosh?\nscene 3 cut",
                   "0:12-0:18 cambia: subtítulo más pequeño\n0:30-0:36 deja\n0:41 pregunta: ¿por qué el whoosh?\nescena 3 corta"))]),
+          P(L("<b>Times</b> can be written <b>0:12-0:18</b> or <b>0:12 to 0:18</b>. A single time, like <b>0:41</b>, means that second. "
+              "With a storyboard, <b>scene 3</b> means that scene's times.",
+              "<b>Los tiempos</b> se escriben <b>0:12-0:18</b> o <b>0:12 a 0:18</b>. Un tiempo solo, como <b>0:41</b>, es ese segundo. "
+              "Con storyboard, <b>escena 3</b> son los tiempos de esa escena.")),
+          P(L("<b>The kind</b> can be written in English (<b>change</b>, <b>cut</b>, <b>keep</b>, <b>question</b>) or in Spanish "
+              "(<b>cambia</b>, <b>corta</b>, <b>deja</b>, <b>pregunta</b>).",
+              "<b>El tipo</b> se puede escribir en inglés (<b>change</b>, <b>cut</b>, <b>keep</b>, <b>question</b>) o en español "
+              "(<b>cambia</b>, <b>corta</b>, <b>deja</b>, <b>pregunta</b>).")),
           *B([L("<b>change</b> and <b>cut</b> are done only in that stretch. <b>keep</b> is a promise: nothing in it changes. "
                 "<b>question</b> gets an answer, not an edit.",
                 "<b>cambia</b> y <b>corta</b> se hacen solo en ese tramo. <b>deja</b> es una promesa: nada de ahí cambia. "
@@ -470,7 +478,13 @@ def story():
               L("After editing, Claude checks that it touched nothing outside your notes, shows you a preview of each changed "
                 "stretch, and closes each note with one line saying exactly what changed.",
                 "Después de editar, Claude comprueba que no tocó nada fuera de tus notas, te enseña una vista previa de cada tramo "
-                "cambiado y cierra cada nota con una línea que dice exactamente qué cambió.")])]
+                "cambiado y cierra cada nota con una línea que dice exactamente qué cambió."),
+              L("Each closed note keeps the reply Claude wrote. When a cut removes seconds, the later notes, open or closed, move "
+                "with the video, so each one still points at the same moment.",
+                "Cada nota cerrada conserva la respuesta que Claude escribió. Cuando un corte quita segundos, las notas posteriores, "
+                "abiertas o cerradas, se mueven con el vídeo, para que cada una siga apuntando al mismo momento.")]),
+          C(L("Claude asks: 0:07-0:12 (cut) overlaps 0:06-0:09 (keep). Which one wins?",
+              "Claude pregunta: 0:07-0:12 (corta) se solapa con 0:06-0:09 (deja). ¿Cuál manda?"))]
 
     # ------------------------------------------------------------------ 6
     s += [CondPageBreak(100 * mm), P(L("6. Editing like another video", "6. Editar como otro vídeo"), h1),
