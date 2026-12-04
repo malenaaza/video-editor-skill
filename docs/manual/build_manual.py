@@ -404,11 +404,11 @@ def story():
     s += [P(L("Script first", "Primero el guion"), h2),
           P(L("Ask for a script and say what it is for. With no topic yet, Claude suggests five ideas, each with the hook it would "
               "open with. You pick one, and Claude writes the script. For a longer video it marks chapters, screen recordings and "
-              "Shorts; for a Reel or a TikTok it writes one short part. It is saved in your video's folder as <b>script.md</b>, and "
+              "Shorts; for a Reel or a TikTok it writes one short part, and you can pick several of the five ideas (say, three) to get one script each. It is saved in your video's folder as <b>script.md</b>, and "
               "when you film, it keeps the best take of each line.",
               "Pide un guion y di para qué es. Si todavía no tienes tema, Claude propone cinco ideas, cada una con la frase con la que "
               "empezaría. Eliges una, y Claude escribe el guion. En un vídeo largo marca capítulos, grabaciones de pantalla y Shorts; "
-              "en un Reel o un TikTok escribe una sola parte corta. Se guarda en la carpeta de tu vídeo como <b>script.md</b>, y al "
+              "en un Reel o un TikTok escribe una sola parte corta, y puedes elegir varias de las cinco ideas (por ejemplo, tres) para tener un guion de cada una. Se guarda en la carpeta de tu vídeo como <b>script.md</b>, y al "
               "grabar se queda con la mejor toma de cada frase.")),
           CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
           P(L("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
