@@ -113,7 +113,7 @@ const T = {
     scene: 'Scene', approvedEarlier: '✓ approved earlier', changedSince: 'changed since your OK',
     changeAsked: '✎ change asked, now made?', noSpeech: '(no speech)', ok: '👍 OK', change: '✎ Change', watch: '▶ Watch',
     changePh: 'What should change? (shorter, no product tag, another picture…)',
-    word: 'change', okAll: 'OK all', sayWhat: '(say what)', nothing: 'Nothing marked yet',
+    word: 'change', okAll: 'OK all', sayWhat: '(say what)', nothing: 'Nothing marked yet', jobs: {},
     meta: (s, n) => `${s} s · ${n} scenes`,
     sum: (ok, ask, pend) => [ok ? `${ok} OK` : '', ask ? `${ask} to change` : '', pend ? `${pend} not answered` : ''],
   },
@@ -129,6 +129,7 @@ const T = {
     changeAsked: '✎ cambio pedido, ¿ya hecho?', noSpeech: '(sin diálogo)', ok: '👍 OK', change: '✎ Cambiar', watch: '▶ Ver',
     changePh: '¿Qué debe cambiar? (más corta, sin etiqueta de producto, otra imagen…)',
     word: 'cambia', okAll: 'OK todas', sayWhat: '(di qué)', nothing: 'Nada marcado todavía',
+    jobs: {hook: 'gancho', point: 'punto', proof: 'prueba', demo: 'demostración', turn: 'giro', payoff: 'cierre', ask: 'petición'},
     meta: (s, n) => `${s} s · ${n} escenas`,
     sum: (ok, ask, pend) => [ok ? `${ok} OK` : '', ask ? `${ask} por cambiar` : '', pend ? `${pend} sin responder` : ''],
   },
@@ -218,7 +219,7 @@ function draw() {
     const top = document.createElement('div'); top.className = 'top';
     const add = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; top.append(e); };
     add('num', L.scene + ' ' + (i + 1)); add('time', fmt(s.start) + '–' + fmt(s.end));
-    if (s.job) add('job', s.job);
+    if (s.job) add('job', L.jobs[s.job] || s.job);
     if (st === 'done') add('badge ok', L.approvedEarlier);
     else if (s.status === 'changed' && !st) add('badge new', L.changedSince);
     else if (s.status === 'change' && !st) add('badge ask', L.changeAsked);
