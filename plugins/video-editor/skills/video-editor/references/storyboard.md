@@ -35,6 +35,9 @@ When there is a draft video, make the page too, and give the user the path:
 
 - The draft must be the video **as it will be finished** (after the cuts), so each scene's times match. Text and graphics
   don't need to be on it yet: the page is for judging the plan. Without `--video` the page still opens, with no pictures.
+- The page's words are English by default. When the user writes in Spanish, add `--lang es` (the scene texts stay as
+  written). The reply the user copies back is the same kind of line either way: `OK 1, 2; change 3: shorter` in English,
+  `cambia 3: más corta` in Spanish, and `OK todas` when every scene is OK.
 - The user double-clicks `build/storyboard.html`. It plays the draft in a phone frame, shows a picture per scene, can show
   roughly where the app buttons and the search bar sit (**Show safe zone**), and has 👍 OK and ✎ Change (with a box for
   what to change) on every scene.

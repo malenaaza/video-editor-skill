@@ -18,8 +18,8 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, KeepTogether, NextPageTemplate, PageBreak, PageTemplate,
-                                Paragraph, Spacer, Table, TableStyle)
+from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, Image, KeepTogether, NextPageTemplate, PageBreak,
+                                PageTemplate, Paragraph, Spacer, Table, TableStyle)
 from reportlab.platypus.tableofcontents import TableOfContents
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -401,11 +401,31 @@ def story():
           "reel: (enlace).\" · \"¿Qué puedes hacer?\"")])]
 
     # ------------------------------------------------------------------ 5
-    s += [CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
+    s += [P(L("Script first", "Primero el guion"), h2),
+          P(L("Ask for a script and say what it is for. With no topic yet, Claude suggests five ideas, each with the hook it would "
+              "open with. You pick one, and Claude writes the script. For a longer video it marks chapters, screen recordings and "
+              "Shorts; for a Reel or a TikTok it writes one short part, and you can pick several of the five ideas (say, three) to get one script each. It is saved in your video's folder as <b>script.md</b>, and "
+              "when you film, it keeps the best take of each line.",
+              "Pide un guion y di para qué es. Si todavía no tienes tema, Claude propone cinco ideas, cada una con la frase con la que "
+              "empezaría. Eliges una, y Claude escribe el guion. En un vídeo largo marca capítulos, grabaciones de pantalla y Shorts; "
+              "en un Reel o un TikTok escribe una sola parte corta, y puedes elegir varias de las cinco ideas (por ejemplo, tres) para tener un guion de cada una. Se guarda en la carpeta de tu vídeo como <b>script.md</b>, y al "
+              "grabar se queda con la mejor toma de cada frase.")),
+          CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
           P(L("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
               "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences.",
               "Si pides un storyboard, o la edición tiene decisiones que deberías ver, Claude te enseña el plan escena por escena antes "
               "de exportar nada. Una escena es un momento del vídeo terminado, como una frase o unas pocas frases seguidas.")),
+          P(L("The storyboard page", "La página del storyboard"), h2),
+          P(L("Claude can also make a page you open in your browser. The draft plays in a phone frame, each scene has a picture, "
+              "and you press <b>OK</b>, <b>Change</b> or <b>Watch</b> on each one. The page is in English, or in Spanish when you "
+              "write to Claude in Spanish. Then press <b>Copy my answer</b> and paste it in "
+              "the chat. The picture below uses test images, not footage.",
+              "Claude también puede hacer una página que abres en tu navegador. El borrador se reproduce en un marco de móvil, cada "
+              "escena tiene una imagen, y en cada una pulsas <b>OK</b>, <b>Cambiar</b> o <b>Ver</b>. La página sale en español si "
+              "escribes a Claude en español. Después pulsas <b>Copiar mi respuesta</b> y la pegas en el chat. La imagen de abajo "
+              "usa imágenes de prueba, no grabaciones.")),
+          Image(os.path.join(HERE, "img", "storyboard-example-es.png" if LANG == "es" else "storyboard-example.png"),
+                width=95 * mm, height=95 * mm * 1400 / 1100),
           P(L("As a table in the chat", "Como tabla en el chat"), h2)]
     s += grid([["#", L("Time", "Tiempo"), L("They say", "Dicen"), L("On screen", "En pantalla"), L("Job", "Función"), L("Status", "Estado")],
                ["1", "0.0-2.4", L("Stop doing this to your skin", "Deja de hacerle esto a tu piel"), L("Close-up, big title", "Primer plano, título grande"),
@@ -457,10 +477,18 @@ def story():
 
     s += [KeepTogether([
               P(L("Notes on a stretch of the video", "Notas sobre un tramo del vídeo"), h2),
-              P(L("After a draft, you can mark a stretch by its times and say what to do there. Write one line per note:",
-                  "Después de un borrador, puedes marcar un tramo por sus tiempos y decir qué hacer ahí. Escribe una línea por nota:")),
+              P(L("After a draft (chapter 7), you can mark a stretch by its times and say what to do there. Write one line per note:",
+                  "Después de un borrador (capítulo 7), puedes marcar un tramo por sus tiempos y decir qué hacer ahí. Escribe una línea por nota:")),
               C(L("0:12-0:18 change: caption smaller\n0:30-0:36 keep\n0:41 question: why the whoosh?\nscene 3 cut",
                   "0:12-0:18 cambia: subtítulo más pequeño\n0:30-0:36 deja\n0:41 pregunta: ¿por qué el whoosh?\nescena 3 corta"))]),
+          P(L("<b>Times</b> can be written <b>0:12-0:18</b> or <b>0:12 to 0:18</b>. A single time, like <b>0:41</b>, means that second. "
+              "With a storyboard, <b>scene 3</b> means that scene's times.",
+              "<b>Los tiempos</b> se escriben <b>0:12-0:18</b> o <b>0:12 a 0:18</b>. Un tiempo solo, como <b>0:41</b>, es ese segundo. "
+              "Con storyboard, <b>escena 3</b> son los tiempos de esa escena.")),
+          P(L("<b>The kind</b> can be written in English (<b>change</b>, <b>cut</b>, <b>keep</b>, <b>question</b>) or in Spanish "
+              "(<b>cambia</b>, <b>corta</b>, <b>deja</b>, <b>pregunta</b>).",
+              "<b>El tipo</b> se puede escribir en inglés (<b>change</b>, <b>cut</b>, <b>keep</b>, <b>question</b>) o en español "
+              "(<b>cambia</b>, <b>corta</b>, <b>deja</b>, <b>pregunta</b>).")),
           *B([L("<b>change</b> and <b>cut</b> are done only in that stretch. <b>keep</b> is a promise: nothing in it changes. "
                 "<b>question</b> gets an answer, not an edit.",
                 "<b>cambia</b> y <b>corta</b> se hacen solo en ese tramo. <b>deja</b> es una promesa: nada de ahí cambia. "
@@ -470,7 +498,15 @@ def story():
               L("After editing, Claude checks that it touched nothing outside your notes, shows you a preview of each changed "
                 "stretch, and closes each note with one line saying exactly what changed.",
                 "Después de editar, Claude comprueba que no tocó nada fuera de tus notas, te enseña una vista previa de cada tramo "
-                "cambiado y cierra cada nota con una línea que dice exactamente qué cambió.")])]
+                "cambiado y cierra cada nota con una línea que dice exactamente qué cambió."),
+              L("A note is <b>closed</b> once Claude has made the change or answered the question. Closed notes leave the list of "
+                "open ones and keep the reply Claude wrote. When a cut removes seconds, the later notes, open or closed, move "
+                "with the video, so each one still points at the same moment.",
+                "Una nota está <b>cerrada</b> cuando Claude ha hecho el cambio o ha respondido la pregunta. Las cerradas salen de la "
+                "lista de abiertas y conservan la respuesta que Claude escribió. Cuando un corte quita segundos, las notas "
+                "posteriores, abiertas o cerradas, se mueven con el vídeo, para que cada una siga apuntando al mismo momento.")]),
+          C(L("Claude asks: 0:07-0:12 (cut) overlaps 0:06-0:09 (keep). Which one wins?",
+              "Claude pregunta: 0:07-0:12 (corta) se solapa con 0:06-0:09 (deja). ¿Cuál manda?"))]
 
     # ------------------------------------------------------------------ 6
     s += [CondPageBreak(100 * mm), P(L("6. Editing like another video", "6. Editar como otro vídeo"), h1),

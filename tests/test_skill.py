@@ -1849,6 +1849,13 @@ class SkillTest(unittest.TestCase):
             self.assertTrue((work / s["frame"]).stat().st_size > 500, s["frame"])
         self.assertNotIn("http", html.replace("http-equiv", ""))           # nothing is loaded from the internet
         self.assertIn("Copy my answer", html)
+        # the page's words follow --lang: English by default, Spanish for a user who writes in Spanish
+        self.assertEqual(json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1))["lang"], "en")
+        self.assertEqual(run("page", "storyboard.json", "--video", "draft.mp4", "--lang", "es", "--out", "es.html").returncode, 0)
+        es = (work / "es.html").read_text("utf-8")
+        self.assertEqual(json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', es, re.S).group(1))["lang"], "es")
+        self.assertIn("Copiar mi respuesta", es)                          # the Spanish words are in the page for JavaScript to use
+        self.assertNotEqual(run("page", "storyboard.json", "--lang", "fr").returncode, 0)
         # without a video: still a page, no pictures
         r = run("page", "storyboard.json", "--out", "plain.html")
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -2343,10 +2350,11 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(run("done", "review.json", "m1", "caption 20% bigger from 0:03 to 0:06").returncode, 0)
         self.assertEqual(run("reopen", "review.json", "m1").returncode, 0)
         self.assertIn("No mark m9", run("done", "review.json", "m9", "x").stderr)
-        # after a cut removes 2 s before 0:08, the later open marks follow the video
-        self.assertIn("Moved 1 open mark", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
+        # after a cut removes 2 s before 0:08, the later marks follow the video, closed ones too (m4 is done)
+        self.assertIn("Moved 2 mark(s)", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
         marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
         self.assertEqual((marks["m2"]["start"], marks["m2"]["end"]), (6.0, 9.0))
+        self.assertEqual(marks["m4"]["start"], 7.0)                                       # a done mark moved from 0:09
         self.assertEqual(marks["m1"]["start"], 3.0)
         self.assertIn("m4", run("list", "review.json", "--all").stdout)                   # closed marks only with --all
         self.assertNotIn("m4", run("list", "review.json").stdout)

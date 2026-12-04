@@ -73,13 +73,13 @@
         <path fill="none" stroke="#fff" stroke-width="3" stroke-dasharray="14 10" d="M40 220H940V1450H40Z"/>
       </svg>
     </div>
-    <div class="strip" id="strip" title="Scenes: click to jump"></div>
+    <div class="strip" id="strip"></div>
     <div class="ctl">
       <button id="play" type="button" class="primary">▶ Play</button>
-      <input id="scrub" type="range" min="0" max="1" step="0.01" value="0" aria-label="Scrub">
+      <input id="scrub" type="range" min="0" max="1" step="0.01" value="0">
       <output id="clock">0.0 s</output>
     </div>
-    <p class="hint">Click a scene to watch it · <button id="safebtn" type="button" class="linkish" aria-pressed="false">Show safe zone</button> (roughly where app buttons, the caption and the search bar sit)</p>
+    <p class="hint"><span id="hint1"></span><button id="safebtn" type="button" class="linkish" aria-pressed="false"></button><span id="hint2"></span></p>
   </section>
   <section>
     <ol id="scenes"></ol>
@@ -87,10 +87,10 @@
 </main>
 <footer>
   <div class="inner">
-    <textarea id="reply" aria-label="Your answer for Claude" placeholder="Mark each scene OK or Change. Your answer appears here."></textarea>
+    <textarea id="reply"></textarea>
     <div class="row">
       <span id="summary" class="time"></span>
-      <button id="copy" type="button" class="primary">Copy my answer</button>
+      <button id="copy" type="button" class="primary"></button>
     </div>
   </div>
 </footer>
@@ -99,6 +99,44 @@
 <script>
 const D = JSON.parse(document.getElementById('data').textContent);
 const $ = id => document.getElementById(id);
+
+// The page's words. D.lang picks the set; English is the default.
+const T = {
+  en: {
+    stripTitle: 'Scenes: click to jump', play: '▶ Play', pause: '❚❚ Pause', next: 'Next scene ›', scrub: 'Scrub',
+    hint1: 'Click a scene to watch it · ', showSafe: 'Show safe zone', hideSafe: 'Hide safe zone',
+    hint2: ' (roughly where app buttons, the caption and the search bar sit)',
+    replyAria: 'Your answer for Claude', replyPh: 'Mark each scene OK or Change. Your answer appears here.',
+    copy: 'Copy my answer', copied: 'Copied. Paste it to Claude.', copyFail: 'Press Ctrl+C (or ⌘C) to copy.',
+    markFirst: 'Mark a scene first.', alreadyApproved: 'Already approved. Press Change to ask for something new.',
+    noVideo: 'No draft video was given, so scenes show a still. Ask Claude for a draft to watch them move.',
+    scene: 'Scene', approvedEarlier: '✓ approved earlier', changedSince: 'changed since your OK',
+    changeAsked: '✎ change asked, now made?', noSpeech: '(no speech)', ok: '👍 OK', change: '✎ Change', watch: '▶ Watch',
+    changePh: 'What should change? (shorter, no product tag, another picture…)',
+    word: 'change', okAll: 'OK all', sayWhat: '(say what)', nothing: 'Nothing marked yet', jobs: {},
+    meta: (s, n) => `${s} s · ${n} scenes`,
+    sum: (ok, ask, pend) => [ok ? `${ok} OK` : '', ask ? `${ask} to change` : '', pend ? `${pend} not answered` : ''],
+  },
+  es: {
+    stripTitle: 'Escenas: pulsa para saltar', play: '▶ Reproducir', pause: '❚❚ Pausa', next: 'Siguiente escena ›', scrub: 'Desplazar',
+    hint1: 'Pulsa una escena para verla · ', showSafe: 'Mostrar zona segura', hideSafe: 'Ocultar zona segura',
+    hint2: ' (más o menos donde están los botones de la app, el subtítulo y la barra de búsqueda)',
+    replyAria: 'Tu respuesta para Claude', replyPh: 'Marca cada escena OK o Cambiar. Tu respuesta aparece aquí.',
+    copy: 'Copiar mi respuesta', copied: 'Copiado. Pégalo en el chat con Claude.', copyFail: 'Pulsa Ctrl+C (o ⌘C) para copiar.',
+    markFirst: 'Marca primero una escena.', alreadyApproved: 'Ya aprobada. Pulsa Cambiar para pedir algo nuevo.',
+    noVideo: 'No se dio un borrador, así que las escenas muestran una imagen fija. Pide a Claude un borrador para verlas en movimiento.',
+    scene: 'Escena', approvedEarlier: '✓ aprobada antes', changedSince: 'cambiada desde tu OK',
+    changeAsked: '✎ cambio pedido, ¿ya hecho?', noSpeech: '(sin diálogo)', ok: '👍 OK', change: '✎ Cambiar', watch: '▶ Ver',
+    changePh: '¿Qué debe cambiar? (más corta, sin etiqueta de producto, otra imagen…)',
+    word: 'cambia', okAll: 'OK todas', sayWhat: '(di qué)', nothing: 'Nada marcado todavía',
+    jobs: {hook: 'gancho', point: 'punto', proof: 'prueba', demo: 'demostración', turn: 'giro', payoff: 'cierre', ask: 'petición'},
+    meta: (s, n) => `${s} s · ${n} escenas`,
+    sum: (ok, ask, pend) => [ok ? `${ok} OK` : '', ask ? `${ask} por cambiar` : '', pend ? `${pend} sin responder` : ''],
+  },
+};
+const L = T[D.lang] || T.en;
+document.documentElement.lang = T[D.lang] ? D.lang : 'en';
+
 const key = 'storyboard:' + D.title;
 // marks the user made on this page: {fingerprint: {mark: 'ok'|'ask', note}}; a scene that changed has a new fingerprint
 let saved = {};
@@ -108,7 +146,16 @@ const markOf = s => saved[s.fp] || {};
 const state = s => markOf(s).mark || (s.status === 'ok' ? 'done' : '');
 
 $('title').textContent = D.title;
-$('meta').textContent = `${Math.round(D.total)} s · ${D.scenes.length} scenes`;
+$('meta').textContent = L.meta(Math.round(D.total), D.scenes.length);
+$('strip').title = L.stripTitle;
+$('play').textContent = L.play;
+$('scrub').setAttribute('aria-label', L.scrub);
+$('hint1').textContent = L.hint1;
+$('safebtn').textContent = L.showSafe;
+$('hint2').textContent = L.hint2;
+$('reply').setAttribute('aria-label', L.replyAria);
+$('reply').placeholder = L.replyPh;
+$('copy').textContent = L.copy;
 
 let media = null, cur = 0;
 const phone = $('phone');
@@ -120,7 +167,7 @@ if (D.video) {
   media = document.createElement('img'); media.className = 'still';
   phone.prepend(media);
   const note = document.createElement('div'); note.className = 'empty'; note.id = 'noVideo';
-  note.textContent = 'No draft video was given, so scenes show a still. Ask Claude for a draft to watch them move.';
+  note.textContent = L.noVideo;
   phone.append(note);
 }
 
@@ -148,11 +195,11 @@ function reply() {
   D.scenes.forEach((s, i) => {
     const m = markOf(s);
     if (m.mark === 'ok') ok.push(i + 1);
-    if (m.mark === 'ask') asks.push(`change ${i + 1}: ${(m.note || '').trim() || '(say what)'}`);
+    if (m.mark === 'ask') asks.push(`${L.word} ${i + 1}: ${(m.note || '').trim() || L.sayWhat}`);
   });
   const pending = D.scenes.filter(s => state(s) === '').length;
   const parts = [];
-  if (ok.length) parts.push(ok.length === D.scenes.length ? 'OK all' : 'OK ' + ok.join(', '));
+  if (ok.length) parts.push(ok.length === D.scenes.length ? L.okAll : 'OK ' + ok.join(', '));
   parts.push(...asks);
   return {text: parts.join('; '), pending, ok: ok.length, asks: asks.length};
 }
@@ -171,25 +218,25 @@ function draw() {
     const body = document.createElement('div');
     const top = document.createElement('div'); top.className = 'top';
     const add = (cls, text) => { const e = document.createElement('span'); e.className = cls; e.textContent = text; top.append(e); };
-    add('num', 'Scene ' + (i + 1)); add('time', fmt(s.start) + '–' + fmt(s.end));
-    if (s.job) add('job', s.job);
-    if (st === 'done') add('badge ok', '✓ approved earlier');
-    else if (s.status === 'changed' && !st) add('badge new', 'changed since your OK');
-    else if (s.status === 'change' && !st) add('badge ask', '✎ change asked, now made?');
-    const say = document.createElement('p'); say.className = 'say' + (s.say ? '' : ' silent'); say.textContent = s.say || '(no speech)';
+    add('num', L.scene + ' ' + (i + 1)); add('time', fmt(s.start) + '–' + fmt(s.end));
+    if (s.job) add('job', L.jobs[s.job] || s.job);
+    if (st === 'done') add('badge ok', L.approvedEarlier);
+    else if (s.status === 'changed' && !st) add('badge new', L.changedSince);
+    else if (s.status === 'change' && !st) add('badge ask', L.changeAsked);
+    const say = document.createElement('p'); say.className = 'say' + (s.say ? '' : ' silent'); say.textContent = s.say || L.noSpeech;
     const sh = document.createElement('p'); sh.className = 'show'; sh.textContent = s.show || '';
     const row = document.createElement('div'); row.className = 'row';
-    const okb = document.createElement('button'); okb.type = 'button'; okb.textContent = '👍 OK';
+    const okb = document.createElement('button'); okb.type = 'button'; okb.textContent = L.ok;
     if (st === 'ok' || st === 'done') okb.className = 'on-ok';
-    okb.onclick = () => st === 'done' ? toast('Already approved. Press Change to ask for something new.') : setMark(i, 'ok');
-    const chb = document.createElement('button'); chb.type = 'button'; chb.textContent = '✎ Change';
+    okb.onclick = () => st === 'done' ? toast(L.alreadyApproved) : setMark(i, 'ok');
+    const chb = document.createElement('button'); chb.type = 'button'; chb.textContent = L.change;
     if (st === 'ask') chb.className = 'on-ask';
     chb.onclick = () => setMark(i, 'ask');
-    const pb = document.createElement('button'); pb.type = 'button'; pb.textContent = '▶ Watch'; pb.onclick = () => show(i, true);
+    const pb = document.createElement('button'); pb.type = 'button'; pb.textContent = L.watch; pb.onclick = () => show(i, true);
     row.append(okb, chb, pb);
     body.append(top, say, sh, row);
     if (st === 'ask') {
-      const ta = document.createElement('textarea'); ta.rows = 2; ta.placeholder = 'What should change? (shorter, no product tag, another picture…)';
+      const ta = document.createElement('textarea'); ta.rows = 2; ta.placeholder = L.changePh;
       ta.value = markOf(s).note || '';
       ta.oninput = () => { saved[s.fp].note = ta.value; persist(); update(); };
       body.append(ta);
@@ -208,23 +255,20 @@ function draw() {
 function update() {
   const r = reply();
   $('reply').value = r.text;
-  const bits = [];
-  if (r.ok) bits.push(`${r.ok} OK`);
-  if (r.asks) bits.push(`${r.asks} to change`);
-  if (r.pending) bits.push(`${r.pending} not answered`);
-  $('summary').textContent = bits.join(' · ') || 'Nothing marked yet';
+  const bits = L.sum(r.ok, r.asks, r.pending).filter(Boolean);
+  $('summary').textContent = bits.join(' · ') || L.nothing;
 }
 
 $('copy').onclick = async () => {
   const text = $('reply').value.trim();
-  if (!text) { toast('Mark a scene first.'); return; }
-  try { await navigator.clipboard.writeText(text); toast('Copied. Paste it to Claude.'); }
-  catch (e) { $('reply').select(); toast('Press Ctrl+C (or ⌘C) to copy.'); }
+  if (!text) { toast(L.markFirst); return; }
+  try { await navigator.clipboard.writeText(text); toast(L.copied); }
+  catch (e) { $('reply').select(); toast(L.copyFail); }
 };
 $('safebtn').onclick = () => {
   const svg = $('safe'), on = svg.hasAttribute('hidden');       // an SVG element has no .hidden property, only the attribute
   on ? svg.removeAttribute('hidden') : svg.setAttribute('hidden', '');
-  $('safebtn').setAttribute('aria-pressed', String(on)); $('safebtn').textContent = on ? 'Hide safe zone' : 'Show safe zone';
+  $('safebtn').setAttribute('aria-pressed', String(on)); $('safebtn').textContent = on ? L.hideSafe : L.showSafe;
 };
 $('play').onclick = () => {
   if (!D.video) { show((cur + 1) % D.scenes.length, false); return; }
@@ -233,13 +277,13 @@ $('play').onclick = () => {
 $('scrub').max = D.total;
 $('scrub').oninput = e => { if (D.video) media.currentTime = +e.target.value; else show(where(+e.target.value), false); };
 if (D.video) {
-  media.addEventListener('play', () => $('play').textContent = '❚❚ Pause');
-  media.addEventListener('pause', () => $('play').textContent = '▶ Play');
+  media.addEventListener('play', () => $('play').textContent = L.pause);
+  media.addEventListener('pause', () => $('play').textContent = L.play);
   media.addEventListener('timeupdate', () => {
     const t = media.currentTime; $('scrub').value = t; $('clock').textContent = fmt(t);
     const i = where(t); if (i !== cur) { cur = i; draw(); }
   });
-} else { $('play').textContent = 'Next scene ›'; }
+} else { $('play').textContent = L.next; }
 document.addEventListener('keydown', e => {
   if (e.target.tagName === 'TEXTAREA') return;
   if (e.code === 'Space') { e.preventDefault(); $('play').click(); }

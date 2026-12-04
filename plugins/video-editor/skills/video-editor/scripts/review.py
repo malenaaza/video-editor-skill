@@ -282,11 +282,11 @@ def main():
         elif a.cmd == "shift":
             moved = 0
             for m in data["marks"]:
-                if m["start"] >= a.after and m["status"] != "done":
+                if m["start"] >= a.after:
                     m["start"], m["end"] = round(max(0.0, m["start"] + a.by), 2), round(max(0.0, m["end"] + a.by), 2)
                     moved += 1
             save(a.file, data)
-            print(f"Moved {moved} open mark(s) after {stamp(a.after)} by {a.by:+g} s.")
+            print(f"Moved {moved} mark(s) after {stamp(a.after)} by {a.by:+g} s, open and done, so they follow the video.")
     except ValueError as e:
         sys.exit(f"Not recorded: {e}")
 
