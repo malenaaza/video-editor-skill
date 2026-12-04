@@ -401,7 +401,14 @@ def story():
           "reel: (enlace).\" · \"¿Qué puedes hacer?\"")])]
 
     # ------------------------------------------------------------------ 5
-    s += [CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
+    s += [P(L("Script first (for YouTube)", "Primero el guion (para YouTube)"), h2),
+          P(L("Ask for a script and say what it is for. With no topic yet, Claude suggests five ideas, each with the hook it would "
+              "open with. You pick one, and Claude writes the script with chapters, screen recordings and Shorts marked. It is saved "
+              "in your video's folder as <b>script.md</b>, and when you film, it keeps the best take of each line.",
+              "Pide un guion y di para qué es. Si todavía no tienes tema, Claude propone cinco ideas, cada una con la frase con la que "
+              "empezaría. Eliges una, y Claude escribe el guion con capítulos, grabaciones de pantalla y Shorts marcados. Se guarda en "
+              "la carpeta de tu vídeo como <b>script.md</b>, y al grabar se queda con la mejor toma de cada frase.")),
+          CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
           P(L("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
               "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences.",
               "Si pides un storyboard, o la edición tiene decisiones que deberías ver, Claude te enseña el plan escena por escena antes "
