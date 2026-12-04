@@ -18,8 +18,8 @@ from reportlab.lib.enums import TA_LEFT
 from reportlab.lib.pagesizes import A4
 from reportlab.lib.styles import ParagraphStyle
 from reportlab.lib.units import mm
-from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, KeepTogether, NextPageTemplate, PageBreak, PageTemplate,
-                                Paragraph, Spacer, Table, TableStyle)
+from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, Image, KeepTogether, NextPageTemplate, PageBreak,
+                                PageTemplate, Paragraph, Spacer, Table, TableStyle)
 from reportlab.platypus.tableofcontents import TableOfContents
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -406,6 +406,17 @@ def story():
               "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences.",
               "Si pides un storyboard, o la edición tiene decisiones que deberías ver, Claude te enseña el plan escena por escena antes "
               "de exportar nada. Una escena es un momento del vídeo terminado, como una frase o unas pocas frases seguidas.")),
+          P(L("The storyboard page", "La página del storyboard"), h2),
+          P(L("Claude can also make a page you open in your browser. The draft plays in a phone frame, each scene has a picture, "
+              "and you press <b>OK</b>, <b>Change</b> or <b>Watch</b> on each one. The page is in English, or in Spanish when you "
+              "write to Claude in Spanish. Then press <b>Copy my answer</b> and paste it in "
+              "the chat. The picture below uses test images, not footage.",
+              "Claude también puede hacer una página que abres en tu navegador. El borrador se reproduce en un marco de móvil, cada "
+              "escena tiene una imagen, y en cada una pulsas <b>OK</b>, <b>Cambiar</b> o <b>Ver</b>. La página sale en español si "
+              "escribes a Claude en español. Después pulsas <b>Copiar mi respuesta</b> y la pegas en el chat. La imagen de abajo "
+              "usa imágenes de prueba, no grabaciones.")),
+          Image(os.path.join(HERE, "img", "storyboard-example-es.png" if LANG == "es" else "storyboard-example.png"),
+                width=95 * mm, height=95 * mm * 1400 / 1100),
           P(L("As a table in the chat", "Como tabla en el chat"), h2)]
     s += grid([["#", L("Time", "Tiempo"), L("They say", "Dicen"), L("On screen", "En pantalla"), L("Job", "Función"), L("Status", "Estado")],
                ["1", "0.0-2.4", L("Stop doing this to your skin", "Deja de hacerle esto a tu piel"), L("Close-up, big title", "Primer plano, título grande"),

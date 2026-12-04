@@ -1849,6 +1849,13 @@ class SkillTest(unittest.TestCase):
             self.assertTrue((work / s["frame"]).stat().st_size > 500, s["frame"])
         self.assertNotIn("http", html.replace("http-equiv", ""))           # nothing is loaded from the internet
         self.assertIn("Copy my answer", html)
+        # the page's words follow --lang: English by default, Spanish for a user who writes in Spanish
+        self.assertEqual(json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', html, re.S).group(1))["lang"], "en")
+        self.assertEqual(run("page", "storyboard.json", "--video", "draft.mp4", "--lang", "es", "--out", "es.html").returncode, 0)
+        es = (work / "es.html").read_text("utf-8")
+        self.assertEqual(json.loads(re.search(r'<script id="data" type="application/json">(.*?)</script>', es, re.S).group(1))["lang"], "es")
+        self.assertIn("Copiar mi respuesta", es)                          # the Spanish words are in the page for JavaScript to use
+        self.assertNotEqual(run("page", "storyboard.json", "--lang", "fr").returncode, 0)
         # without a video: still a page, no pictures
         r = run("page", "storyboard.json", "--out", "plain.html")
         self.assertEqual(r.returncode, 0, r.stderr)

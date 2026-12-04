@@ -190,7 +190,7 @@ def frames(video, scenes, folder):
     return names
 
 
-def cmd_page(path, video, out, no_frames):
+def cmd_page(path, video, out, no_frames, lang="en"):
     data = load(path)
     scenes = data["scenes"]
     out = out or os.path.splitext(path)[0] + ".html"
@@ -200,7 +200,7 @@ def cmd_page(path, video, out, no_frames):
     if video and not os.path.exists(video):
         sys.exit(f"No draft video at {video}")
     names = frames(video, scenes, folder) if video and not no_frames else [None] * len(scenes)
-    payload = {"title": data.get("title", "Storyboard"), "total": scenes[-1]["end"],
+    payload = {"title": data.get("title", "Storyboard"), "total": scenes[-1]["end"], "lang": lang,
                "video": rel(video) if video else None,
                "scenes": [{"start": s["start"], "end": s["end"], "say": s.get("say", ""), "show": s.get("show", ""),
                            "job": s.get("job", ""), "status": status(s), "fp": fingerprint(s),
@@ -227,6 +227,8 @@ def main():
     g.add_argument("--video", help="the draft video (finished-video timeline), so scenes play and get a picture")
     g.add_argument("--out", help="where to write the page (default: next to the storyboard, .html)")
     g.add_argument("--no-frames", action="store_true", help="no scene pictures")
+    g.add_argument("--lang", choices=("en", "es"), default="en",
+                   help="the page's words: en (default) or es, for a user who writes in Spanish")
     c = sub.add_parser("change")
     c.add_argument("file")
     c.add_argument("scene")
@@ -239,7 +241,7 @@ def main():
     elif args.cmd == "change":
         cmd_change(args.file, args.scene, args.note)
     elif args.cmd == "page":
-        cmd_page(args.file, args.video, args.out, args.no_frames)
+        cmd_page(args.file, args.video, args.out, args.no_frames, args.lang)
     elif args.cmd == "waive":
         cmd_waive(args.file)
     else:
