@@ -2343,10 +2343,11 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(run("done", "review.json", "m1", "caption 20% bigger from 0:03 to 0:06").returncode, 0)
         self.assertEqual(run("reopen", "review.json", "m1").returncode, 0)
         self.assertIn("No mark m9", run("done", "review.json", "m9", "x").stderr)
-        # after a cut removes 2 s before 0:08, the later open marks follow the video
-        self.assertIn("Moved 1 open mark", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
+        # after a cut removes 2 s before 0:08, the later marks follow the video, closed ones too (m4 is done)
+        self.assertIn("Moved 2 mark(s)", run("shift", "review.json", "--after", "6", "--by", "-2").stdout)
         marks = {m["id"]: m for m in json.loads((work / "review.json").read_text("utf-8"))["marks"]}
         self.assertEqual((marks["m2"]["start"], marks["m2"]["end"]), (6.0, 9.0))
+        self.assertEqual(marks["m4"]["start"], 7.0)                                       # a done mark moved from 0:09
         self.assertEqual(marks["m1"]["start"], 3.0)
         self.assertIn("m4", run("list", "review.json", "--all").stdout)                   # closed marks only with --all
         self.assertNotIn("m4", run("list", "review.json").stdout)

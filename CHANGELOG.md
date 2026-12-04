@@ -2,6 +2,12 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-04 · version 2.25.1
+
+### Fixed
+- **Notes on a stretch follow the video after a cut.** `review.py shift` moved only the open marks, so a closed mark kept its
+  old time after a cut earlier in the video. Closed marks now move too, with their replies unchanged.
+
 ## 2026-11-30 · version 2.25.0
 
 ### Changed
