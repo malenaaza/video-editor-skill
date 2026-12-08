@@ -2465,6 +2465,16 @@ class SkillTest(unittest.TestCase):
         for kept in ("Earshot", "not from PyPI", "pop-soft.wav", "--sfx-peak", "Offer it only when the user wants"):
             self.assertIn(kept.replace("not from PyPI", "**not from PyPI**") if kept == "not from PyPI" else kept, sound)
 
+    def test_109_every_skill_file_has_valid_frontmatter(self):
+        # a colon followed by a space inside an unquoted description ends the value early and breaks the whole file
+        for skill in sorted((REPO / "plugins").glob("*/skills/*/SKILL.md")):
+            front = skill.read_text("utf-8").split("---")[1]
+            lines = [l for l in front.splitlines() if l.strip()]
+            self.assertTrue(lines[0].startswith("name: "), skill)
+            description = next(l for l in lines if l.startswith("description: "))[len("description: "):]
+            self.assertNotRegex(description, r":\s", f"{skill.relative_to(REPO)}: write the description without ': ' (or quote it)")
+            self.assertTrue(all(re.match(r"^[a-z-]+:", l) for l in lines), f"{skill.relative_to(REPO)}: frontmatter line not 'key: value'")
+
     def test_95_puppets_are_their_own_plugin(self):
         market = json.loads((REPO / ".claude-plugin" / "marketplace.json").read_text("utf-8"))
         sources = {p["name"]: (REPO / p["source"]).resolve() for p in market["plugins"]}
