@@ -1,6 +1,6 @@
 ---
 name: puppet-video
-description: Makes short animated videos where illustrated adult characters (drawn in code) say a script with a free voice made on the user's computer, with lip-sync, captions and optional translations. Use when the user wants a video with no one on camera, an animated character or puppet, a dialogue between two characters, a talking robot or helper for an explainer, or a listening or conversation video for language students, in any language (for example "make a puppet video", "vídeo con muñecos", "un diálogo animado para alumnos de inglés", "que lo diga el robot"). Not for editing footage the user filmed: that's the video-editor skill.
+description: Makes short animated videos where illustrated adult characters (drawn in code) say a script with a free voice made on the user's computer, with lip-sync, captions and optional translations. Use when the user wants a video with no one on camera, an animated character or puppet, a dialogue between two characters, a talking robot or helper for an explainer, or a listening or conversation video for language students, in any language (for example "make a puppet video", "vídeo con muñecos", "un diálogo animado para alumnos de inglés", "que lo diga el robot"). Not for editing footage the user filmed. That's the video-editor skill.
 ---
 
 # Puppet videos
