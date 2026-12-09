@@ -13,6 +13,14 @@ What each update of the video-editor skill brings. Newest first.
   `limited`, nothing else needs it, and Google Flow and online generators work as before. Setup steps are in
   `references/setup.md` (ComfyUI); the settings live in `~/.video-editor/comfyui.json`.
 
+### Changed
+- **Retouch masks faster, the same to the pixel.** Each frame's masks were worked out over the whole frame; now
+  only in the box around the face and neck, plus the furthest any step reaches, and the teeth and the protection
+  around the eyes, lips and brows in their own smaller boxes. Checked against the old code on a 1080x1920 clip,
+  a wide shot, a face at the frame edge and every extra switched on: every mask file identical, frame by frame.
+  A vertical close-up went from about 117 to 90 ms a frame (a 2-minute video with `maskpar.py`: 186 s to 137 s),
+  and a wide shot from 105 to 36 ms.
+
 ## 2026-12-04 · version 2.25.1
 
 ### Fixed

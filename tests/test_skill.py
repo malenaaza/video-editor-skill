@@ -3308,6 +3308,50 @@ class SkillTest(unittest.TestCase):
             for fn in (lambda: beauty.under_eye(pts, shape), lambda: beauty.eye_whites(frame, luma, pts, shape)):
                 ref, fast = both(fn)
                 self.assertEqual(float(np.abs(ref - fast).max()), 0.0, fh)
+            # the eyes' and mouth's protection, dilated only in their box: exactly the whole-frame dilation
+            eyes = np.zeros(shape, np.uint8)
+            for k in range(2):
+                cv2.fillConvexPoly(eyes, cv2.convexHull(pts[beauty.EYE_OUTLINE[k]].astype(np.int32)), 255)
+            for size in (25, 15, 9):
+                element = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+                self.assertTrue(np.array_equal(roi.dilate(eyes, element), cv2.dilate(eyes, element)), (fh, size))
+            # mask.py works in the face's box plus roi.face_reach: every helper must give exactly the whole-frame mask
+            for feather_share in (0.04, 0.2):
+                y0, y1, x0, x1 = roi.face_box(pts, shape, roi.face_reach(fh, feather_share))
+                corner = np.array([x0, y0], np.float32)
+
+                def inside(fn_full, fn_box):
+                    whole = np.asarray(fn_full(), np.float32)
+                    local = np.zeros_like(whole)
+                    local[y0:y1, x0:x1] = fn_box()
+                    return float(np.abs(whole - local).max())
+
+                c = (slice(y0, y1), slice(x0, x1))
+                cshape = (y1 - y0, x1 - x0)
+                self.assertEqual(inside(lambda: feather.soft_skin(base, tone, keep, fh, feather_share),
+                                        lambda: feather.soft_skin(base[c], tone[c], keep[c], fh, feather_share)), 0.0,
+                                 (fh, feather_share))
+                self.assertEqual(inside(lambda: spots.brow_hair_keep(luma, brow, 14, fh),
+                                        lambda: spots.brow_hair_keep(luma[c], brow[c], 14, fh)), 0.0, fh)
+                for bright, contrast in ((False, 14), (True, 8)):
+                    self.assertEqual(inside(lambda: spots.spot_mask(luma, mask, none, fh, contrast, bright=bright),
+                                            lambda: spots.spot_mask(luma[c], mask[c], none[c], fh, contrast,
+                                                                    bright=bright)), 0.0, (fh, bright))
+                self.assertEqual(inside(lambda: beauty.under_eye(pts, shape),
+                                        lambda: beauty.under_eye(pts - corner, cshape)), 0.0, fh)
+                self.assertEqual(inside(lambda: beauty.eye_whites(frame, luma, pts, shape),
+                                        lambda: beauty.eye_whites(frame[c], luma[c], pts - corner, cshape)), 0.0, fh)
+        self.assertGreater(roi.face_reach(700, 0.2), 4 * 0.2 * 700)          # the widest forehead fade fits
+        self.assertGreater(roi.face_reach(-50, 0.04), 20)                    # an odd face height still gets a margin
+        corner = np.zeros((60, 80), np.uint8)
+        corner[:4, :5] = 255                                    # at the frame's corner: the box is cut by the edge
+        element = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
+        self.assertTrue(np.array_equal(roi.dilate(corner, element), cv2.dilate(corner, element)))
+        self.assertEqual(int(roi.dilate(np.zeros((40, 40), np.uint8), element).max()), 0)      # nothing to dilate
+        mask_py = (SCRIPTS / "retouch" / "mask.py").read_text("utf-8")
+        self.assertNotIn("cv2.dilate(", mask_py)                # every mask.py dilation works in its box
+        self.assertIn("teeth[my0:my1, mx0:mx1]", mask_py)      # and the teeth only around the mouth
+        self.assertIn("roi.face_box(", mask_py)                # and each frame's masks only in the face's box
         empty = np.zeros((100, 100), np.float32)
         self.assertEqual(float(feather.soft_skin(empty, empty, empty + 1, 80, 0.04).max()), 0.0)   # no face: nothing
         self.assertEqual(float(spots.spot_mask(empty, empty, empty > 0, 80).max()), 0.0)

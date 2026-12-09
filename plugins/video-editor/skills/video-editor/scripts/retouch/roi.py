@@ -36,6 +36,38 @@ def points_box(points, margin, shape):
     return (y0, y1, x0, x1) if y1 > y0 and x1 > x0 else None
 
 
+def face_reach(face_h, forehead_feather):
+    """How far past the face's outline (and neck) any mask of mask.py can reach or look, in pixels: the widest of
+    the forehead fade (feather.py), the skin around a spot (spots.py), the brow-hair zone (spots.py) and the small
+    eye, mouth and protection boxes. Working in the face's box plus this much gives the very same masks."""
+    face_h = max(float(face_h), 1.0)
+    scale = max(1.0, face_h / 600.0)
+    return int(np.ceil(max(4 * max(9.0, float(forehead_feather) * face_h) + 2,       # the forehead's soft edge
+                           4 * max(3.0, 0.025 * face_h) + 0.018 * face_h + 6,        # a spot's surroundings
+                           71 * scale + 4,                                          # the brow hairs' zone
+                           0.2 * face_h + 4,                                         # the band under each eye
+                           20))) + 2
+
+
+def face_box(points, shape, reach):
+    """(y0, y1, x0, x1) around a face's points (and its neck and grown outline) plus reach, inside the frame.
+    Whole pixels, so points moved by (x0, y0) still fall on the same pixels."""
+    return points_box(points, reach, shape) if FAST else (0, shape[0], 0, shape[1])
+
+
+def dilate(canvas, element):
+    """cv2.dilate(canvas, element), done only in the box around the canvas's non-zero pixels: the same result, since
+    a dilation can't reach further than the element's size. Masks of the eyes or the mouth are a few hundred pixels
+    in a 1080x1920 frame, so dilating the whole frame was most of the cost."""
+    b = box(canvas > 0, max(element.shape) // 2 + 1, canvas.shape)
+    out = np.zeros_like(canvas)
+    if b is None:
+        return out
+    y0, y1, x0, x1 = b
+    out[y0:y1, x0:x1] = cv2.dilate(canvas[y0:y1, x0:x1], element)
+    return out
+
+
 def blur(img, sigma):
     """cv2.GaussianBlur(img, (0, 0), sigma), done on a smaller copy when sigma is wide."""
     h, w = img.shape[:2]
