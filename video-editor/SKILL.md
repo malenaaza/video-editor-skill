@@ -427,3 +427,20 @@ Until the user answers, use the suggested answers. To change one later, they jus
 5. **Check:** look at the cover. Every product recognizable, the eyes, nose and mouth uncovered (and the whole face, if the brand keeps products clear), and the title and products inside the middle 3:4 of a vertical cover (y 240 to 1680 on 1080x1920), which is what Instagram's profile grid shows. Save it as `<video-name>-cover.png` and the plain frame as `<video-name>-cover-plain.png`, never overwriting existing files, and list the image sources in the pack's notes.
 
 Never post for the user. Tell them where the file is saved, and remind them to watch it once before they post. They're the director.
+
+## Rule 12: Publish to Instagram (Reels and Stories)
+
+Use this when the user wants a finished video posted to Instagram. The script is `scripts/instagram/publish_reel.py` (standard library only; run with `py -3`).
+
+1. **Accounts are local.** Saved accounts live in `~/.instagram-publish/accounts.json` on the user's computer, and each account's token lives in its own Windows user environment variable. Never ask for a token in chat, print one, or put one in a file, command or memory. The user saves it themselves:
+   ```powershell
+   [Environment]::SetEnvironmentVariable("IG_NAME_TOKEN", "paste-token-here", "User")
+   ```
+2. **Setup per account.** The Instagram account must be Professional (Business or Creator) and added as a tester of a Meta app the user controls. Register it with `py -3 scripts/instagram/publish_reel.py add <name> --user-id <number> --token-env IG_NAME_TOKEN`, then test with `check <name>`. Accounts owned by other people or businesses usually need Meta App Review first.
+3. **Video link.** Instagram downloads the video, so it needs a public https link. The user uploads the MP4 to their own cloud storage and shares it as "Anyone with the link". Making a file public needs the user's yes.
+4. **Caption and hashtags.** Use the user's wording. Add up to 5 relevant hashtags, since Instagram has reportedly capped posts at 5 since December 2025. Say that popularity figures from hashtag sites are unverified. Save the caption as UTF-8 and pass `--caption-file`.
+5. **Dry run first:** `publish <name> --video <link> --caption-file <file> --story` checks the account and link and posts nothing.
+6. **Ask before posting.** Show the account's username, the video, the exact caption and the hashtags, and say a Story goes with it if `--story` is used. Wait for a clear yes. One yes covers that post only.
+7. **Post** with the same command plus `--confirm`. Report both links.
+
+Options: `--story` posts the Reel and then the same video as a Story; `--story-only` posts only the Story. The Story has no caption or link and lasts 24 hours unless added to a Highlight. If the Reel went out and the Story failed, rerun with `--story-only`, not `--story`. The script refuses repeats unless `--allow-repeat` is given.
