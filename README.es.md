@@ -55,6 +55,13 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 No tienes que acordarte de esta lista: pregunta a la skill "¿qué puedes hacer?" y te enseña un menú, y antes de cada edición te sugiere los extras que encajan con ese vídeo.
 
+## Publicar en Instagram
+
+La skill puede publicar un vídeo terminado en Instagram como Reel, con una Story y con hashtags. El script es `plugins/video-editor/skills/video-editor/plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (solo biblioteca estándar).
+
+- **Las cuentas se quedan en tu ordenador.** El token de cada cuenta se guarda en su propia variable de entorno, y la skill nunca lo pide en el chat.
+- **Tú apruebas cada publicación.** Primero hace una prueba sin publicar y luego muestra la cuenta, el vídeo, el pie y los hashtags, y espera tu sí.
+- **Configuración única por cuenta:** una cuenta profesional de Instagram, añadida como evaluadora de una app de Meta que controlas. Las instrucciones de la skill explican los pasos.
 ## Se adapta a tu ordenador
 
 En el primer uso ejecuta `scripts/detect_setup.py`, que comprueba tu CPU y tu GPU y **prueba a codificar vídeo con cada codificador por hardware que tenga tu FFmpeg**: NVIDIA (NVENC), Intel (Quick Sync), AMD (AMF) y Apple (VideoToolbox). Recomienda el más rápido que de verdad funciona, comprueba si Whisper puede usar una GPU NVIDIA y lee la memoria de tu GPU para decir si el ordenador podría generar vídeo con IA en local. Después te pregunta lo poco que no puede detectar: tus cámaras, si grabas en Log, tus idiomas, tus marcas y adónde van los vídeos terminados. Todo se guarda en `~/.video-editor/my-setup.md`, así que nunca pregunta dos veces.
