@@ -145,11 +145,15 @@ def story():
     toc.levelStyles = [toc1]
     s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
           box(L("New in version ", "Novedades de la versión ") + VERSION, [
-              L("A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
+              L("<b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
+                "<b>faster</b>, the same to the pixel · "
+                "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
                 "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b>.",
+                "<b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
+                "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
@@ -410,6 +414,19 @@ def story():
               "empezaría. Eliges una, y Claude escribe el guion. En un vídeo largo marca capítulos, grabaciones de pantalla y Shorts; "
               "en un Reel o un TikTok escribe una sola parte corta, y puedes elegir varias de las cinco ideas (por ejemplo, tres) para tener un guion de cada una. Se guarda en la carpeta de tu vídeo como <b>script.md</b>, y al "
               "grabar se queda con la mejor toma de cada frase.")),
+          P(L("<b>AI clips.</b> For what can't be filmed (a visual metaphor, a short break in a long talking stretch), the script "
+              "can mark one to three AI clips, each with a prompt ready to paste into Google Flow or another generator. In the edit "
+              "each one fills the screen for 4 to 8 seconds while your voice goes on, with the captions on top. If your computer "
+              "has a strong NVIDIA graphics card, Claude can also make them on it for free with <b>ComfyUI</b> (optional, set up "
+              "once with Claude): about 2 minutes for a 5-second clip with Wan 2.2 14B on an RTX 5060 Ti with 16 GB. Local clips "
+              "come out best when the prompt names one concrete thing to film, such as a close-up of an object or a place.",
+              "<b>Clips de IA.</b> Para lo que no se puede grabar (una metáfora visual, una pausa en un tramo largo hablando), el "
+              "guion puede marcar de uno a tres clips de IA, cada uno con un prompt listo para pegar en Google Flow u otro "
+              "generador. En la edición cada uno ocupa la pantalla de 4 a 8 segundos mientras sigue tu voz, con los subtítulos "
+              "encima. Si tu ordenador tiene una tarjeta gráfica NVIDIA potente, Claude también puede hacerlos en él gratis con "
+              "<b>ComfyUI</b> (opcional, se configura una vez con Claude): unos 2 minutos por clip de 5 segundos con Wan 2.2 14B "
+              "en una RTX 5060 Ti de 16 GB. Los clips locales salen mejor cuando el prompt nombra una cosa concreta que grabar, "
+              "como un primer plano de un objeto o un lugar.")),
           CondPageBreak(130 * mm), P(L("5. Approving the plan: the storyboard", "5. Aprobar el plan: el storyboard"), h1),
           P(L("If you ask for a storyboard, or the edit has choices you should see, Claude shows the plan scene by scene before "
               "anything is exported. A scene is one beat of the finished video, such as a sentence or a short run of sentences.",
@@ -593,12 +610,17 @@ def story():
               "Retouch masks can also be built on several processor cores at once, which was about twice as fast on four cores in a "
               "test. The result is very close to the single-core one but not identical where the face tracker loses the face for a moment. "
               "Claude can check this on your own footage first (a built-in comparison) and falls back to the single-core method if the "
-              "two differ. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.",
+              "two differ. Since version 2.26.0 the masks are worked out only in the box around the face, so they come out the "
+              "same to the pixel and sooner: about a quarter less time on a vertical close-up, and about three times faster on a "
+              "wide shot where the face is small. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.",
               "Un procesador más rápido acorta los pasos lentos: la transcripción, los renders principales, las máscaras de retoque y "
               "los gráficos animados. Las máscaras de retoque también pueden construirse en varios núcleos del procesador a la vez, lo "
               "que en una prueba fue casi el doble de rápido con cuatro núcleos. El resultado es muy parecido al de un solo núcleo, "
               "pero no idéntico donde el seguimiento de la cara la pierde un momento. Claude puede comprobarlo antes con tu propio "
-              "material (una comparación incorporada) y vuelve al método de un solo núcleo si no coinciden. La energía del ordenador "
+              "material (una comparación incorporada) y vuelve al método de un solo núcleo si no coinciden. Desde la versión 2.26.0 "
+              "las máscaras se calculan solo en el recuadro alrededor de la cara, así que salen idénticas al píxel y antes: "
+              "alrededor de una cuarta parte menos de tiempo en un primer plano vertical, y unas tres veces más rápido en un plano "
+              "abierto donde la cara es pequeña. La energía del ordenador "
               "importa: en un portátil, conéctalo a la corriente, porque el modo batería puede ralentizar los trabajos largos."))]
 
     # ------------------------------------------------------------------ 8
@@ -858,7 +880,9 @@ def story():
                ["finalcheck.py", L("Runs the export and opening checks together and counts the fix rounds",
                                    "Hace juntas las comprobaciones de la exportación y del arranque y cuenta las rondas de arreglos")],
                ["retouch/maskpar.py", L("Builds the retouch masks on several cores at once, with a comparison against the single-core way",
-                                        "Construye las máscaras de retoque en varios núcleos a la vez, con una comparación con el método de un solo núcleo")]],
+                                        "Construye las máscaras de retoque en varios núcleos a la vez, con una comparación con el método de un solo núcleo")],
+               ["comfyclip.py", L("Makes a script's AI clips with ComfyUI on your computer (optional)",
+                                  "Hace los clips de IA de un guion con ComfyUI en tu ordenador (opcional)")]],
               [52, 118])
     s += [Spacer(1, 6), P(L("Questions, bugs and ideas: github.com/malenaaza/video-editor-skill/issues",
                             "Preguntas, errores e ideas: github.com/malenaaza/video-editor-skill/issues"), small)]
