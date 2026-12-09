@@ -90,8 +90,9 @@ connecting nodes"). The first time a script has one, ask once which generator th
   - **Another online generator** (Runway, Kling, Veo and others): the same paste-and-save steps; credits and prices vary.
   - **ComfyUI, on this computer**: free for each clip and private, but local models make shorter clips of lower
     quality, need a strong GPU and are slow. Say it only when the GPU line in `my-setup.md` says `yes` or `limited`
-    (see `references/setup.md`); on `no`, don't offer it. `scripts/` has no ComfyUI script yet: if they choose it, say
-    so, and give them the prompts to run themselves.
+    (see `references/setup.md`); on `no`, don't offer it. It stays optional: nobody needs ComfyUI for anything
+    else. When they choose it, set it up once with them (`references/setup.md`, ComfyUI) and save `ComfyUI` in
+    `AI clips:`; then the clips are made with `scripts/comfyclip.py` (shot list, below).
 
 Then ask once, for the brand, whether to
 keep a look for every clip (for example "soft blue and teal light, dark background, cinematic"), and save it in the
@@ -123,6 +124,17 @@ Write `shotlist.md` next to it, for filming in one sitting:
    browser, then carry on. If the daily credits run out, keep what's done and give the rest of the list. Afterwards,
    tell the user in one line which clips are ready and which, if any, are left. With no such browser, give the list
    as above.
+   **With ComfyUI** (`AI clips: ComfyUI` and its `ComfyUI:` line in `my-setup.md` says set up), make them on the
+   user's computer once they approve the script, from the project folder:
+   `python -I <skill>/scripts/comfyclip.py make --script script.md --versions 2 --out clips`. It makes every
+   `[CLIP]` that has no file in `clips/` yet, two versions each (`<name>-v1.mp4`, `<name>-v2.mp4`), and never
+   overwrites a file. ComfyUI must be running first: check with `comfyclip.py check`, and if it isn't answering, ask
+   the user to start it. Local clips are slow (minutes each, more on a `limited` GPU): say so before starting, and
+   on a laptop run the power check first (`references/setup.md`, Power). Look at a frame from each version, keep
+   the one with no stray letters or odd details, and rename it to `<name>.mp4`. The local model sets the shape:
+   pass `--size` (for example `832x480` for 16:9, `480x832` for 9:16; both divisible by 16) when the workflow's
+   own size doesn't match the video. If a clip fails, say which and why in one line (a missing model is the usual
+   reason: it names the node), and offer the prompt to paste into an online generator instead.
    Two notes, once per video in one line each: when a clip looks real (a realistic person or place), YouTube asks
    for it to be labelled as altered or synthetic content when uploading; and if the channel earns money, check that
    the generator's plan allows commercial use.

@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-09 · version 2.26.0
+
+### Added
+- **AI clips made with ComfyUI on your own computer (optional).** ComfyUI was already named as an option for a
+  script's AI clips, but nothing made them. Now a user who picks it sets it up once with Claude (a text-to-video
+  workflow they ran in ComfyUI, exported with Workflow > Export (API)), and `scripts/comfyclip.py` makes every
+  `[CLIP]` of the script: two versions each by default, a new seed for each, never overwriting a file, and an MP4
+  even when the workflow saves WebM or WebP. It stays optional: it's only offered when the GPU check says `yes` or
+  `limited`, nothing else needs it, and Google Flow and online generators work as before. Setup steps are in
+  `references/setup.md` (ComfyUI); the settings live in `~/.video-editor/comfyui.json`.
+
 ## 2026-12-04 · version 2.25.1
 
 ### Fixed

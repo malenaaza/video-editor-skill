@@ -36,7 +36,8 @@ Checked on: <date>, with `scripts/detect_setup.py`
 - Noise removal: `<path to deep-filter, or not installed>`; RNNoise model `<path to cb.rnnn, or not installed>`
 - Remotion project: `<folder, or not installed>`
 - Remotion license: <not asked yet / free (individual or up to 3 employees) / company license held>
-- AI clips: <not asked yet / Google Flow / another generator, by name>: asked once, the first time a script has an AI clip (`references/script.md`)
+- AI clips: <not asked yet / Google Flow / another generator, by name / ComfyUI>: asked once, the first time a script has an AI clip (`references/script.md`)
+- ComfyUI: <not used / set up (date): address, workflow name, model; settings in `~/.video-editor/comfyui.json`>: optional, only when `AI clips:` is ComfyUI (`references/setup.md`, ComfyUI)
 
 ## Camera and footage
 - Cameras / phones: <e.g. iPhone 16 Pro with the Blackmagic Camera app, Sony ZV-E10>
