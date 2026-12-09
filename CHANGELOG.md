@@ -2,6 +2,29 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-09 · version 2.26.0
+
+### Added
+- **AI clips made with ComfyUI on your own computer (optional).** ComfyUI was already named as an option for a
+  script's AI clips, but nothing made them. Now a user who picks it sets it up once with Claude (a text-to-video
+  workflow they ran in ComfyUI, exported with Workflow > Export (API)), and `scripts/comfyclip.py` makes every
+  `[CLIP]` of the script: two versions each by default, a new seed for each, never overwriting a file, and an MP4
+  even when the workflow saves WebM or WebP. It stays optional: it's only offered when the GPU check says `yes` or
+  `limited`, nothing else needs it, and Google Flow and online generators work as before. Setup steps are in
+  `references/setup.md` (ComfyUI); the settings live in `~/.video-editor/comfyui.json`.
+  Tested with Wan 2.2 14B on an RTX 5060 Ti (16 GB): about 2 minutes for a 5-second vertical clip with the 4-step
+  speed LoRAs on, 18 without. Local models fill a vague, empty frame with a person, even with "no people" in the
+  prompt, so ComfyUI prompts name one concrete thing to film, and `comfyclip.py` drops the shape and the
+  "no text, no people" ending that prompts for online generators carry.
+
+### Changed
+- **Retouch masks faster, the same to the pixel.** Each frame's masks were worked out over the whole frame; now
+  only in the box around the face and neck, plus the furthest any step reaches, and the teeth and the protection
+  around the eyes, lips and brows in their own smaller boxes. Checked against the old code on a 1080x1920 clip,
+  a wide shot, a face at the frame edge and every extra switched on: every mask file identical, frame by frame.
+  A vertical close-up went from about 117 to 90 ms a frame (a 2-minute video with `maskpar.py`: 186 s to 137 s),
+  and a wide shot from 105 to 36 ms.
+
 ## 2026-12-04 · version 2.25.1
 
 ### Fixed

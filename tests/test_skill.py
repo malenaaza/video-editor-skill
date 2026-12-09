@@ -3308,6 +3308,50 @@ class SkillTest(unittest.TestCase):
             for fn in (lambda: beauty.under_eye(pts, shape), lambda: beauty.eye_whites(frame, luma, pts, shape)):
                 ref, fast = both(fn)
                 self.assertEqual(float(np.abs(ref - fast).max()), 0.0, fh)
+            # the eyes' and mouth's protection, dilated only in their box: exactly the whole-frame dilation
+            eyes = np.zeros(shape, np.uint8)
+            for k in range(2):
+                cv2.fillConvexPoly(eyes, cv2.convexHull(pts[beauty.EYE_OUTLINE[k]].astype(np.int32)), 255)
+            for size in (25, 15, 9):
+                element = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size))
+                self.assertTrue(np.array_equal(roi.dilate(eyes, element), cv2.dilate(eyes, element)), (fh, size))
+            # mask.py works in the face's box plus roi.face_reach: every helper must give exactly the whole-frame mask
+            for feather_share in (0.04, 0.2):
+                y0, y1, x0, x1 = roi.face_box(pts, shape, roi.face_reach(fh, feather_share))
+                corner = np.array([x0, y0], np.float32)
+
+                def inside(fn_full, fn_box):
+                    whole = np.asarray(fn_full(), np.float32)
+                    local = np.zeros_like(whole)
+                    local[y0:y1, x0:x1] = fn_box()
+                    return float(np.abs(whole - local).max())
+
+                c = (slice(y0, y1), slice(x0, x1))
+                cshape = (y1 - y0, x1 - x0)
+                self.assertEqual(inside(lambda: feather.soft_skin(base, tone, keep, fh, feather_share),
+                                        lambda: feather.soft_skin(base[c], tone[c], keep[c], fh, feather_share)), 0.0,
+                                 (fh, feather_share))
+                self.assertEqual(inside(lambda: spots.brow_hair_keep(luma, brow, 14, fh),
+                                        lambda: spots.brow_hair_keep(luma[c], brow[c], 14, fh)), 0.0, fh)
+                for bright, contrast in ((False, 14), (True, 8)):
+                    self.assertEqual(inside(lambda: spots.spot_mask(luma, mask, none, fh, contrast, bright=bright),
+                                            lambda: spots.spot_mask(luma[c], mask[c], none[c], fh, contrast,
+                                                                    bright=bright)), 0.0, (fh, bright))
+                self.assertEqual(inside(lambda: beauty.under_eye(pts, shape),
+                                        lambda: beauty.under_eye(pts - corner, cshape)), 0.0, fh)
+                self.assertEqual(inside(lambda: beauty.eye_whites(frame, luma, pts, shape),
+                                        lambda: beauty.eye_whites(frame[c], luma[c], pts - corner, cshape)), 0.0, fh)
+        self.assertGreater(roi.face_reach(700, 0.2), 4 * 0.2 * 700)          # the widest forehead fade fits
+        self.assertGreater(roi.face_reach(-50, 0.04), 20)                    # an odd face height still gets a margin
+        corner = np.zeros((60, 80), np.uint8)
+        corner[:4, :5] = 255                                    # at the frame's corner: the box is cut by the edge
+        element = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (25, 25))
+        self.assertTrue(np.array_equal(roi.dilate(corner, element), cv2.dilate(corner, element)))
+        self.assertEqual(int(roi.dilate(np.zeros((40, 40), np.uint8), element).max()), 0)      # nothing to dilate
+        mask_py = (SCRIPTS / "retouch" / "mask.py").read_text("utf-8")
+        self.assertNotIn("cv2.dilate(", mask_py)                # every mask.py dilation works in its box
+        self.assertIn("teeth[my0:my1, mx0:mx1]", mask_py)      # and the teeth only around the mouth
+        self.assertIn("roi.face_box(", mask_py)                # and each frame's masks only in the face's box
         empty = np.zeros((100, 100), np.float32)
         self.assertEqual(float(feather.soft_skin(empty, empty, empty + 1, 80, 0.04).max()), 0.0)   # no face: nothing
         self.assertEqual(float(spots.spot_mask(empty, empty, empty > 0, 80).max()), 0.0)
@@ -3425,6 +3469,120 @@ class SkillTest(unittest.TestCase):
         for option in ("Google Flow", "Another online generator", "ComfyUI"):
             self.assertIn(option, script)
         self.assertIn("on `no`, don't offer it", script)       # ComfyUI only where the GPU can run it
+
+    def test_37b_comfyui_clips_are_optional_and_set_up_once(self):
+        import threading
+        from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+        folder = self.dir / "comfy"
+        folder.mkdir(exist_ok=True)
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=160x96:r=16:d=1", "-c:v", "libx264",
+             "-pix_fmt", "yuv420p", "fake.mp4"], cwd=folder)
+        clip = (folder / "fake.mp4").read_bytes()
+        queued = []
+
+        class FakeComfy(BaseHTTPRequestHandler):                        # answers like ComfyUI's HTTP API
+            def log_message(self, *a):
+                pass
+
+            def send(self, body, kind="application/json"):
+                data = body if isinstance(body, bytes) else json.dumps(body).encode()
+                self.send_response(200)
+                self.send_header("Content-Type", kind)
+                self.send_header("Content-Length", str(len(data)))
+                self.end_headers()
+                self.wfile.write(data)
+
+            def do_GET(self):
+                if self.path == "/system_stats":
+                    self.send({"system": {"comfyui_version": "0.3.99"},
+                               "devices": [{"name": "Test GPU", "vram_total": 12 * 1024 ** 3}]})
+                elif self.path.startswith("/history/"):
+                    pid = self.path.rsplit("/", 1)[1]
+                    self.send({pid: {"status": {"status_str": "success", "completed": True},
+                                     "outputs": {"9": {"images": [{"filename": f"out_{pid}.mp4", "subfolder": "video",
+                                                                   "type": "output"}]}}}})
+                elif self.path.startswith("/view?"):
+                    self.send(clip, "video/mp4")
+                else:
+                    self.send_error(404)
+
+            def do_POST(self):
+                body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))
+                queued.append(body["prompt"])
+                self.send({"prompt_id": f"p{len(queued)}", "number": len(queued), "node_errors": {}})
+
+        server = ThreadingHTTPServer(("127.0.0.1", 0), FakeComfy)
+        threading.Thread(target=server.serve_forever, daemon=True).start()
+        url = f"http://127.0.0.1:{server.server_address[1]}"
+        try:
+            # a Wan-style image-to-video graph: the prompt reaches the sampler through another node
+            wf = {"6": {"class_type": "CLIPTextEncode", "inputs": {"text": "placeholder", "clip": ["38", 0]}},
+                  "7": {"class_type": "CLIPTextEncode", "inputs": {"text": "blurry, text", "clip": ["38", 0]}},
+                  "50": {"class_type": "WanImageToVideo", "inputs": {"positive": ["6", 0], "negative": ["7", 0],
+                                                                     "width": 832, "height": 480, "length": 81}},
+                  "3": {"class_type": "KSampler", "inputs": {"seed": 1, "positive": ["50", 0], "negative": ["50", 1]}},
+                  "9": {"class_type": "SaveVideo", "inputs": {"video": ["8", 0], "filename_prefix": "video/x"}}}
+            (folder / "wf-api.json").write_text(json.dumps(wf), "utf-8")
+            (folder / "wf-ui.json").write_text(json.dumps({"nodes": [], "links": []}), "utf-8")
+            cfg = ["--config", folder / "settings" / "comfyui.json"]
+            not_set = subprocess.run([sys.executable, "-I", str(SCRIPTS / "comfyclip.py"), *map(str, cfg), "make", "a",
+                                      "b"], cwd=folder, capture_output=True, text=True)
+            self.assertNotEqual(not_set.returncode, 0)
+            self.assertIn("isn't set up", not_set.stdout)                   # optional: nothing happens until set up
+            ui = subprocess.run([sys.executable, "-I", str(SCRIPTS / "comfyclip.py"), *map(str, cfg), "setup",
+                                 "--workflow", "wf-ui.json"], cwd=folder, capture_output=True, text=True)
+            self.assertIn("Export (API)", ui.stdout)                         # the editable format is explained
+            out = script("comfyclip.py", *cfg, "setup", "--workflow", "wf-api.json", "--url", url, cwd=folder)
+            self.assertIn("Prompt goes in node 6", out)                     # the positive one, not the negative
+            self.assertIn("ComfyUI 0.3.99 is running", out)
+            saved = json.loads((folder / "settings" / "comfyui.json").read_text("utf-8"))
+            self.assertEqual((saved["prompt_node"], saved["url"]), ("6", url))
+            self.assertTrue(Path(saved["workflow"]).exists())
+
+            out = script("comfyclip.py", *cfg, "make", "red-de-luz", "glowing threads, 16:9, no text", "--versions", "2",
+                         "--seed", "10", "--size", "480x272", cwd=folder)
+            self.assertTrue((folder / "clips" / "red-de-luz-v1.mp4").exists())
+            self.assertTrue((folder / "clips" / "red-de-luz-v2.mp4").exists())
+            # a local model reads "no text, no people" as words to show: the shape and the "no ..." parts are dropped
+            self.assertEqual([q["6"]["inputs"]["text"] for q in queued], ["glowing threads"] * 2)
+            self.assertIn("without the shape", out)
+            self.assertEqual([q["7"]["inputs"]["text"] for q in queued], ["blurry, text"] * 2)    # negative untouched
+            self.assertEqual([q["3"]["inputs"]["seed"] for q in queued], [10, 11])           # each version differs
+            self.assertEqual((queued[0]["50"]["inputs"]["width"], queued[0]["50"]["inputs"]["height"]), (480, 272))
+            self.assertIn("keep the best one", out)
+
+            (folder / "script.md").write_text("# T\n\n[CLIP] red-de-luz-v1: already made\nHola.\n\n"
+                                              "[CLIP] ciudad: a city of servers, 16:9, no text, no people\nAdiós.\n",
+                                              "utf-8")
+            out = script("comfyclip.py", *cfg, "make", "--script", "script.md", cwd=folder)
+            self.assertIn("red-de-luz-v1: already in clips, skipped", out)    # never made twice or overwritten
+            self.assertTrue((folder / "clips" / "ciudad.mp4").exists())
+            self.assertEqual(queued[-1]["6"]["inputs"]["text"], "a city of servers")
+            self.assertEqual(len(queued), 3)
+            out = script("comfyclip.py", *cfg, "make", "ciudad", "again", cwd=folder)
+            self.assertTrue((folder / "clips" / "ciudad-2.mp4").exists())       # a new name, the old file kept
+        finally:
+            server.shutdown()
+        down = subprocess.run([sys.executable, "-I", str(SCRIPTS / "comfyclip.py"), "check", "--url", url],
+                              capture_output=True, text=True)
+        self.assertNotEqual(down.returncode, 0)
+        self.assertIn("not answering", down.stdout)                          # a plain message, not a traceback
+        script_md = (ROOT / "references" / "script.md").read_text("utf-8")
+        self.assertIn("scripts/comfyclip.py", script_md)
+        self.assertIn("**Prompts for ComfyUI** name one concrete thing", script_md)
+        self.assertIn("ComfyUI:", (ROOT / "setup-template.md").read_text("utf-8"))
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import comfyclip
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        for given, sent in (("slow drift over glowing threads, cinematic, 9:16, no text, no people",
+                             "slow drift over glowing threads, cinematic"),
+                            ("a city without people, at night", "a city without people, at night"),  # "without" inside
+                            ("night city, Without text", "night city"),
+                            ("no text, no people", "no text, no people"),          # nothing left: sent as it is
+                            ("snow on pine trees, nothing else", "snow on pine trees, nothing else")):
+            self.assertEqual(comfyclip.local_prompt(given), sent, given)
 
     def test_38_recent_hashtag_list_is_reused(self):
         skill = (ROOT / "SKILL.md").read_text("utf-8")

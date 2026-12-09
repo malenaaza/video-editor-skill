@@ -49,6 +49,7 @@ from facetrack import EdgeFace  # noqa: E402
 import beauty  # noqa: E402
 import spots  # noqa: E402
 import feather  # noqa: E402
+import roi  # noqa: E402
 
 CFG = settings.load()
 _cli = argparse.ArgumentParser()
@@ -156,6 +157,36 @@ with FaceLandmarker.create_from_options(options) as tracker:
                 points = previous * 0.4 + points * 0.6
             previous = points
             pts = points.astype(np.int32)
+            face_h = float(points[152][1] - points[10][1])
+            gx, gy = CFG["region_grow"]
+            grown_outline = neck_outline = None
+            if gx > 1 or gy > 1:
+                centre = pts[OVAL].mean(axis=0)
+                grown_outline = ((pts[OVAL] - centre) * np.array([gx, gy], np.float32) + centre).astype(np.int32)
+            if NECK:
+                # From the jaw line down about 0.75 face heights, a little wider than the jaw.
+                jaw = pts[JAW].astype(np.float32)
+                low = jaw.copy()
+                low[:, 0] = jaw[:, 0].mean() + (low[:, 0] - jaw[:, 0].mean()) * 1.05
+                low[:, 1] += face_h * 0.75
+                neck_outline = cv2.convexHull(np.vstack([jaw, low]).astype(np.int32))
+            # Every mask below is worked out only in the box around the face, its neck and grown outline, plus the
+            # furthest any step reaches (roi.face_reach): the same masks as on the whole frame, for less work. The
+            # outlines above were made in whole pixels first, so moving them into the box can't move a pixel.
+            full_shape = shape
+            y0, y1, x0, x1 = roi.face_box(np.vstack([pts] + [o.reshape(-1, 2) for o in (grown_outline, neck_outline)
+                                                             if o is not None]),
+                                          shape, max(roi.face_reach(face_h, CFG["forehead_feather"]),
+                                                     max(CFG["protect_eyes"], CFG["protect_brows"], 25) // 2 + 2))
+            box = (y0, y1, x0, x1)
+            corner = np.array([x0, y0], np.int32)
+            frame, shape = frame[y0:y1, x0:x1], (y1 - y0, x1 - x0)
+            pts = pts - corner
+            if grown_outline is not None:
+                grown_outline = grown_outline - corner
+            if neck_outline is not None:
+                neck_outline = neck_outline - corner
+            skin, teeth, strong, spot, under, white = (np.zeros(shape, np.uint8) for _ in range(6))
 
             ycrcb = cv2.cvtColor(frame, cv2.COLOR_BGR2YCrCb).astype(np.float32)
             luma, red, blue = ycrcb[..., 0], ycrcb[..., 1], ycrcb[..., 2]
@@ -164,12 +195,10 @@ with FaceLandmarker.create_from_options(options) as tracker:
             tone = np.clip((red - SKIN_CR_MIN) / 8, 0, 1)
             tone *= np.clip((SKIN_CR_MAX - red) / 8, 0, 1)
             region = poly(shape, pts[OVAL])
-            gx, gy = CFG["region_grow"]
-            if gx > 1 or gy > 1:
+            if grown_outline is not None:
                 # The outline of a turned face's far cheek lies inside the real cheek. Add the
                 # skin-coloured pixels that touch the face, within a wider area around it.
-                centre = pts[OVAL].mean(axis=0)
-                wide = poly(shape, ((pts[OVAL] - centre) * np.array([gx, gy], np.float32) + centre).astype(np.int32))
+                wide = poly(shape, grown_outline)
                 skin_like = ((tone > 0.5) & (wide > 0)).astype(np.uint8) * 255
                 skin_like = cv2.morphologyEx(skin_like, cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (9, 9)))
                 joined = cv2.bitwise_or(skin_like, region)
@@ -177,14 +206,8 @@ with FaceLandmarker.create_from_options(options) as tracker:
                 nose = labels[min(max(int(pts[1][1]), 0), shape[0] - 1), min(max(int(pts[1][0]), 0), shape[1] - 1)]
                 if nose > 0:
                     region = ((labels == nose) * 255).astype(np.uint8)
-            face_h = float(points[152][1] - points[10][1])
-            if NECK:
-                # From the jaw line down about 0.75 face heights, a little wider than the jaw.
-                jaw = pts[JAW].astype(np.float32)
-                low = jaw.copy()
-                low[:, 0] = jaw[:, 0].mean() + (low[:, 0] - jaw[:, 0].mean()) * 1.05
-                low[:, 1] += face_h * 0.75
-                cv2.fillPoly(region, [cv2.convexHull(np.vstack([jaw, low]).astype(np.int32))], 255)
+            if neck_outline is not None:
+                cv2.fillPoly(region, [neck_outline], 255)
             def hulls(groups):
                 canvas = np.zeros(shape, np.uint8)
                 for group in groups:
@@ -194,9 +217,9 @@ with FaceLandmarker.create_from_options(options) as tracker:
             def grow(canvas, size):
                 if size <= 1:
                     return canvas
-                return cv2.dilate(canvas, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
+                return roi.dilate(canvas, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))
 
-            protect = cv2.dilate(hulls((LIPS, MOUTH)), kernel)
+            protect = roi.dilate(hulls((LIPS, MOUTH)), kernel)
             protect = cv2.bitwise_or(protect, grow(hulls((EYE_L, EYE_R)), int(CFG["protect_eyes"])))
             brow_area = hulls((BROW_L, BROW_R))
             hair_keep = None
@@ -240,15 +263,26 @@ with FaceLandmarker.create_from_options(options) as tracker:
             lip_band = (poly(shape, pts[LIPS]) > 0) & (mouth == 0)
             lips_visible = lip_band.any() and red[lip_band].mean() > LIPS_CR_MIN
             if cv2.countNonZero(mouth) > 500 and lips_visible:
+                # Only the box around the mouth (plus the blur's reach) can be non-zero: the same mask as working
+                # on the whole frame, for a fraction of the time (roi.py).
+                my0, my1, mx0, mx1 = roi.box(mouth > 0, 4 * 1.6 + 2, shape)
                 inner = cv2.erode(
-                    mouth, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
+                    mouth[my0:my1, mx0:mx1], cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))
                 ).astype(np.float32) / 255
-                bright = np.clip((luma - 88) / 26, 0, 1)
-                pale = np.clip((156 - red) / 8, 0, 1)
+                bright = np.clip((luma[my0:my1, mx0:mx1] - 88) / 26, 0, 1)
+                pale = np.clip((156 - red[my0:my1, mx0:mx1]) / 8, 0, 1)
                 gate = cv2.GaussianBlur(inner * bright * pale, (0, 0), 1.6)
-                teeth = np.clip(gate * 255, 0, 255).astype(np.uint8)
+                teeth[my0:my1, mx0:mx1] = np.clip(gate * 255, 0, 255).astype(np.uint8)
                 if teeth.max() > 80 and frame_number >= START:
                     open_frames += 1
+
+            def whole(local):
+                """A mask made in the face's box, put back into a whole frame."""
+                out = np.zeros(full_shape, local.dtype)
+                out[box[0]:box[1], box[2]:box[3]] = local
+                return out
+
+            skin, teeth, strong, spot, under, white = (whole(m) for m in (skin, teeth, strong, spot, under, white))
         else:
             if frame_number >= START:
                 missed += 1
