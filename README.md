@@ -56,6 +56,13 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 
 You don't need to remember this list: ask the skill "what can you do?" for a menu, and before each edit it suggests the extras that fit that video.
 
+## Publish to Instagram
+
+The skill can post a finished video to Instagram as a Reel, with a Story, and with hashtags. The script is `plugins/video-editor/skills/video-editor/plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (standard library only).
+
+- **Accounts stay on your computer.** Each account's token is saved in its own environment variable, and the skill never asks for it in chat.
+- **You approve each post.** It runs a dry run first, then shows the account, video, caption and hashtags, and waits for your yes.
+- **Set up once per account:** a Professional Instagram account, added as a tester of a Meta app you control. the skill's instructions list the steps.
 ## Adjusts to your computer
 
 On first use it runs `scripts/detect_setup.py`, which checks your CPU and GPU and **test-encodes video with every hardware encoder your FFmpeg has**: NVIDIA (NVENC), Intel (Quick Sync), AMD (AMF) and Apple (VideoToolbox). It recommends the fastest one that actually works, checks whether Whisper can use an NVIDIA GPU, and reads your GPU memory to say whether the computer could generate AI video locally. Then it asks you the few things it can't detect: your cameras, whether you shoot Log, your languages, your brands and where finished videos go. Everything is saved to `~/.video-editor/my-setup.md`, so it never asks twice.
