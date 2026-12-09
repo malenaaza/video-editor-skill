@@ -12,6 +12,10 @@ What each update of the video-editor skill brings. Newest first.
   even when the workflow saves WebM or WebP. It stays optional: it's only offered when the GPU check says `yes` or
   `limited`, nothing else needs it, and Google Flow and online generators work as before. Setup steps are in
   `references/setup.md` (ComfyUI); the settings live in `~/.video-editor/comfyui.json`.
+  Tested with Wan 2.2 14B on an RTX 5060 Ti (16 GB): about 2 minutes for a 5-second vertical clip with the 4-step
+  speed LoRAs on, 18 without. Local models fill a vague, empty frame with a person, even with "no people" in the
+  prompt, so ComfyUI prompts name one concrete thing to film, and `comfyclip.py` drops the shape and the
+  "no text, no people" ending that prompts for online generators carry.
 
 ### Changed
 - **Retouch masks faster, the same to the pixel.** Each frame's masks were worked out over the whole frame; now

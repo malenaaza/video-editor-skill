@@ -108,6 +108,19 @@ def output_nodes(wf):
             if re.search(r"Save|VideoCombine|Preview", n["class_type"]) and "Image" not in n["class_type"]]
 
 
+NO_WORDS = re.compile(r"^\s*(no|without)\s+\w", re.I)
+SHAPE = re.compile(r"^\s*\d+\s*:\s*\d+\s*$")
+
+
+def local_prompt(prompt):
+    """The prompt as a local model should get it. A script's prompt ends for online generators with the shape and
+    "no text, no people"; a local model reads "people" as something to show (and with speed LoRAs, cfg 1, it ignores
+    the negative prompt), so those parts go. The shape comes from the workflow's size or --size instead."""
+    parts = [p.strip() for p in prompt.split(",")]
+    kept = [p for p in parts if p and not NO_WORDS.match(p) and not SHAPE.match(p)]
+    return ", ".join(kept) if kept else prompt.strip()
+
+
 def fill(wf, node, prompt, seed, size=None):
     """A copy of the workflow with this prompt, this seed on every sampler and, if asked, this size."""
     wf = json.loads(json.dumps(wf))
@@ -310,6 +323,10 @@ def cmd_make(args):
     print(f"ComfyUI {version} at {url}" + (f" on {', '.join(devices)}" if devices else ""))
     made, failed = [], []
     for name, prompt in todo:
+        local = local_prompt(prompt)
+        if local != prompt.strip():
+            print(f"{name}: prompt sent without the shape and \"no ...\" words: {local}")
+        prompt = local
         for v in range(1, args.versions + 1):
             stem = name if args.versions == 1 else f"{name}-v{v}"
             seed = (args.seed + v - 1) if args.seed is not None else random.randrange(2 ** 32)

@@ -3543,7 +3543,9 @@ class SkillTest(unittest.TestCase):
                          "--seed", "10", "--size", "480x272", cwd=folder)
             self.assertTrue((folder / "clips" / "red-de-luz-v1.mp4").exists())
             self.assertTrue((folder / "clips" / "red-de-luz-v2.mp4").exists())
-            self.assertEqual([q["6"]["inputs"]["text"] for q in queued], ["glowing threads, 16:9, no text"] * 2)
+            # a local model reads "no text, no people" as words to show: the shape and the "no ..." parts are dropped
+            self.assertEqual([q["6"]["inputs"]["text"] for q in queued], ["glowing threads"] * 2)
+            self.assertIn("without the shape", out)
             self.assertEqual([q["7"]["inputs"]["text"] for q in queued], ["blurry, text"] * 2)    # negative untouched
             self.assertEqual([q["3"]["inputs"]["seed"] for q in queued], [10, 11])           # each version differs
             self.assertEqual((queued[0]["50"]["inputs"]["width"], queued[0]["50"]["inputs"]["height"]), (480, 272))
@@ -3555,7 +3557,7 @@ class SkillTest(unittest.TestCase):
             out = script("comfyclip.py", *cfg, "make", "--script", "script.md", cwd=folder)
             self.assertIn("red-de-luz-v1: already in clips, skipped", out)    # never made twice or overwritten
             self.assertTrue((folder / "clips" / "ciudad.mp4").exists())
-            self.assertEqual(queued[-1]["6"]["inputs"]["text"], "a city of servers, 16:9, no text, no people")
+            self.assertEqual(queued[-1]["6"]["inputs"]["text"], "a city of servers")
             self.assertEqual(len(queued), 3)
             out = script("comfyclip.py", *cfg, "make", "ciudad", "again", cwd=folder)
             self.assertTrue((folder / "clips" / "ciudad-2.mp4").exists())       # a new name, the old file kept
@@ -3567,7 +3569,20 @@ class SkillTest(unittest.TestCase):
         self.assertIn("not answering", down.stdout)                          # a plain message, not a traceback
         script_md = (ROOT / "references" / "script.md").read_text("utf-8")
         self.assertIn("scripts/comfyclip.py", script_md)
+        self.assertIn("**Prompts for ComfyUI** name one concrete thing", script_md)
         self.assertIn("ComfyUI:", (ROOT / "setup-template.md").read_text("utf-8"))
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import comfyclip
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        for given, sent in (("slow drift over glowing threads, cinematic, 9:16, no text, no people",
+                             "slow drift over glowing threads, cinematic"),
+                            ("a city without people, at night", "a city without people, at night"),  # "without" inside
+                            ("night city, Without text", "night city"),
+                            ("no text, no people", "no text, no people"),          # nothing left: sent as it is
+                            ("snow on pine trees, nothing else", "snow on pine trees, nothing else")):
+            self.assertEqual(comfyclip.local_prompt(given), sent, given)
 
     def test_38_recent_hashtag_list_is_reused(self):
         skill = (ROOT / "SKILL.md").read_text("utf-8")

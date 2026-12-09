@@ -109,14 +109,18 @@ sees these steps. Set it up once, with the user, in this order:
 2. **A text-to-video workflow that already works.** In ComfyUI, the user opens a text-to-video template (Workflow
    > Browse Templates > Video) that suits their GPU: a small model on `limited` (for example Wan 2.2 5B), a bigger
    one on `yes` (for example Wan 2.2 14B). ComfyUI offers to download the models it needs: they are large (several
-   GB each), so say so before. They run it once with any prompt, so we know the models load and a video comes out.
+   GB each), so say so before. When the template has a speed switch (the Wan 2.2 14B one has a 4-step LoRA switch,
+   off by default), turn it on: on an RTX 5060 Ti with 16 GB a 5-second 480x832 clip took about 2 minutes with it
+   and 18 without, for a small loss of detail. They run it once with any prompt, so we know the models load and a
+   video comes out.
 3. **Export it for scripts:** Workflow > Export (API), saved anywhere (for example Downloads). The editable
    workflow file is not the same: `comfyclip.py` explains if they give that one.
 4. **Save it:** `python -I <skill>/scripts/comfyclip.py setup --workflow <exported file>`. It finds the node that
    takes the prompt (the positive one, never the negative), copies the workflow to `~/.video-editor/`, and saves the
    address in `~/.video-editor/comfyui.json`. If it can't tell which node holds the prompt it lists them: ask the
    user which is the positive prompt, and run it again with `--prompt-node <id>`.
-5. **Test one clip** with a short prompt and `--out` a temporary folder, look at it with the user, then fill the
+5. **Test one clip** with a short prompt that names a concrete subject (for example "macro shot of a glowing
+   fibre-optic network, deep black background, soft blue light") and `--out` a temporary folder, look at it with the user, then fill the
    `ComfyUI:` line in `my-setup.md` (date, address, workflow name, model) and set `AI clips: ComfyUI`.
 
 To change the model later, repeat steps 2 to 4 with the new workflow. To stop using ComfyUI, set `AI clips:` to

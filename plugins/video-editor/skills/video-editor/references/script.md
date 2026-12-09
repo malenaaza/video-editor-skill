@@ -93,6 +93,12 @@ connecting nodes"). The first time a script has one, ask once which generator th
     (see `references/setup.md`); on `no`, don't offer it. It stays optional: nobody needs ComfyUI for anything
     else. When they choose it, set it up once with them (`references/setup.md`, ComfyUI) and save `ComfyUI` in
     `AI clips:`; then the clips are made with `scripts/comfyclip.py` (shot list, below).
+    **Prompts for ComfyUI** name one concrete thing to film: an object, a material, a close-up, a place ("macro
+    shot of a glowing fibre-optic network, thin threads of light linking tiny bright nodes, slowly drifting closer,
+    deep black background"), never only a mood or an empty space ("a dark space full of light"): local models fill
+    a vague, empty frame with a person, and saying "no people" doesn't stop it (they read "people" as something to
+    show). Leave out the shape and "no text, no people" for them; `comfyclip.py` drops those parts anyway if a
+    prompt has them.
 
 Then ask once, for the brand, whether to
 keep a look for every clip (for example "soft blue and teal light, dark background, cinematic"), and save it in the
