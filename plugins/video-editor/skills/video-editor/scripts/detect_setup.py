@@ -252,9 +252,10 @@ def gpu_memory():
 
 
 # Rough thresholds for open video models run locally: below the first, don't offer it; below the second, it works
-# only for short, small clips and is slow.
+# only for short, small clips and is slow. A card sold as 16 GB reports about 15.9 GB, and one ran Wan 2.2 14B with
+# its speed LoRAs at about 2 minutes a clip (an RTX 5060 Ti), so 16 GB cards count as enough.
 LOCAL_GEN_MIN_GB = 8
-LOCAL_GEN_COMFORTABLE_GB = 16
+LOCAL_GEN_COMFORTABLE_GB = 15
 
 
 def local_generation(cards):
@@ -315,15 +316,22 @@ def test_encoder(args, ten_bit, tmp):
         ok = code == 0 and os.path.exists(out) and os.path.getsize(out) > 0
         return ok, time.time() - start, code, text
 
+    # The first run of a hardware encoder also starts its driver (an NVIDIA card's first NVENC run took longer than
+    # a warm 49-frame run, so the difference came out near zero and the speed as thousands of fps): take the faster
+    # of two 1-frame runs as the startup time.
     ok, short, code, text = encode(1)
     if ok:
+        ok2, again, _, _ = encode(1)
+        short = min(short, again) if ok2 else short
         ok, long, code, text = encode(49)
     if not ok:
         lines = [l for l in text.strip().splitlines() if "Nothing was written" not in l]
         reason = next((l for l in lines if re.search(r"(?i)cannot|error|fail|not|unsupported|no device", l)),
                       lines[0] if lines else f"exit code {code}")
         return False, None, re.sub(r"\[[^\]]+ @ [0-9a-fx]+\] ", "", reason)[:160]
-    return True, round(48 / max(long - short, 0.01), 1), None
+    # still too close to tell apart (a very fast encoder): the whole run's speed, startup included, is the safe figure
+    spent = long - short if long - short > 0.1 * long else long
+    return True, round(48 / max(spent, 0.01), 1), None
 
 
 def main():
@@ -391,9 +399,12 @@ def main():
     report["final_export_args"] = " ".join(FINAL_EXPORT)
 
     if speech_python:
-        code, out = run([speech_python, "-I", "-c",
-                         "import ctranslate2; print(ctranslate2.get_cuda_device_count())"])
-        report["whisper_cuda_devices"] = int(out.strip()) if code == 0 and out.strip().isdigit() else 0
+        # gpulibs.py loads the CUDA libraries the way transcribe.py does: counting the cards alone said "yes" on a PC
+        # where the first GPU transcription then failed for a missing cublas64_12.dll
+        code, out = run([speech_python, "-I", os.path.join(os.path.dirname(os.path.abspath(__file__)), "gpulibs.py")])
+        m = re.search(r"devices (\d+) libraries (.+)", out) if code == 0 else None
+        report["whisper_cuda_devices"] = int(m.group(1)) if m else 0
+        report["whisper_cuda_libraries"] = m.group(2).strip() if m else "not checked"
 
     if as_json:
         print(json.dumps(report, indent=2, ensure_ascii=False))
@@ -420,8 +431,14 @@ def main():
             print(f"\nRecommended for {label}: {r['vendor']}\n  {r['args']}")
     print(f"\nFinal export (always): {report['final_export_args']}")
     if "whisper_cuda_devices" in report:
-        n = report["whisper_cuda_devices"]
-        print(f"\nWhisper on GPU: {'yes, ' + str(n) + ' NVIDIA device(s)' if n else 'no, runs on the CPU'}")
+        n, libs = report["whisper_cuda_devices"], report["whisper_cuda_libraries"]
+        if n and libs == "ok":
+            print(f"\nWhisper on GPU: yes, {n} NVIDIA device(s)")
+        elif n:
+            print(f"\nWhisper on GPU: no, the card is there but the CUDA libraries are {libs}: it runs on the CPU. "
+                  "Install them in the speech Python: pip install nvidia-cublas-cu12 \"nvidia-cudnn-cu12==9.*\"")
+        else:
+            print("\nWhisper on GPU: no, runs on the CPU")
     if report["power"] == "on battery":
         print("\nNOTE: running on battery. Speeds above may be lower than when plugged in.")
 

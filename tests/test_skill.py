@@ -3457,12 +3457,54 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(detect_setup.local_generation(card(12))[0], "limited")
         self.assertEqual(detect_setup.local_generation(card(24))[0], "yes")
         self.assertEqual(detect_setup.local_generation(card(8) + card(24))[0], "yes")   # the best card counts
+        self.assertEqual(detect_setup.local_generation(card(15.9))[0], "yes")  # a "16 GB" card reports 15.9 GB
+        # the encoder speed test: a hardware encoder's first run also starts its driver, so a warm second run is used,
+        # and a speed is never the thousands of fps that a near-zero difference gave
+        timings = iter([2.0, 0.3, 1.3])                    # 1 frame cold, 1 frame warm, 49 frames
+        real_run, real_time = detect_setup.run, detect_setup.time.time
+        clock = [0.0]
+
+        def fake_run(cmd, timeout=120):
+            clock[0] += next(timings)
+            open(cmd[-1], "wb").write(b"x")
+            return 0, ""
+        detect_setup.run, detect_setup.time.time = fake_run, lambda: clock[0]
+        try:
+            ok, fps, _ = detect_setup.test_encoder(["-c:v", "h264_nvenc"], False, str(self.dir))
+        finally:
+            detect_setup.run, detect_setup.time.time = real_run, real_time
+        self.assertTrue(ok)
+        self.assertEqual(fps, 48.0)                        # 48 frames in 1.3 - 0.3 s, not 48 / (1.3 - 2.0)
         out = subprocess.run([sys.executable, "-I", str(SCRIPTS / "detect_setup.py"), "--json"],
                              capture_output=True, text=True, encoding="utf-8").stdout
         report = json.loads(out)
         self.assertIsInstance(report["gpu_memory"], list)
         self.assertIn(report["local_generation"]["verdict"], ("no", "limited", "yes"))
         self.assertIn("GPU memory", (ROOT / "setup-template.md").read_text("utf-8"))
+
+    def test_36b_whisper_finds_the_pip_cuda_libraries(self):
+        # an RTX 5060 Ti on Windows: CTranslate2 saw the card, the check said yes, and the first GPU transcription
+        # failed for cublas64_12.dll, because Windows doesn't search the folders pip puts NVIDIA's libraries in
+        out = subprocess.run([sys.executable, "-I", str(SCRIPTS / "gpulibs.py")], capture_output=True, text=True).stdout
+        self.assertRegex(out, r"^devices \d+ libraries (ok|missing: .+)$")   # the line detect_setup.py reads
+        nv = self.dir / "fake-site" / "nvidia"
+        for pkg in ("cublas", "cudnn"):
+            (nv / pkg / ("bin" if sys.platform == "win32" else "lib")).mkdir(parents=True, exist_ok=True)
+        code = ("import sys; sys.path[:0] = [sys.argv[1], sys.argv[2]]; import gpulibs, os; "
+                "print(len(gpulibs._pip_folders())); missing = gpulibs.prepare(); "
+                "print(all(f in os.environ['PATH'] for f in gpulibs._pip_folders()) if sys.platform == 'win32' else True); "
+                "print(gpulibs.cuda_ready() if missing else 'loaded')")
+        lines = subprocess.run([sys.executable, "-I", "-c", code, str(SCRIPTS), str(nv.parent)], capture_output=True,
+                               text=True).stdout.split()
+        self.assertEqual(lines[0], "2")                     # both packages' folders found
+        self.assertEqual(lines[1], "True")                  # and on PATH, where cuDNN looks for its parts
+        self.assertIn(lines[2], ("False", "loaded"))        # libraries that don't load: never "ready"
+        transcribe = (SCRIPTS / "transcribe.py").read_text("utf-8")
+        self.assertLess(transcribe.index("gpulibs.prepare()"), transcribe.index("from faster_whisper import"))
+        self.assertIn("starting again on the CPU", transcribe)   # auto mode never stops on a GPU failure
+        self.assertIn("gpulibs.cuda_ready()", (SCRIPTS / "asr.py").read_text("utf-8"))
+        self.assertIn("gpulibs.py", (SCRIPTS / "detect_setup.py").read_text("utf-8"))
+        self.assertIn('nvidia-cudnn-cu12==9.*', (ROOT / "references" / "setup.md").read_text("utf-8"))
 
     def test_37_clip_generator_question_names_the_options(self):
         script = (ROOT / "references" / "script.md").read_text("utf-8")

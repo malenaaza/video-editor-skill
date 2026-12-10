@@ -114,7 +114,7 @@ En el primer uso te guía para instalar lo que falte:
 
 ## Qué está probado
 
-Se desarrolló y usó en Windows 11 con un portátil Intel (gráficos Intel Arc, Quick Sync), con vídeos en español y en inglés. Los ajustes de codificadores NVIDIA, AMD y Apple, la transcripción con CUDA y los comandos de macOS y Linux están incluidos pero todavía no se han probado en hardware real. Cada codificador se prueba antes de usarse, así que nunca se elige un ajuste que no funcione en tu ordenador. Los informes y los arreglos son bienvenidos.
+Se desarrolló y usó en Windows 11 con un portátil Intel (gráficos Intel Arc, Quick Sync), con vídeos en español y en inglés. NVIDIA se probó en un ordenador de sobremesa con Windows 11 y una RTX 5060 Ti (16 GB): los ajustes NVENC de los renders intermedios (de 1,8 a 4 veces más rápidos que la CPU, con la misma calidad), Whisper en la GPU (unas 4 veces más rápido, con las mismas palabras) y los clips de ComfyUI. Los ajustes de codificadores AMD y Apple y los comandos de macOS y Linux están incluidos pero todavía no se han probado en hardware real. Cada codificador se prueba antes de usarse, así que nunca se elige un ajuste que no funcione en tu ordenador. Los informes y los arreglos son bienvenidos.
 
 Los umbrales de color de la máscara de piel se ajustaron con pieles de claras a medias. La skill le dice a Claude que compruebe la máscara y los ajuste en el primer retoque de cada persona (mira `skin_cr_min` en `scripts/retouch/settings.py`). Los valores de un vídeo van en un `retouch.json` en la carpeta de ese vídeo, para no editar nunca los propios scripts.
 

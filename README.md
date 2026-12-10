@@ -120,7 +120,7 @@ On first use it walks you through installing what's missing:
 
 ## What's tested
 
-It was developed and used on Windows 11 with an Intel laptop (Intel Arc graphics, Quick Sync), on Spanish and English videos. The NVIDIA, AMD and Apple encoder settings, CUDA transcription, and macOS / Linux commands are included but haven't been tested on real hardware yet. Every encoder is test-encoded before it's used, so a setting that doesn't work on your machine is never picked. Reports and fixes are welcome.
+It was developed and used on Windows 11 with an Intel laptop (Intel Arc graphics, Quick Sync), on Spanish and English videos. NVIDIA was tested on a Windows 11 desktop with an RTX 5060 Ti (16 GB): the NVENC settings for in-between renders (1.8 to 4 times faster than the CPU, the same quality), Whisper on the GPU (about 4 times faster, the same words) and ComfyUI clips. The AMD and Apple encoder settings and the macOS / Linux commands are included but haven't been tested on real hardware yet. Every encoder is test-encoded before it's used, so a setting that doesn't work on your machine is never picked. Reports and fixes are welcome.
 
 The skin mask's colour thresholds were tuned on light-to-medium skin. The skill tells Claude to check the mask and adjust them on the first retouch for each person (see `skin_cr_min` in `scripts/retouch/settings.py`). Values for one video go in a `retouch.json` in that video's folder, so the scripts themselves are never edited.
 
@@ -153,6 +153,7 @@ plugins/video-editor/
     scripts/
       detect_setup.py      hardware, tools and encoder tests (standard library only)
       transcribe.py        faster-whisper with word times, CPU or NVIDIA GPU
+      gpulibs.py           finds and loads the CUDA libraries Whisper needs on an NVIDIA GPU
       cutplan.py           builds the cut plan: pauses and listed cuts, snapped to whole frames
       captions.py          writes the captions for the cut, in the brand's style
       drops.py             second pass: removes fillers, held sounds and pauses from a finished cut
