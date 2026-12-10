@@ -2,6 +2,15 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## Unreleased
+
+### Changed
+- **The retouched picture is lossless.** `retouched.mp4` was written with the in-between encoder, so the picture lost
+  detail before the beautify pass and the final export. It is now written with `libx264 -qp 0`, which is pixel-exact:
+  the frames match the filter's output. It is large (about 0.8 GB per minute of 1080p in a noisy test clip, less for
+  real footage), so delete it after the final export. Beautify still makes one in-between encode, as before.
+  Guide: `references/retouch.md`, step 3.
+
 ## 2026-12-10 · version 2.26.1
 
 ### Fixed

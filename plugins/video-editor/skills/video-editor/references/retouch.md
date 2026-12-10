@@ -20,8 +20,10 @@ Retouch when the brand's `Look:` lines say "every video", or when the user asks.
 3. Copy `retouch.txt` into the folder, set the levels from `my-setup.md`, and apply it, setting `-frames:v` to the frame count of `clean.mp4`:
 
 ```
-ffmpeg -i clean.mp4 -i skin.mkv -i teeth.mkv -i skin_strong.mkv -i spots.mkv -/filter_complex retouch.txt -map "[v]" -frames:v <count> <8-bit in-between encoder> retouched.mp4
+ffmpeg -i clean.mp4 -i skin.mkv -i teeth.mkv -i skin_strong.mkv -i spots.mkv -/filter_complex retouch.txt -map "[v]" -frames:v <count> -c:v libx264 -qp 0 -preset medium -pix_fmt yuv420p retouched.mp4
 ```
+
+   `retouched.mp4` is lossless (`-qp 0`), so this step adds no loss to the picture, and the next steps start from the same pixels the filter made. It is large: in a noisy 1080p test clip it took about 0.8 GB per minute, and real footage is usually smaller. Delete it once the final export is done.
 
    With background blur as well, use `retouch-blur.txt` instead: the same retouch, then the blur, in one pass. Add `bgmask.mkv` as the sixth input (after `spots.mkv`) and set the blur sigma in it.
 
