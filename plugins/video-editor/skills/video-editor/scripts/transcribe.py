@@ -67,27 +67,39 @@ if a.engine == "parakeet":
         print(f"[{seg[0][0]:7.2f} --> {seg[-1][1]:7.2f}]{text}", flush=True)
     out["language"] = a.language or "auto"
 else:
+    import gpulibs
+    missing = gpulibs.prepare()                 # the pip CUDA libraries, before faster_whisper loads CTranslate2
     from faster_whisper import WhisperModel
     device = a.device
     if device == "auto":
-        try:
-            import ctranslate2
-            device = "cuda" if ctranslate2.get_cuda_device_count() > 0 else "cpu"
-        except Exception:
-            device = "cpu"
-    if device == "cuda":
-        model = WhisperModel(a.model, device="cuda", compute_type="float16")
-    else:
-        model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
-    print(f"Running on {device}", flush=True)
-    # beam_size=1 = greedy, matching openai-whisper's default decoding.
-    segs, info = model.transcribe(audio, language=a.language, initial_prompt=a.initial_prompt,
-                                  word_timestamps=True, beam_size=1)
-    for i, s in enumerate(segs):
-        out["segments"].append({"id": i, "start": s.start, "end": s.end, "text": s.text,
-            "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability} for w in s.words]})
-        print(f"[{s.start:7.2f} --> {s.end:7.2f}]{s.text}", flush=True)
-    out["language"] = info.language
+        device = "cuda" if gpulibs.cuda_ready() else "cpu"
+        if device == "cpu" and gpulibs.devices() and missing:
+            print(f"NVIDIA GPU found, but {', '.join(missing)} can't be loaded: running on the CPU "
+                  "(setup.md, Installing: speech)", flush=True)
+
+    def run(device):
+        if device == "cuda":
+            model = WhisperModel(a.model, device="cuda", compute_type="float16")
+        else:
+            model = WhisperModel(a.model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
+        print(f"Running on {device}", flush=True)
+        # beam_size=1 = greedy, matching openai-whisper's default decoding.
+        segs, info = model.transcribe(audio, language=a.language, initial_prompt=a.initial_prompt,
+                                      word_timestamps=True, beam_size=1)
+        found = []
+        for i, s in enumerate(segs):           # the segments come lazily: a GPU failure shows up here
+            found.append({"id": i, "start": s.start, "end": s.end, "text": s.text,
+                "words": [{"word": w.word, "start": w.start, "end": w.end, "probability": w.probability} for w in s.words]})
+            print(f"[{s.start:7.2f} --> {s.end:7.2f}]{s.text}", flush=True)
+        return found, info.language
+
+    try:
+        out["segments"], out["language"] = run(device)
+    except RuntimeError as e:
+        if device != "cuda" or a.device == "cuda":
+            raise
+        print(f"The GPU failed ({str(e)[:120]}): starting again on the CPU", flush=True)
+        out["segments"], out["language"] = run("cpu")
 out["text"] = "".join(s["text"] for s in out["segments"])
 os.makedirs(a.output_dir, exist_ok=True)
 dst = os.path.join(a.output_dir, os.path.splitext(os.path.basename(a.input))[0] + ".json")

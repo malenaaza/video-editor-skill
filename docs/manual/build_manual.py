@@ -612,7 +612,9 @@ def story():
               "Claude can check this on your own footage first (a built-in comparison) and falls back to the single-core method if the "
               "two differ. Since version 2.26.0 the masks are worked out only in the box around the face, so they come out the "
               "same to the pixel and sooner: about a quarter less time on a vertical close-up, and about three times faster on a "
-              "wide shot where the face is small. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.",
+              "wide shot where the face is small. With an NVIDIA graphics card, transcription and the in-between renders "
+              "run on it: in a test on an RTX 5060 Ti, 2 minutes of speech took 6 seconds instead of 26, with the same "
+              "words. Your computer's power matters: on a laptop, plug it in, because battery mode can slow long jobs.",
               "Un procesador más rápido acorta los pasos lentos: la transcripción, los renders principales, las máscaras de retoque y "
               "los gráficos animados. Las máscaras de retoque también pueden construirse en varios núcleos del procesador a la vez, lo "
               "que en una prueba fue casi el doble de rápido con cuatro núcleos. El resultado es muy parecido al de un solo núcleo, "
@@ -620,7 +622,9 @@ def story():
               "material (una comparación incorporada) y vuelve al método de un solo núcleo si no coinciden. Desde la versión 2.26.0 "
               "las máscaras se calculan solo en el recuadro alrededor de la cara, así que salen idénticas al píxel y antes: "
               "alrededor de una cuarta parte menos de tiempo en un primer plano vertical, y unas tres veces más rápido en un plano "
-              "abierto donde la cara es pequeña. La energía del ordenador "
+              "abierto donde la cara es pequeña. Con una tarjeta gráfica NVIDIA, la transcripción y los renders intermedios "
+              "se hacen en ella: en una prueba con una RTX 5060 Ti, 2 minutos de voz tardaron 6 segundos en vez de 26, con "
+              "las mismas palabras. La energía del ordenador "
               "importa: en un portátil, conéctalo a la corriente, porque el modo batería puede ralentizar los trabajos largos."))]
 
     # ------------------------------------------------------------------ 8

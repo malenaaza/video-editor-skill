@@ -2,6 +2,23 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-10 · version 2.26.1
+
+### Fixed
+- **Transcription on an NVIDIA GPU works on Windows.** With the CUDA libraries installed by pip, Whisper saw the card
+  and the setup check said `Whisper on GPU: yes`, but the first transcription stopped with "Library cublas64_12.dll
+  is not found": Windows doesn't look where pip puts them. The new `scripts/gpulibs.py` finds and loads them first;
+  if they still don't load, the transcription runs on the CPU instead of stopping, and the setup check says what to
+  install. Tested on an RTX 5060 Ti: 2 minutes of speech in 6 s on the GPU against 26 s on the CPU, the same words.
+- **The setup check's encoder speeds.** A hardware encoder's first run also starts its driver, which made NVIDIA
+  H.264 read as 4800 fps; the check now warms it up first. And a graphics card sold as 16 GB (it reports 15.9 GB)
+  counted as only `limited` for local video generation, although it runs Wan 2.2 14B in about 2 minutes a clip:
+  it now counts as enough.
+
+### Changed
+- **Tested on NVIDIA.** The NVENC settings for in-between renders were checked against the CPU ones on a real clip:
+  1.8 to 4 times faster, the same quality (PSNR 52 to 56 dB). The README says what was tested.
+
 ## 2026-12-09 · version 2.26.0
 
 ### Added

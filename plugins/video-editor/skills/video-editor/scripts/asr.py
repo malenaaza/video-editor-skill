@@ -13,6 +13,7 @@ as Whisper did, and its word starts were within 0.03 s at three sentence starts 
 (Whisper: 0.02 to 0.13 s late at all six). Try it on the user's own voice with asrcompare.py before relying on it.
 """
 import os
+import sys
 
 import numpy as np
 
@@ -42,14 +43,12 @@ def load(model, engine):
             gpu = False
         return onnx_asr.load_model(PARAKEET, quantization=None if gpu else "int8").with_timestamps()
     if engine == "faster":
+        sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+        import gpulibs
+        gpulibs.prepare()                       # the pip CUDA libraries, before faster_whisper loads CTranslate2
         from faster_whisper import WhisperModel
 
-        try:
-            import ctranslate2
-            cuda = ctranslate2.get_cuda_device_count() > 0
-        except Exception:
-            cuda = False
-        if cuda:
+        if gpulibs.cuda_ready():                # a card whose libraries don't load would fail: the CPU instead
             return WhisperModel(model, device="cuda", compute_type="float16")
         return WhisperModel(model, device="cpu", compute_type="int8", cpu_threads=os.cpu_count() or 4)
     import whisper
