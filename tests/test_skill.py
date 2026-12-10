@@ -2189,6 +2189,23 @@ class SkillTest(unittest.TestCase):
         for name in skin_name:
             self.assertIn(name, text)
 
+    def test_104_retouched_picture_is_lossless(self):
+        doc = (ROOT / "references" / "retouch.md").read_text("utf-8")
+        self.assertIn("-c:v libx264 -qp 0 -preset medium -pix_fmt yuv420p retouched.mp4", doc)
+        self.assertNotIn("<8-bit in-between encoder> retouched.mp4", doc)
+        folder = self.dir / "lossless"
+        folder.mkdir(exist_ok=True)
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc2=s=320x240:r={FPS}:d=0.5",
+             "-c:v", "libx264", "-preset", "ultrafast", "-crf", "12", "clean.mp4"], cwd=folder)
+        # The same encode the guide gives for the retouch step, applied to the picture it started from
+        run(["ffmpeg", "-v", "error", "-y", "-i", "clean.mp4", "-c:v", "libx264", "-qp", "0", "-preset", "medium",
+             "-pix_fmt", "yuv420p", "retouched.mp4"], cwd=folder)
+        def frames(name):
+            return subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-f", "framemd5", "-"], cwd=folder,
+                                  capture_output=True, text=True).stdout
+        self.assertTrue(frames("clean.mp4"))
+        self.assertEqual(frames("clean.mp4"), frames("retouched.mp4"))           # every frame identical
+
     def test_103_the_user_manual_is_there(self):
         pdf = REPO / "docs" / "video-editor-manual.pdf"
         self.assertTrue(pdf.read_bytes().startswith(b"%PDF"))
