@@ -193,7 +193,7 @@ phrases (`start_say`, `end_say`), and each part happens 0.2 s before its own `sa
   the speaker says.
 - **Key phrase** (`highlight`, template `KeyPhrase`): a few words the speaker stresses ("esto es clave"): big on a marker
   sweep, 2.5 s by default (`seconds`), in the middle of the picture (`top` moves it, so it stays off the face and the
-  captions). Use it a few times per video at most, or nothing stands out. Only words the speaker says.
+  captions). It is slightly tilted, like a marker: `"straight": true` when the user wants it level. Use it a few times per video at most, or nothing stands out. Only words the speaker says.
 - **Subscribe** (`subscribe`, template `SubscribeReminder`): where the speaker asks to subscribe: a button that slides in
   from the left, gets pressed and turns into `done_text` ("Suscrito") with a tick, 4 s by default. Once per video, at
   the moment it's asked or near the end.

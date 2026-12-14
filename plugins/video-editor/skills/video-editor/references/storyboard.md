@@ -1,7 +1,10 @@
 # The storyboard: approve the plan scene by scene
 
-Read this when the user asks for a storyboard or a plan to approve, or before a final export when a
-`build/storyboard.json` exists. A quick edit nobody asked a storyboard for doesn't need one: don't add a step.
+Read this when the user asks for a storyboard or a plan to approve, before a final export when a
+`build/storyboard.json` exists, and for **every new video**: one built from a script, a topic or graphics rather than
+trimmed from footage (`references/faceless.md`). For a new video, offer it in one line before the final render ("Do you
+want to approve it scene by scene?") and make it unless they say no. A quick edit of footage nobody asked a storyboard
+for doesn't need one: don't add a step.
 
 ## Write it
 
@@ -29,21 +32,27 @@ into the chat as it is, then ask once, in the user's language: **"Reply like: OK
 
 ### A page to look at, not only a table
 
-When there is a draft video, make the page too, and give the user the path:
+When there is a draft video, make the page too:
 
-`python -I <skill>/scripts/storyboard.py page build/storyboard.json --video <draft video>`
+`python -I <skill>/scripts/storyboard.py page build/storyboard.json --video <draft video> --serve`
+
+**Run it in the background.** It opens the page in the user's browser with a **Send to Claude** button, waits, and when
+they press it prints the answer, saves it as `build/storyboard-answer.txt` and ends. Act on that answer, then start it
+again for the next round. Don't ask them to copy and paste.
 
 - The draft must be the video **as it will be finished** (after the cuts), so each scene's times match. Text and graphics
   don't need to be on it yet: the page is for judging the plan. Without `--video` the page still opens, with no pictures.
 - The page's words are English by default. When the user writes in Spanish, add `--lang es` (the scene texts stay as
-  written). The reply the user copies back is the same kind of line either way: `OK 1, 2; change 3: shorter` in English,
+  written). The answer is the same kind of line either way: `OK 1, 2; change 3: shorter` in English,
   `cambia 3: más corta` in Spanish, and `OK todas` when every scene is OK.
-- The user double-clicks `build/storyboard.html`. It plays the draft in a phone frame, shows a picture per scene, can show
-  roughly where the app buttons and the search bar sit (**Show safe zone**), and has 👍 OK and ✎ Change (with a box for
-  what to change) on every scene.
-- It needs no server and sends nothing anywhere. It can't write to the project, so the user presses **Copy my answer** and
-  pastes it in the chat ("OK 1, 2; change 3: shorter"). Then run `approve` and `change` as below. Scenes already approved
-  show as approved, and a changed one is flagged.
+- It plays the draft in a phone frame, shows a picture per scene, can show roughly where the app buttons and the search
+  bar sit (**Show safe zone**), and has 👍 OK and ✎ Change (with a box for what to change) on every scene.
+- **It stays on this computer.** The page is only reachable at `127.0.0.1`, only it can send an answer, and only the
+  page, the draft and the scene pictures can be read. Nothing goes to the internet.
+- **When the user is on another device** (remote control, a phone), `--serve` can't reach them: leave it out, which
+  writes `build/storyboard.html` to open by double-click, and ask them to press **Copy my answer** and paste it, or just
+  to type their changes. Use the table in the chat too.
+- Scenes already approved show as approved, and a changed one is flagged.
 - The pictures are frames of the user's video: they stay in `build/` (`storyboard-frames/`), never in a report or issue.
 - Make the page again after every change, so it shows the current plan.
 

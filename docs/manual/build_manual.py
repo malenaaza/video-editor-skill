@@ -270,9 +270,10 @@ def story():
     s += grid([[L("Step", "Paso"), L("What happens", "Qué ocurre"), L("What you do", "Qué haces tú")],
                [L("1. Questions", "1. Preguntas"),
                 L("For a new brand, four questions: who the video is for, where it is going, what you want viewers to do "
-                  "at the end, and clean cut or extras. If you have used the skill before, you get <b>one line</b> to confirm instead.",
+                  "at the end, and clean cut or extras. If you have used the skill before, you get <b>one line</b> to confirm instead. "
+                  "If the video shows your own product or skill and it isn't clear which, it asks, and names it in the video.",
                   "Para una marca nueva, cuatro preguntas: para quién es el vídeo, adónde va, qué quieres que haga quien lo vea al "
-                  "final, y corte limpio o con extras. Si ya has usado la skill, recibes <b>una sola línea</b> para confirmar."),
+                  "final, y corte limpio o con extras. Si ya has usado la skill, recibes <b>una sola línea</b> para confirmar. Si el vídeo muestra un producto o skill tuyo y no está claro cuál, lo pregunta y lo nombra en el vídeo."),
                 L("Answer, or say \"as usual\"", "Respondes, o dices \"como siempre\"")],
                [L("2. A safe copy", "2. Una copia segura"),
                 L("Claude copies the original into a project folder and works only on the copy.",
@@ -435,11 +436,11 @@ def story():
           P(L("The storyboard page", "La página del storyboard"), h2),
           P(L("Claude can also make a page you open in your browser. The draft plays in a phone frame, each scene has a picture, "
               "and you press <b>OK</b>, <b>Change</b> or <b>Watch</b> on each one. The page is in English, or in Spanish when you "
-              "write to Claude in Spanish. Then press <b>Copy my answer</b> and paste it in "
-              "the chat. The picture below uses test images, not footage.",
+              "write to Claude in Spanish. Then press <b>Send to Claude</b>: your answer reaches "
+              "the chat by itself. The picture below uses test images, not footage.",
               "Claude también puede hacer una página que abres en tu navegador. El borrador se reproduce en un marco de móvil, cada "
               "escena tiene una imagen, y en cada una pulsas <b>OK</b>, <b>Cambiar</b> o <b>Ver</b>. La página sale en español si "
-              "escribes a Claude en español. Después pulsas <b>Copiar mi respuesta</b> y la pegas en el chat. La imagen de abajo "
+              "escribes a Claude en español. Después pulsas <b>Enviar a Claude</b> y tu respuesta llega sola al chat. La imagen de abajo "
               "usa imágenes de prueba, no grabaciones.")),
           Image(os.path.join(HERE, "img", "storyboard-example-es.png" if LANG == "es" else "storyboard-example.png"),
                 width=95 * mm, height=95 * mm * 1400 / 1100),
@@ -460,9 +461,11 @@ def story():
               "Solo se aprueban las escenas que nombras, y solo se cambian las que marcas. El silencio no aprueba nada."))]
     s += [P(L("As a page in your browser", "Como página en tu navegador"), h2),
           P(L(f"When there is a draft video, Claude can also make a page called {mono('storyboard.html')} and tell you "
-              "where it is. Double-click it. It needs no internet connection and sends nothing anywhere.",
+              "where it is, or open it for you with a <b>Send to Claude</b> button. Either way it needs no internet connection and "
+              "nothing leaves your computer.",
               f"Cuando hay un vídeo de borrador, Claude también puede hacer una página llamada {mono('storyboard.html')} y decirte "
-              "dónde está. Haz doble clic. No necesita conexión a internet y no envía nada a ningún sitio.")),
+              "dónde está, o abrirla con un botón <b>Enviar a Claude</b>. De las dos formas no necesita conexión a internet y nada "
+              "sale de tu ordenador.")),
           *B([L("Your draft plays in a phone-shaped frame, with a strip of numbered scenes you can click.",
                 "Tu borrador se reproduce en un marco con forma de móvil, con una tira de escenas numeradas en la que puedes hacer clic."),
               L("Each scene has a picture, the spoken line, what is on screen, and buttons: <b>OK</b>, <b>Change</b> (with a box for what "
@@ -473,10 +476,10 @@ def story():
                 "apps differ.",
                 "<b>Mostrar zona segura</b> oscurece aproximadamente dónde quedan los botones de la app, el texto y la barra de búsqueda. "
                 "Es una aproximación: las apps son distintas."),
-              L("The box at the bottom builds your answer. Press <b>Copy my answer</b> and paste it into the chat. (A web page can't write to "
-                "your project, so the paste is how Claude hears you.)",
-                "La caja de abajo construye tu respuesta. Pulsa <b>Copiar mi respuesta</b> y pégala en el chat. (Una página web no puede "
-                "escribir en tu proyecto, así que pegarla es como te oye Claude.)")]),
+              L("The box at the bottom builds your answer. Press <b>Send to Claude</b> and it arrives by itself. If you opened the file "
+                "yourself, or you are on another device, press <b>Copy my answer</b> and paste it into the chat.",
+                "La caja de abajo construye tu respuesta. Pulsa <b>Enviar a Claude</b> y llega sola. Si abriste el archivo por tu cuenta, "
+                "o estás en otro dispositivo, pulsa <b>Copiar mi respuesta</b> y pégala en el chat.")]),
           P(L("What approval protects", "Qué protege la aprobación"), h2),
           P(L("An approval belongs to the scene <b>as you saw it</b> (its length, its words and its picture). If Claude changes a scene "
               "afterwards, it shows as \"changed since your OK\" and asks again. Moving a scene earlier or later because something "

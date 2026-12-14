@@ -14,6 +14,7 @@ import { useBrandFont } from "./brandFont";
 export type KeyPhraseProps = {
   text: string;
   top?: number; // 0 = the default place, otherwise the centre line as a fraction of the height
+  straight?: boolean; // no tilt
   fontSize?: number;
   accentColor?: string;
   font?: string;
@@ -24,7 +25,7 @@ export type KeyPhraseProps = {
   height?: number;
 };
 
-const defaults = { top: 0, fontSize: 54, accentColor: "#FF4F8B", font: "sans-serif", fontFile: "", seconds: 2.5, fps: 30, width: 1920, height: 1080 };
+const defaults = { top: 0, straight: false, fontSize: 54, accentColor: "#FF4F8B", font: "sans-serif", fontFile: "", seconds: 2.5, fps: 30, width: 1920, height: 1080 };
 
 export const KeyPhrase: React.FC<KeyPhraseProps> = (input) => {
   const p = { ...defaults, ...input };
@@ -40,7 +41,7 @@ export const KeyPhrase: React.FC<KeyPhraseProps> = (input) => {
   return (
     <AbsoluteFill style={{ fontFamily: p.font, alignItems: "center", opacity: leave }}>
       <div style={{ position: "absolute", top: p.height * centre, width: p.width * (vertical ? 0.9 : 0.8), display: "flex", justifyContent: "center",
-        transform: `translateY(-50%) scale(${0.85 + 0.15 * pop}) rotate(-1.5deg)`, opacity: Math.min(1, pop * 1.5) }}>
+        transform: `translateY(-50%) scale(${0.85 + 0.15 * pop}) rotate(${p.straight ? 0 : -1.5}deg)`, opacity: Math.min(1, pop * 1.5) }}>
         <div style={{ position: "relative", padding: `${s * 0.2}px ${s * 0.6}px`, textAlign: "center" }}>
           <div style={{ position: "absolute", inset: 0, backgroundColor: p.accentColor, borderRadius: s * 0.2, transformOrigin: "left center",
             transform: `scaleX(${sweep})`, boxShadow: "0 12px 30px rgba(0,0,0,0.35)" }} />

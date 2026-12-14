@@ -90,6 +90,7 @@
     <textarea id="reply"></textarea>
     <div class="row">
       <span id="summary" class="time"></span>
+      <button id="send" type="button" class="primary" hidden></button>
       <button id="copy" type="button" class="primary"></button>
     </div>
   </div>
@@ -108,6 +109,7 @@ const T = {
     hint2: ' (roughly where app buttons, the caption and the search bar sit)',
     replyAria: 'Your answer for Claude', replyPh: 'Mark each scene OK or Change. Your answer appears here.',
     copy: 'Copy my answer', copied: 'Copied. Paste it to Claude.', copyFail: 'Press Ctrl+C (or ⌘C) to copy.',
+    send: 'Send to Claude', sent: 'Sent ✓', sendFail: 'It could not be sent. Press Copy and paste it in the chat.',
     markFirst: 'Mark a scene first.', alreadyApproved: 'Already approved. Press Change to ask for something new.',
     noVideo: 'No draft video was given, so scenes show a still. Ask Claude for a draft to watch them move.',
     scene: 'Scene', approvedEarlier: '✓ approved earlier', changedSince: 'changed since your OK',
@@ -123,6 +125,7 @@ const T = {
     hint2: ' (más o menos donde están los botones de la app, el subtítulo y la barra de búsqueda)',
     replyAria: 'Tu respuesta para Claude', replyPh: 'Marca cada escena OK o Cambiar. Tu respuesta aparece aquí.',
     copy: 'Copiar mi respuesta', copied: 'Copiado. Pégalo en el chat con Claude.', copyFail: 'Pulsa Ctrl+C (o ⌘C) para copiar.',
+    send: 'Enviar a Claude', sent: 'Enviado ✓', sendFail: 'No se pudo enviar. Pulsa Copiar y pégalo en el chat.',
     markFirst: 'Marca primero una escena.', alreadyApproved: 'Ya aprobada. Pulsa Cambiar para pedir algo nuevo.',
     noVideo: 'No se dio un borrador, así que las escenas muestran una imagen fija. Pide a Claude un borrador para verlas en movimiento.',
     scene: 'Escena', approvedEarlier: '✓ aprobada antes', changedSince: 'cambiada desde tu OK',
@@ -265,6 +268,20 @@ $('copy').onclick = async () => {
   try { await navigator.clipboard.writeText(text); toast(L.copied); }
   catch (e) { $('reply').select(); toast(L.copyFail); }
 };
+// Send to Claude: only when storyboard.py --serve shows the page on this computer. Opened by double-click, the page
+// has no one to send to, so it offers Copy alone.
+if (location.hostname === '127.0.0.1') {
+  $('send').hidden = false; $('send').textContent = L.send; $('copy').classList.remove('primary');
+  $('send').onclick = async () => {
+    const text = $('reply').value.trim();
+    if (!text) { toast(L.markFirst); return; }
+    try {
+      const r = await fetch('answer', { method: 'POST', body: text });
+      if (!r.ok) throw new Error(r.status);
+      $('send').textContent = L.sent; $('send').disabled = true; toast(L.sent);
+    } catch (e) { toast(L.sendFail); }
+  };
+}
 $('safebtn').onclick = () => {
   const svg = $('safe'), on = svg.hasAttribute('hidden');       // an SVG element has no .hidden property, only the attribute
   on ? svg.removeAttribute('hidden') : svg.setAttribute('hidden', '');

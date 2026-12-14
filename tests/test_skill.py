@@ -1863,6 +1863,52 @@ class SkillTest(unittest.TestCase):
                                                (work / "plain.html").read_text("utf-8"), re.S).group(1))["video"])
         self.assertEqual(run("page", "storyboard.json", "--video", "nope.mp4").returncode, 1)
 
+    def test_98b_storyboard_page_sends_the_answer_back(self):
+        import urllib.error
+        import urllib.request
+        work = self.dir / "sbsend"
+        (work / "build").mkdir(parents=True)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc2=s=270x480:r=25:d=2", "-c:v",
+                        "libx264", "-pix_fmt", "yuv420p", str(work / "draft ñ.mp4")], check=True)
+        (work / "secret.txt").write_text("no", "utf-8")
+        (work / "build" / "storyboard.json").write_text(json.dumps({"scenes": [{"start": 0, "end": 2}]}), "utf-8")
+        p = subprocess.Popen([sys.executable, "-I", str(SCRIPTS / "storyboard.py"), "page", "build/storyboard.json",
+                              "--video", "draft ñ.mp4", "--serve", "--port", "0", "--no-open"], cwd=work,
+                             stdout=subprocess.PIPE, text=True, encoding="utf-8")
+        try:
+            url = p.stdout.readline().split("Page: ")[1].strip()
+            base = url.split("/build/")[0]
+            get = lambda u, h={}: urllib.request.urlopen(urllib.request.Request(u, headers=h), timeout=10)
+            self.assertIn(b'id="send"', get(url).read())
+            part = get(base + "/draft%20%C3%B1.mp4", {"Range": "bytes=0-9"})      # the player can seek
+            self.assertEqual((part.status, len(part.read())), (206, 10))
+            for bad, headers in ((base + "/secret.txt", {}), (url, {"Host": "example.com"})):
+                with self.assertRaises(urllib.error.HTTPError):
+                    get(bad, headers)
+            post = lambda origin: urllib.request.urlopen(urllib.request.Request(
+                base + "/build/answer", data="cambia 1: más corta".encode("utf-8"), headers={"Origin": origin}), timeout=10)
+            with self.assertRaises(urllib.error.HTTPError):                      # another web page can't answer
+                post("http://example.com")
+            self.assertEqual(post(base).status, 200)
+            self.assertEqual(p.wait(timeout=10), 0)
+            self.assertEqual((work / "build" / "storyboard-answer.txt").read_text("utf-8").strip(), "cambia 1: más corta")
+        finally:
+            p.kill()
+            p.stdout.close()
+
+    def test_98c_key_phrase_can_be_level_and_the_product_is_named(self):
+        work = self.dir / "straight"
+        work.mkdir()
+        (work / "captions.json").write_text(json.dumps([]), "utf-8")
+        for name, extra in (("tilted", {}), ("level", {"straight": True})):
+            (work / f"{name}.json").write_text(json.dumps({"text": "Clave", "start": 0, **extra}), "utf-8")
+            script("overlays.py", "highlight", f"{name}.json", "--captions", "captions.json", "--size", "1080x1920",
+                   "--fps", "30", "--out", f"{name}-props.json", cwd=work)
+            props = json.loads((work / f"{name}-props.json").read_text("utf-8"))
+            self.assertEqual(props["straight"], bool(extra))
+        self.assertIn("p.straight ? 0", (SCRIPTS / "remotion" / "KeyPhrase.tsx").read_text("utf-8"))
+        self.assertIn("What is the video presenting?", (ROOT / "SKILL.md").read_text("utf-8"))
+
     def test_99_pace_of_a_reference_against_your_edit(self):
         try:
             import numpy  # noqa: F401

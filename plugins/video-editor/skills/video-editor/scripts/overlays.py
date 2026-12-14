@@ -74,7 +74,8 @@ barchart: two to five bars to compare, each growing as its value is said, the nu
    "bars": [{"label": "Antes", "value": 10, "say": "diez horas"}, {"label": "Con IA", "value": 3, "say": "tres horas"}]}
   ("max" sets the full length of a bar, the biggest value if left out; "decimals", "prefix", "suffix" as for stats)
 highlight: a short phrase the speaker stresses, big on a marker sweep ("esto es clave").
-  {"text": "Esto es clave", "start_say": "esto es clave", "seconds": 2.5, "top": 0.4}   (top: 0 to 1 of the height)
+  {"text": "Esto es clave", "start_say": "esto es clave", "seconds": 2.5, "top": 0.4}   (top: 0 to 1 of the height;
+   "straight": true for no tilt)
 subscribe: a subscribe button that gets pressed, then turns into "subscribed".
   {"text": "Suscríbete", "sub": "para más vídeos de IA", "done_text": "Suscrito", "start_say": "suscríbete", "seconds": 4}
 
@@ -430,7 +431,7 @@ def highlight_props(spec, timer, fps):
     top = float(spec.get("top", 0))
     if not 0 <= top < 1:
         raise ValueError('highlight "top" is a fraction of the height: 0 (the default place) or between 0 and 1.')
-    return {"text": text, "top": top}, 1.0, [(0.0, f'"{text}"')]
+    return {"text": text, "top": top, "straight": bool(spec.get("straight", False))}, 1.0, [(0.0, f'"{text}"')]
 
 
 def subscribe_props(spec, timer, fps):
