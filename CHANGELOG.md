@@ -4,6 +4,23 @@ What each update of the video-editor skill brings. Newest first.
 
 ## Unreleased
 
+## 2026-12-14 · version 2.27.0
+
+### Added
+- **Send to Claude on the storyboard page.** `storyboard.py page --serve` opens the page with a button that sends your
+  answer straight back, so there is nothing to copy and paste. It only listens on your own computer. Opening the file by
+  double-click still works, with Copy my answer.
+- **Videos with no one on camera:** a guide (`references/faceless.md`) for a video built from a script, a voiceover and
+  graphics.
+
+### Changed
+- **The storyboard is offered for every new video,** not only when you ask for one.
+- **Claude asks what the video is presenting** (your product, service or skill) when it isn't clear, and names it in the
+  video.
+- **Bigger text in Before and after:** a word or a short line now fills the panel; long prompts still fit. Labels are
+  larger too.
+- **The key phrase can be level:** `"straight": true` removes its marker tilt.
+
 ### Changed
 - **The retouched picture is lossless.** `retouched.mp4` was written with the in-between encoder, so the picture lost
   detail before the beautify pass and the final export. It is now written with `libx264 -qp 0`, which is pixel-exact:

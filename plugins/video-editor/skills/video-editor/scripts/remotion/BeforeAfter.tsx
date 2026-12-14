@@ -34,19 +34,26 @@ const defaults = {
   background2: "#0E2A47", seconds: 6, fps: 30, width: 1920, height: 1080,
 };
 
-const Panel: React.FC<{ side: BeforeAfterSide; s: number; after: boolean; accent: string }> = ({ side, s, after, accent }) => (
+// A word reads big and a long prompt still fits: the size follows the length, and the longest word never overflows.
+const textSize = (text: string, s: number, panel: number) => {
+  const scale = text.length <= 14 ? 2.2 : text.length <= 45 ? 1.5 : 1.05;
+  const longest = Math.max(1, ...text.split(/\s+/).map((w) => w.length));
+  return Math.min(s * scale, (panel - 2 * s) / (longest * 0.65));
+};
+
+const Panel: React.FC<{ side: BeforeAfterSide; s: number; w: number; after: boolean; accent: string }> = ({ side, s, w, after, accent }) => (
   <AbsoluteFill style={{ backgroundColor: after ? "#FFFFFF" : "#E9E9EF", alignItems: "center", justifyContent: "center" }}>
     {side.image ? (
       <Img src={staticFile(side.image)} style={{ width: "100%", height: "100%", objectFit: "cover" }} />
     ) : (
-      <div style={{ padding: s, fontSize: s * 0.95, fontWeight: 700, lineHeight: 1.3, textAlign: "center",
+      <div style={{ padding: s, fontSize: textSize(side.text, s, w), fontWeight: 700, lineHeight: 1.3, textAlign: "center",
         color: after ? "#1A1A1A" : "#6A6A75", whiteSpace: "pre-wrap" }}>
         {side.text}
       </div>
     )}
     {side.label ? (
       <div style={{ position: "absolute", top: s * 0.5, left: s * 0.5, padding: `${s * 0.15}px ${s * 0.5}px`, borderRadius: s,
-        backgroundColor: after ? accent : "#55555F", color: "#FFFFFF", fontSize: s * 0.55, fontWeight: 800 }}>
+        backgroundColor: after ? accent : "#55555F", color: "#FFFFFF", fontSize: s * 0.7, fontWeight: 800 }}>
         {side.label}
       </div>
     ) : null}
@@ -72,9 +79,9 @@ export const BeforeAfter: React.FC<BeforeAfterProps> = (input) => {
       background: over ? "transparent" : `linear-gradient(135deg, ${p.background} 0%, ${p.background2} 100%)` }}>
       <div style={{ position: "relative", width: w, height: h, borderRadius: s * 0.5, overflow: "hidden",
         boxShadow: "0 30px 80px rgba(0,0,0,0.35)", transform: `scale(${0.92 + 0.08 * enter})`, opacity: Math.min(1, enter * 1.4) * leave }}>
-        <Panel side={p.before} s={s} after={false} accent={p.accentColor} />
+        <Panel side={p.before} s={s} w={w} after={false} accent={p.accentColor} />
         <AbsoluteFill style={{ clipPath: `inset(0 ${(1 - wipe) * 100}% 0 0)` }}>
-          <Panel side={p.after} s={s} after accent={p.accentColor} />
+          <Panel side={p.after} s={s} w={w} after accent={p.accentColor} />
         </AbsoluteFill>
         {wipe > 0 && wipe < 1 ? (
           <div style={{ position: "absolute", top: 0, bottom: 0, left: `calc(${wipe * 100}% - ${s / 10}px)`,

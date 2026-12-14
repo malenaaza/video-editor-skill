@@ -7,6 +7,9 @@
   python -I storyboard.py check   <storyboard.json>                 before the FINAL export: exit 1 unless every scene is OK
   python -I storyboard.py page    <storyboard.json> --video draft.mp4   a page to open in the browser: the draft playing,
                                                                     a picture per scene, 👍 or ✎ Change on each
+  python -I storyboard.py page    <storyboard.json> --video draft.mp4 --serve
+                                                                    the same page with a "Send to Claude" button: opens it,
+                                                                    waits for the answer, prints and saves it, and ends
 
 The file lives in the project's build folder (build/storyboard.json) and is written by Claude from the cut plan:
 
@@ -25,10 +28,16 @@ is nothing to check and it passes: a quick edit nobody asked a storyboard for go
 import argparse
 import hashlib
 import json
+import mimetypes
 import os
+import re
 import shutil
 import subprocess
 import sys
+import threading
+import webbrowser
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+from urllib.parse import quote, unquote
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -190,7 +199,76 @@ def frames(video, scenes, folder):
     return names
 
 
-def cmd_page(path, video, out, no_frames, lang="en"):
+def serve(page, files, answer, port, open_browser):
+    """Show the page on this computer only, wait for one answer, save it and stop.
+
+    Only the page, its draft video and its scene pictures can be read, only by this computer (127.0.0.1), and an answer
+    is only accepted from the page itself (its Origin), so another web page open in the browser can't send one."""
+    files = [os.path.abspath(f) for f in [page, *files]]
+    root = os.path.commonpath([os.path.dirname(f) for f in files])
+    served = {"/" + os.path.relpath(f, root).replace(os.sep, "/"): f for f in files}
+    start = "/" + os.path.relpath(files[0], root).replace(os.sep, "/")
+
+    class Handler(BaseHTTPRequestHandler):
+        def log_message(self, *args):
+            pass
+
+        def reply(self, code, body=b"", ctype="text/plain", extra=()):
+            self.send_response(code)
+            for k, v in (("Content-Type", ctype), ("Content-Length", str(len(body))), ("Cache-Control", "no-store"), *extra):
+                self.send_header(k, v)
+            self.end_headers()
+            self.wfile.write(body)
+
+        def host(self):
+            return f"127.0.0.1:{self.server.server_address[1]}"
+
+        def do_GET(self):
+            f = served.get(unquote(self.path.split("?")[0]))
+            if self.headers.get("Host") != self.host() or not f:
+                return self.reply(404)
+            ctype = "text/html; charset=utf-8" if f.endswith(".html") else mimetypes.guess_type(f)[0] or "application/octet-stream"
+            size = os.path.getsize(f)
+            asked = re.match(r"bytes=(\d+)-(\d*)$", self.headers.get("Range", ""))   # the player asks for pieces to seek
+            a, z = (int(asked[1]), min(int(asked[2] or size - 1), size - 1)) if asked else (0, size - 1)
+            if a > z:
+                return self.reply(416, extra=[("Content-Range", f"bytes */{size}")])
+            with open(f, "rb") as data:
+                data.seek(a)
+                body = data.read(z - a + 1)
+            if asked:
+                return self.reply(206, body, ctype, [("Content-Range", f"bytes {a}-{z}/{size}")])
+            self.reply(200, body, ctype, [("Accept-Ranges", "bytes")])
+
+        def do_POST(self):
+            n = int(self.headers.get("Content-Length") or 0)
+            if (self.path.rsplit("/", 1)[-1] != "answer" or self.headers.get("Host") != self.host()
+                    or self.headers.get("Origin") != "http://" + self.host() or not 0 < n <= 20000):
+                return self.reply(403)
+            text = self.rfile.read(n).decode("utf-8", "replace").strip()
+            with open(answer, "w", encoding="utf-8") as f:
+                f.write(text + "\n")
+            self.reply(200, b"ok")
+            print(f"Answer from the page (also in {answer}):\n{text}", flush=True)
+            threading.Thread(target=self.server.shutdown).start()
+
+    if os.path.exists(answer):
+        os.remove(answer)                       # an old answer must never pass for this round's
+    try:
+        server = ThreadingHTTPServer(("127.0.0.1", port), Handler)   # the same port keeps the marks between rounds
+    except OSError:
+        server = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
+    url = f"http://127.0.0.1:{server.server_address[1]}{quote(start)}"
+    print(f"Page: {url}\nWaiting for the user to press Send to Claude.", flush=True)
+    if open_browser:
+        webbrowser.open(url)
+    try:
+        server.serve_forever()
+    finally:
+        server.server_close()
+
+
+def cmd_page(path, video, out, no_frames, lang="en", send=False, port=8765, open_browser=True):
     data = load(path)
     scenes = data["scenes"]
     out = out or os.path.splitext(path)[0] + ".html"
@@ -210,6 +288,10 @@ def cmd_page(path, video, out, no_frames, lang="en"):
     blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/").replace("<!--", "<\\!--")
     with open(out, "w", encoding="utf-8") as f:
         f.write(html.replace("__DATA__", blob))
+    if send:
+        media = ([video] if video else []) + [os.path.join(folder, n) for n in names if n]
+        serve(out, media, os.path.splitext(path)[0] + "-answer.txt", port, open_browser)
+        return
     print(f"Page: {os.path.abspath(out)}")
     print("Tell the user to open it in their browser (double-click it), mark each scene, press Copy my answer and paste it in the chat.")
 
@@ -229,6 +311,10 @@ def main():
     g.add_argument("--no-frames", action="store_true", help="no scene pictures")
     g.add_argument("--lang", choices=("en", "es"), default="en",
                    help="the page's words: en (default) or es, for a user who writes in Spanish")
+    g.add_argument("--serve", action="store_true",
+                   help="open the page with a Send to Claude button and wait for the answer (run it in the background)")
+    g.add_argument("--port", type=int, default=8765, help="port for --serve on this computer (default 8765)")
+    g.add_argument("--no-open", action="store_true", help="with --serve: don't open the browser")
     c = sub.add_parser("change")
     c.add_argument("file")
     c.add_argument("scene")
@@ -241,7 +327,7 @@ def main():
     elif args.cmd == "change":
         cmd_change(args.file, args.scene, args.note)
     elif args.cmd == "page":
-        cmd_page(args.file, args.video, args.out, args.no_frames, args.lang)
+        cmd_page(args.file, args.video, args.out, args.no_frames, args.lang, args.serve, args.port, not args.no_open)
     elif args.cmd == "waive":
         cmd_waive(args.file)
     else:
