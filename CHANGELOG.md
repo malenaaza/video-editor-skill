@@ -4,6 +4,22 @@ What each update of the video-editor skill brings. Newest first.
 
 ## Unreleased
 
+## 2026-12-14 · version 2.28.0
+
+### Added
+- **Videos with no voice, made of short takes** ("Get Ready With Me"). `quickcuts.py` cuts every take down to 3 seconds
+  at most, keeping the stretch with the most movement (a take already short stays whole), opens the video with the last
+  2 seconds of the last take (the finished look) and joins them into a draft. It refuses a plan with a take over the
+  limit. A new guide, `references/voiceless.md`, covers the order of work, the text on screen and the checks.
+
+## 2026-12-14 · version 2.27.1
+
+### Fixed
+- **Your handle is no longer hidden by TikTok's search bar.** The check treated the top of a TikTok video as 110 px, but
+  the "Find related content" bar reaches about 200 px down, so a handle there passed the check and was covered. The top
+  strip is now 210 px (like Reels), so `safezones.py` warns about a handle, title or product name placed under it. The
+  setup template says to place the handle below it.
+
 ## 2026-12-14 · version 2.27.0
 
 ### Added

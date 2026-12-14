@@ -36,6 +36,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | El usuario marca tramos de un borrador o vídeo para cambiar, cortar, mantener, o pregunta por ellos ("en el 0:12 el subtítulo es pequeño") | `references/review.md` |
 | El usuario pide un storyboard o un plan que aprobar, se está haciendo un vídeo nuevo, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Un vídeo sin nadie en cámara: voz en off, texto y gráficos | `references/faceless.md` |
+| Un vídeo sin voz, con muchas tomas cortas ("Get Ready With Me"), cada una recortada a 3 s (`quickcuts.py`) | `references/voiceless.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
 | Una ficha de marca, o se cambia un ajuste de una marca que ya tiene ficha | `references/brand-sheet.md` |
 

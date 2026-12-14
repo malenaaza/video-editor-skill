@@ -5,12 +5,13 @@ checks that captions, titles and tags stay clear of them.
                          [--ass captions.ass] [--box "title:x,y,w,h" ...] [--out safezones.png]
 
 Each app lays its interface over the bottom of the picture (the account name, the caption text, the music line), a
-column on the right (like, comment, share) and a strip at the top (tabs, search). The sizes below are for a
+column on the right (like, comment, share) and a strip at the top (tabs, and the "Find related content" search bar,
+which reaches about 200 px down and covers a handle placed there). The sizes below are for a
 1080x1920 video and are scaled to the video's own size; they change a little between app versions and phones, so
 treat them as a guide and leave a margin:
 
   platform   top   bottom   right   (pixels at 1080x1920)
-  tiktok     110    320      120
+  tiktok     210    320      120
   reels      210    310       85
   shorts     120    300       95
 
@@ -33,7 +34,7 @@ sys.stdout.reconfigure(encoding="utf-8")
 
 BASE_W, BASE_H = 1080, 1920
 # Covered strips at 1080x1920: top, bottom, right (pixels).
-PLATFORMS = {"tiktok": (110, 320, 120), "reels": (210, 310, 85), "shorts": (120, 300, 95)}
+PLATFORMS = {"tiktok": (210, 320, 120), "reels": (210, 310, 85), "shorts": (120, 300, 95)}
 COLOURS = {"tiktok": "cyan", "reels": "magenta", "shorts": "yellow"}
 
 

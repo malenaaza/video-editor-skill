@@ -18,7 +18,7 @@ npx remotion render src/index.ts <composition-id> out/intro.mp4 --codec=h264 --c
 Then bring the result into FFmpeg and do the final export as in Rule 6. Look at a few rendered frames before using it.
 
 **On vertical video, keep every graphic inside the area the apps leave clear:** TikTok, Reels and Shorts cover
-roughly the bottom 300 to 320 px, the top 110 to 210 px and 85 to 120 px on the right (at 1080x1920) with their
+roughly the bottom 300 to 320 px, the top 210 px (TikTok's "Find related content" search bar covers a handle there) and 85 to 120 px on the right (at 1080x1920) with their
 buttons and text. `scripts/safezones.py` draws those areas on a frame and checks the captions and any box you give it
 (`--box "title:x,y,w,h"`); run it on the export with a box for each graphic.
 

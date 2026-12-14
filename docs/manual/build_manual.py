@@ -346,6 +346,13 @@ def story():
                   "Subtítulos con el estilo de tu marca, o con cada palabra iluminada según la dices · título animado · letras grandes "
                   "detrás de ti, con tu imagen delante · etiqueta con el nombre y el precio del producto · la foto de tu producto que "
                   "aparece cuando lo nombras · emojis animados · tu usuario y tu logo · tarjeta final")],
+               [L("Videos with no voice", "Vídeos sin voz"),
+                L("Many short takes, such as \"Get Ready With Me\": each take is cut to 3 seconds at most, keeping the moment with "
+                  "the most movement · the video opens with your finished look (the last take) as the hook · product names as text on "
+                  "screen · you check each kept moment before the final export",
+                  "Muchas tomas cortas, como \"Get Ready With Me\": cada toma se recorta a 3 segundos como máximo, quedándose con el "
+                  "momento de más movimiento · el vídeo abre con tu look terminado (la última toma) como gancho · los nombres de los "
+                  "productos como texto en pantalla · revisas cada momento elegido antes de la exportación final")],
                [L("Explaining things", "Para explicar"),
                 L("A checklist for \"three things\" · steps for a process · a name bar · a quote card · a countdown · a "
                   "percentage on a filling ring · bars for numbers · a key phrase on a marker sweep · a subscribe button · section "
