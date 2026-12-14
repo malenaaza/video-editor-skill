@@ -3846,6 +3846,45 @@ class SkillTest(unittest.TestCase):
         tall = [{"start": 0.0, "end": 6.0, "text": "una frase larguísima que no cabe en dos líneas de un vídeo vertical"}]
         self.assertTrue(any("two lines" in w for w in captions.readability(tall, 64, 1080, 90)))
 
+    def test_99c_voiceless_takes_are_cut_to_three_seconds(self):
+        folder = self.dir / "quickcuts"
+        folder.mkdir(exist_ok=True)
+        size = "s=320x180:r=30"
+        # A: 4 s of a still picture, then 3 s of movement. B: 2 s. C: 5 s of movement, with sound.
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"color=c=gray:{size}:d=4", "-f", "lavfi", "-i",
+             f"testsrc={size}:d=3", "-filter_complex", "[0:v][1:v]concat=n=2:v=1:a=0[v]", "-map", "[v]", "-pix_fmt",
+             "yuv420p", folder / "a.mp4"])
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc={size}:d=2", "-pix_fmt", "yuv420p",
+             folder / "b.mp4"])
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"testsrc={size}:d=5", "-f", "lavfi", "-i",
+             "sine=f=440:d=5", "-shortest", "-pix_fmt", "yuv420p", "-c:a", "aac", folder / "c.mp4"])
+        out = script("quickcuts.py", "plan", "a.mp4", "b.mp4", "c.mp4", cwd=folder)
+        self.assertIn("none over 3 s", out)
+        plan = json.loads((folder / "quickcuts.json").read_text("utf-8"))
+        takes = plan["takes"]
+        self.assertEqual([t["role"] for t in takes], ["opener", "take", "take", "take"])     # the last take opens it too
+        self.assertTrue(all(t["length"] <= 3.0 + 0.05 for t in takes))
+        self.assertEqual(takes[0]["file"], "c.mp4")
+        self.assertAlmostEqual(takes[0]["length"], 2.0, places=2)
+        self.assertAlmostEqual(takes[0]["start"], takes[3]["start"] + takes[3]["length"] - 2.0, places=2)
+        a_take, b_take = takes[1], takes[2]
+        self.assertGreaterEqual(a_take["start"], 3.5)              # skipped the still picture, kept the movement
+        self.assertTrue(a_take["cut"])
+        self.assertFalse(b_take["cut"])                            # already short: kept whole
+        self.assertAlmostEqual(b_take["length"], 2.0, places=2)
+        script("quickcuts.py", "build", "quickcuts.json", "--out", "draft.mp4", cwd=folder)
+        frames, video_s, audio_s = probe("draft.mp4", folder)
+        self.assertAlmostEqual(video_s, 2 + 3 + 2 + 3, delta=0.4)
+        self.assertAlmostEqual(audio_s, video_s, delta=0.4)        # the take with no sound got silence
+        plan["takes"][1]["length"] = 4.0                           # a plan with a long take is refused
+        (folder / "long.json").write_text(json.dumps(plan), "utf-8")
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "quickcuts.py"), "build", "long.json"],
+                             cwd=folder, capture_output=True, text=True)
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("longer than 3 s", bad.stderr)
+        none = script("quickcuts.py", "plan", "a.mp4", "c.mp4", "--opener", "0", "--out", "n.json", cwd=folder)
+        self.assertEqual(len(json.loads((folder / "n.json").read_text("utf-8"))["takes"]), 2)
+
     def test_93_filler_prompt_for_each_way_of_naming_a_language(self):
         sys.path.insert(0, str(SCRIPTS))
         try:
