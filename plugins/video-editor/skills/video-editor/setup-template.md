@@ -88,7 +88,7 @@ Copy this block for each brand or channel the user makes videos for.
 - Look, teeth whitening: <never / only when asked>
 - Look, background blur: <never / only when asked / every video>, level <gblur sigma>
 - Caption area starts at: <y position, e.g. 1320 on 1080x1920>, so zooms keep the chin above it
-- Handle to show: <@handle, or none>, <where on screen, and for how long>
+- Handle to show: <@handle, or none>, <where on screen, and for how long; below the top 220 px, where TikTok's search bar sits>
 - Colors: <hex codes, and which is the accent>
 - Font: <name, and where the font files are>
 - Logos: `<paths; copy into the work folder before use>`

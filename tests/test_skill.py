@@ -3759,7 +3759,7 @@ class SkillTest(unittest.TestCase):
             sys.path.remove(str(SCRIPTS))
         all3 = list(sz.PLATFORMS)
         self.assertEqual(sz.clear_area(1080, 1920, all3), (0, 210, 960, 1390))        # the strictest of each side
-        self.assertEqual(sz.clear_area(720, 1280, ["tiktok"]), (0, 73, 640, 994))     # scaled to the video
+        self.assertEqual(sz.clear_area(720, 1280, ["tiktok"]), (0, 140, 640, 927))    # scaled to the video
         ass = ("[Script Info]\nPlayResX: 1080\nPlayResY: 1920\n\n[V4+ Styles]\nFormat: Name, Fontname, Fontsize, "
                "PrimaryColour, SecondaryColour, OutlineColour, BackColour, Bold, Italic, Underline, StrikeOut, ScaleX, "
                "ScaleY, Spacing, Angle, BorderStyle, Outline, Shadow, Alignment, MarginL, MarginR, MarginV, Encoding\n"
@@ -3773,6 +3773,9 @@ class SkillTest(unittest.TestCase):
         high = sz.ass_caption_box(ass.format(mv=520), 1080, 1920)
         self.assertEqual(sz.check([("the captions", high)], 1080, 1920, all3), [])   # the default margin is clear
         self.assertTrue(any("right" in w for w in sz.check([("tag", (900, 800, 170, 120))], 1080, 1920, all3)))
+        under_bar = sz.check([("handle", (300, 150, 480, 60))], 1080, 1920, ["tiktok"])    # inside TikTok's search bar
+        self.assertTrue(any("top" in w for w in under_bar), under_bar)
+        self.assertEqual(sz.check([("handle", (300, 230, 480, 60))], 1080, 1920, ["tiktok"]), [])  # just below it
         folder = self.dir / "safezones"
         folder.mkdir(exist_ok=True)
         run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=gray:s=540x960:r=30", "-t", "1", folder / "v.mp4"])

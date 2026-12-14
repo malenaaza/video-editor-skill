@@ -4,6 +4,14 @@ What each update of the video-editor skill brings. Newest first.
 
 ## Unreleased
 
+## 2026-12-14 · version 2.27.1
+
+### Fixed
+- **Your handle is no longer hidden by TikTok's search bar.** The check treated the top of a TikTok video as 110 px, but
+  the "Find related content" bar reaches about 200 px down, so a handle there passed the check and was covered. The top
+  strip is now 210 px (like Reels), so `safezones.py` warns about a handle, title or product name placed under it. The
+  setup template says to place the handle below it.
+
 ## 2026-12-14 · version 2.27.0
 
 ### Added
