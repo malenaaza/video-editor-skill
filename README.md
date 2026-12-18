@@ -1,4 +1,4 @@
-# Video Editor for Creators: a Claude Code plugin for talking-head videos
+# Video Editor for Creators: a Claude Code plugin for talking-head videos, and videos made without filming
 
 **English** · [Español](README.es.md)
 
@@ -14,7 +14,7 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 
 
 
-A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. You stay the director: it asks before it decides anything that's a judgment call.
+A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: from a script with your voice, or with you as a cut-out sticker presenter made from a few photos. You stay the director: it asks before it decides anything that's a judgment call.
 
 ## What it does
 

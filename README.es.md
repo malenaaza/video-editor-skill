@@ -1,4 +1,4 @@
-# Editor de vídeo para creadores: un plugin de Claude Code para vídeos con una persona hablando a cámara
+# Editor de vídeo para creadores: un plugin de Claude Code para vídeos hablando a cámara y para vídeos que no grabas
 
 [English](README.md) · **Español**
 
@@ -11,7 +11,7 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 <img width="1080" height="960" alt="cover-before-after" src="https://github.com/user-attachments/assets/63d6c838-5fdb-4293-abb4-8a602d206b84" />
 
 
-Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
+Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: a partir de un guion con tu voz, o contigo como presentadora recortada, tipo pegatina, hecha con unas pocas fotos. Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
 
 > Esta página es una traducción al castellano de España de la parte del [README](README.md) que más se lee. La lista completa de archivos está solo en la versión en inglés. Claude te habla en el idioma en el que le escribas; no hace falta que cambies nada para usar la skill en español.
 

@@ -17,6 +17,8 @@ What each update of the video-editor skill brings. Newest first.
   expressions into one picture each, trimming the light gutters.
 
 ### Changed
+- **The skill's description, the README title and the plugin description now say it also makes videos without filming**
+  (a voiceover, or you as a cut-out sticker presenter), not only talking-head edits, so people and Claude find it.
 - **Voiceover lines are kept short** (`references/faceless.md`): about 4 seconds and 10 to 12 words each. An 8-second
   list in one go sounded like gasping. A line that sounds strange gets 3 different takes to choose from, not the same one
   again.
