@@ -151,7 +151,7 @@ def story():
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
-                "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b>.",
+                "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
                 "<b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
@@ -159,7 +159,7 @@ def story():
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
                 "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b> · gráficos, emojis y "
                 "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen · <b>notas sobre un tramo</b> del vídeo "
-                "(cambiar, cortar, mantener, preguntar) · gráficos <b>comprobados contra tu cara</b>."),
+                "(cambiar, cortar, mantener, preguntar) · gráficos <b>comprobados contra tu cara</b> · <b>tú como presentadora recortada</b>, tipo pegatina, hecha a partir de fotos, con efectos de sonido suaves · líneas de voz cortas."),
               L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
                 "tell Claude: it logs the problem and offers to report it (chapter 11).",
                 "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
