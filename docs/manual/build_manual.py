@@ -132,10 +132,10 @@ def story():
     s += [Spacer(1, 55 * mm), P("Video Editor<br/>for Creators", title),
           P(L("User manual", "Manual de usuario"), ParagraphStyle("t2", parent=subtitle, fontName="Helvetica-Bold", textColor=ACCENT, fontSize=17)),
           Spacer(1, 6 * mm),
-          P(L("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, with Claude doing the work "
-              "and you making every decision.",
+          P(L("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, or make videos without filming, "
+              "with Claude doing the work and you making every decision.",
               "Edita en tu propio ordenador Reels, TikToks, Shorts y vídeos de YouTube en los que hablas a cámara: Claude hace "
-              "el trabajo y tú tomas todas las decisiones."), subtitle),
+              "el trabajo y tú tomas todas las decisiones. También puede hacer vídeos que no grabas."), subtitle),
           Spacer(1, 70 * mm),
           P(L(f"Version {VERSION} · {month} {today.year}", f"Versión {VERSION} · {month} de {today.year}"), small),
           P("github.com/malenaaza/video-editor-skill", small)]
@@ -171,11 +171,13 @@ def story():
           P(L("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
               "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
               "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
-              "(caption, hashtags and cover).",
+              "(caption, hashtags and cover). It also makes videos you don't film: from a script with your voice, or with you as a "
+              "cut-out sticker presenter made from a few photos.",
               "Video Editor es un plugin para Claude Code. Le das una grabación en la que hablas a cámara y le dices para qué es el "
               "vídeo. Quita las repeticiones de toma, las pausas y las muletillas, añade subtítulos y gráficos con el estilo de tu "
               "marca, limpia el sonido, suaviza la piel si quieres, y te entrega el vídeo terminado más un paquete listo para "
-              "publicar (texto, hashtags y portada).")),
+              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: a partir de un guion con tu voz, o contigo como "
+              "presentadora recortada, tipo pegatina, hecha con unas pocas fotos.")),
           P(L("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
               "until you have seen the plan, and your original file is never touched.",
               "<b>Tú diriges.</b> Claude hace los cortes y las sugerencias; la decisión final es tuya. No se exporta nada hasta que "
