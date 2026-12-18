@@ -13,7 +13,8 @@ What each update of the video-editor skill brings. Newest first.
   that types, phone with the draft, red cross), word captions and a closing card with a follow button.
   `stickerreel.py build` times the scenes to the voice lines, ties each sticker to the word that says it and writes the
   props, the leveled voice and a mix with soft sound effects. `cutout.py` cuts the faces out with rembg and cleans the
-  hair edge (small blocks and a tint of the old background).
+  hair edge (small blocks and a tint of the old background). `--split 2x3` first cuts a sheet of several generated
+  expressions into one picture each, trimming the light gutters.
 
 ### Changed
 - **Voiceover lines are kept short** (`references/faceless.md`): about 4 seconds and 10 to 12 words each. An 8-second

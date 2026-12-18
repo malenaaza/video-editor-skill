@@ -17,7 +17,8 @@ checklist card); never copy another creator's words, stickers, logo or footage. 
   image: *"Same woman as the reference photos, same face, hair and skin texture. Head and shoulders, facing the camera,
   plain light grey background, soft even light. Expression: [talking with open mouth]. Natural skin with visible pores,
   no filter."* Check each against their real photos and keep only the ones that clearly look like them. If they
-  come on one sheet, split it into one picture each.
+  come on one sheet (a generator often returns six expressions in one picture), split it with
+  `cutout.py sheet.jpg --split 2x3 --split-only --out faces/` and look at the pictures before cutting them out.
 - Put them in the project folder (never in the repository): a person's photos are personal data.
 
 ## 2. Cut them out

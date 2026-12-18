@@ -3914,6 +3914,20 @@ class SkillTest(unittest.TestCase):
         for x in range(40):
             for y in range(40):
                 px[x, y] = (200, 100, 50, 80 if x < 5 else 255)                       # a faint, semi-transparent band
+        sheet = Image.new("RGB", (300, 400), (250, 250, 250))                        # 2 x 3 pictures with light gutters
+        colors = [(200, 30, 30), (30, 200, 30), (30, 30, 200), (200, 200, 30), (30, 200, 200), (200, 30, 200)]
+        for n, color in enumerate(colors):
+            c, r = n % 2, n // 2
+            sheet.paste(Image.new("RGB", (120, 110), color), (c * 150 + 15, r * 133 + 12))
+        cells = cutout.split_sheet(sheet, 2, 3)
+        self.assertEqual(len(cells), 6)
+        for cell, color in zip(cells, colors):                                         # reading order, gutters trimmed
+            self.assertEqual(cell.getpixel((cell.size[0] // 2, cell.size[1] // 2)), color)
+            self.assertLessEqual(abs(cell.size[0] - 120), 2)
+            self.assertLessEqual(abs(cell.size[1] - 110), 2)
+        sheet.save(folder / "sheet.png")
+        script("cutout.py", "sheet.png", "--split", "2x3", "--split-only", "--out", "faces", cwd=folder)
+        self.assertEqual(sorted(p.name for p in (folder / "faces").iterdir()), [f"sheet-{n}.png" for n in range(1, 7)])
         alpha = cutout.clean_alpha(img).split()[3]
         self.assertEqual(alpha.getpixel((1, 20)), 0)                                   # the stray band is gone
         self.assertEqual(alpha.getpixel((25, 20)), 255)                                # the person stays

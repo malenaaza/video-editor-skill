@@ -179,7 +179,7 @@ plugins/video-editor/
       faceclear.py         measures how much of the face each graphic covers while it is on screen, and fails above 4%
       review.py            notes on a stretch of a video (change, cut, keep, question): lists them with what is there, and checks that only what was marked got changed
       moments.py           puts titles, tags, emojis, product pop-ins, zooms and sound effects on the words they belong to, on whole frames
-      cutout.py            cuts a person out of a picture (rembg), with the edge cleaned, for the cut-out presenter Reel
+      cutout.py            cuts a person out of a picture (rembg), with the edge cleaned, and splits a sheet of several pictures, for the cut-out presenter Reel
       stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
       quickcuts.py         cuts each take of a voiceless video ("Get Ready With Me") to 3 seconds at most, opens it with the last take, and joins them
       pace.py              measures how fast a video moves (picture changes, longest still stretch, words a second) and compares your edit with a reference
