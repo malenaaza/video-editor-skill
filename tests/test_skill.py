@@ -3846,6 +3846,92 @@ class SkillTest(unittest.TestCase):
         tall = [{"start": 0.0, "end": 6.0, "text": "una frase larguísima que no cabe en dos líneas de un vídeo vertical"}]
         self.assertTrue(any("two lines" in w for w in captions.readability(tall, 64, 1080, 90)))
 
+    def test_99d_cutout_presenter_reel_is_timed_to_the_voice(self):
+        folder = self.dir / "stickerreel"
+        (folder / "vo").mkdir(parents=True, exist_ok=True)
+        (folder / "transcript").mkdir(exist_ok=True)
+        for name, secs, words in (("a", 2.0, [("Hola", 0.1, 0.4), ("pausas.", 0.6, 1.0)]),
+                                  ("b", 3.0, [("Antes", 0.1, 0.4), ("moletillas", 0.5, 1.1), ("subtítulos", 1.4, 2.0)]),
+                                  ("c", 1.5, [("Sígueme", 0.1, 0.8)])):
+            run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", f"sine=f=300:d={secs}", folder / "vo" / f"{name}.wav"])
+            (folder / "transcript" / f"{name}.json").write_text(json.dumps({"segments": [{"words": [
+                {"word": " " + w, "start": a, "end": b} for w, a, b in words]}]}), "utf-8")
+        spec = {"handle": "@x", "fixes": {"moletillas": "muletillas"}, "scenes": [
+            {"bg": "lilac", "face": "img/me/face1.png", "lines": ["vo/a.wav"], "items": [
+                {"kind": "emoji", "e": "x", "at": 0.25}, {"kind": "tape", "text": "T", "say": "pausas", "offset": 0.1}]},
+            {"bg": "pink", "lines": ["vo/b.wav", "vo/c.wav"], "items": [
+                {"kind": "checklist", "title": "t", "rows": [{"text": "M", "say": "muletillas"}, {"text": "S", "say": "subt"}]},
+                {"kind": "chat", "user": "Hi", "reply": "ok", "at": 1.0, "sfx": "none"}]}],
+            "end": {"bg": "lilac", "items": [{"kind": "button", "text": "Go", "doneText": "Done", "doneIn": 1.5, "at": 0.5}]}}
+        (folder / "spec.json").write_text(json.dumps(spec), "utf-8")
+        out = script("stickerreel.py", "build", "spec.json", "--out", "props.json", cwd=folder)
+        self.assertIn("3 scenes", out)
+        props = json.loads((folder / "props.json").read_text("utf-8"))
+        first, second, end = props["scenes"]
+        # lead 0.4 s: the first line starts at 0.4, so "pausas." is said at 0.4 + 0.6
+        tape = next(i for i in first["items"] if i["kind"] == "tape")
+        self.assertAlmostEqual(tape["at"], 0.4 + 0.6 + 0.1, places=2)
+        self.assertAlmostEqual(first["items"][0]["at"], 0.25, places=2)              # "at" is from the scene's start
+        # line b starts after a (2.0 s) and a 0.6 s gap: 3.0; the words of c follow b after 0.35 s
+        rows = next(i for i in second["items"] if i["kind"] == "checklist")["rows"]
+        self.assertAlmostEqual(rows[0]["at"], 3.0 + 0.5, places=2)
+        self.assertAlmostEqual(rows[1]["at"], 3.0 + 1.4, places=2)
+        words = [w["w"] for w in props["words"]]
+        self.assertIn("muletillas", words)                                             # the transcriber's typo is repaired
+        self.assertNotIn("moletillas", words)
+        self.assertAlmostEqual(second["from"], 3.0 - 0.1, places=2)
+        self.assertFalse(end.get("captions", True))                                    # the end card has no captions
+        button = end["items"][0]
+        self.assertAlmostEqual(button["doneAt"] - button["at"], 1.5, places=2)
+        self.assertAlmostEqual(props["total"], end["to"], places=2)
+        self.assertGreater(props["total"], end["from"] + 2.9)                          # held for end_hold
+        self.assertTrue((folder / "audio.m4a").exists() and (folder / "voice.m4a").exists())
+        self.assertAlmostEqual(probe_audio(folder / "audio.m4a")[2], props["total"], delta=0.2)
+        # a sticker tied to a word nobody says is refused, naming the words
+        spec["scenes"][0]["items"][1]["say"] = "nunca"
+        (folder / "bad.json").write_text(json.dumps(spec), "utf-8")
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "stickerreel.py"), "build", "bad.json", "--out", "bad-props.json"],
+                             cwd=folder, capture_output=True, text=True, encoding="utf-8")
+        self.assertNotEqual(bad.returncode, 0)
+        self.assertIn("nunca", bad.stderr + bad.stdout)
+        tsx = (SCRIPTS / "remotion" / "StickerReel.tsx").read_text("utf-8")
+        for kind in ("emoji", "tape", "pill", "cross", "checklist", "chat", "phone", "button"):
+            self.assertIn(f'case "{kind}"', tsx)
+        faceless = (ROOT / "references" / "faceless.md").read_text("utf-8")
+        self.assertIn("about 4 seconds", faceless)                                     # short voice lines
+        self.assertIn("soft sound effects from the first", faceless)
+        self.assertIn("cutout-presenter.md", (ROOT / "SKILL.md").read_text("utf-8"))
+        try:
+            from PIL import Image
+        except ImportError:
+            return
+        import importlib.util
+        spec_ = importlib.util.spec_from_file_location("presenter_cutout", SCRIPTS / "cutout.py")   # not cover/cutout.py
+        cutout = importlib.util.module_from_spec(spec_)
+        spec_.loader.exec_module(cutout)
+        img = Image.new("RGBA", (40, 40), (200, 100, 50, 255))
+        px = img.load()
+        for x in range(40):
+            for y in range(40):
+                px[x, y] = (200, 100, 50, 80 if x < 5 else 255)                       # a faint, semi-transparent band
+        sheet = Image.new("RGB", (300, 400), (250, 250, 250))                        # 2 x 3 pictures with light gutters
+        colors = [(200, 30, 30), (30, 200, 30), (30, 30, 200), (200, 200, 30), (30, 200, 200), (200, 30, 200)]
+        for n, color in enumerate(colors):
+            c, r = n % 2, n // 2
+            sheet.paste(Image.new("RGB", (120, 110), color), (c * 150 + 15, r * 133 + 12))
+        cells = cutout.split_sheet(sheet, 2, 3)
+        self.assertEqual(len(cells), 6)
+        for cell, color in zip(cells, colors):                                         # reading order, gutters trimmed
+            self.assertEqual(cell.getpixel((cell.size[0] // 2, cell.size[1] // 2)), color)
+            self.assertLessEqual(abs(cell.size[0] - 120), 2)
+            self.assertLessEqual(abs(cell.size[1] - 110), 2)
+        sheet.save(folder / "sheet.png")
+        script("cutout.py", "sheet.png", "--split", "2x3", "--split-only", "--out", "faces", cwd=folder)
+        self.assertEqual(sorted(p.name for p in (folder / "faces").iterdir()), [f"sheet-{n}.png" for n in range(1, 7)])
+        alpha = cutout.clean_alpha(img).split()[3]
+        self.assertEqual(alpha.getpixel((1, 20)), 0)                                   # the stray band is gone
+        self.assertEqual(alpha.getpixel((25, 20)), 255)                                # the person stays
+
     def test_99c_voiceless_takes_are_cut_to_three_seconds(self):
         folder = self.dir / "quickcuts"
         folder.mkdir(exist_ok=True)

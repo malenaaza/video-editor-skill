@@ -4,6 +4,29 @@ What each update of the video-editor skill brings. Newest first.
 
 ## Unreleased
 
+## 2026-12-18 · version 2.29.0
+
+### Added
+- **You as a cut-out sticker presenter, from photos.** A new guide, `references/cutout-presenter.md`, and a new template,
+  `StickerReel.tsx`: your face (from photos, or AI images made from them) cut out with a white sticker outline over paper
+  backgrounds, a sticker or card for each idea (emoji, tape label, checklist that ticks as you say each item, chat window
+  that types, phone with the draft, red cross), word captions and a closing card with a follow button.
+  `stickerreel.py build` times the scenes to the voice lines, ties each sticker to the word that says it and writes the
+  props, the leveled voice and a mix with soft sound effects. `cutout.py` cuts the faces out with rembg and cleans the
+  hair edge (small blocks and a tint of the old background). `--split 2x3` first cuts a sheet of several generated
+  expressions into one picture each, trimming the light gutters.
+
+### Changed
+- **The manuals have a new chapter 13, "Videos you don't film"** (English and Spanish): the no-camera video and the cut-out
+  sticker presenter, step by step. The quick reference is now chapter 14 and has a row for it.
+- **The skill's description, the README title and the plugin description now say it also makes videos without filming**
+  (a voiceover, or you as a cut-out sticker presenter), not only talking-head edits, so people and Claude find it.
+- **Voiceover lines are kept short** (`references/faceless.md`): about 4 seconds and 10 to 12 words each. An 8-second
+  list in one go sounded like gasping. A line that sounds strange gets 3 different takes to choose from, not the same one
+  again.
+- **Videos with no one on camera get soft sound effects from the first draft**, each with a cause on screen, and the
+  skill says so and offers to keep only the main ones. Before, a draft with only a voice was an "unfinished" first review.
+
 ## 2026-12-14 · version 2.28.0
 
 ### Added

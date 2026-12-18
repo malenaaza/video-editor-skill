@@ -1,6 +1,6 @@
 ---
 name: video-editor
-description: A personal video editor for short-form and YouTube talking-head videos. Use whenever the user asks to edit, cut, trim, caption, brand, reformat, split, clean up, or export a video, or mentions Reels, TikTok, Shorts, or YouTube footage, retakes, or B-roll. Covers a one-time hardware setup, transcription with Whisper, retake, pause and filler removal, captions and graphics, noise removal and voice leveling, skin retouch, background blur, Log footage, and export with a ready-to-post pack. Also use it when the user asks to update, upgrade or check the version of this skill, in any language (for example "update my video-editor skill", "actualiza mi skill", "¿hay una versión nueva de la skill?").
+description: A personal video editor for short-form and YouTube talking-head videos, and for videos made without filming (voiceover, or you as a cut-out sticker presenter from photos). Use whenever the user asks to edit, cut, trim, caption, brand, reformat, split, clean up, or export a video, or mentions Reels, TikTok, Shorts, or YouTube footage, retakes, or B-roll. Covers a one-time hardware setup, transcription with Whisper, retake, pause and filler removal, captions and graphics, noise removal and voice leveling, skin retouch, background blur, Log footage, and export with a ready-to-post pack. Also use it when the user asks to update, upgrade or check the version of this skill, in any language (for example "update my video-editor skill", "actualiza mi skill", "¿hay una versión nueva de la skill?").
 ---
 
 # Video Editor
@@ -34,6 +34,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | The user marks stretches of a draft or video to change, cut, keep, or asks about them ("at 0:12 the caption is small") | `references/review.md` |
 | The user asks for a storyboard or a plan to approve, a new video is being made, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A video with no one on camera: voiceover, text and graphics | `references/faceless.md` |
+| The user wants to appear in it as a cut-out sticker presenter, from photos (`cutout.py`, `stickerreel.py`) | `references/cutout-presenter.md` |
 | A video with no voice, many short takes ("Get Ready With Me"), each cut to 3 s (`quickcuts.py`) | `references/voiceless.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |
@@ -91,7 +92,7 @@ New users don't know what's possible, so tell them. Show this menu at the end of
 - **Look:** color boost for dull footage · white balance measured and corrected · fixes for dark or grainy footage · skin softening · light beautify (soft glow, brighter under-eyes and eye whites; no makeup, no reshaping) · teeth whitening · background blur that keeps products sharp · pixelated faces of other people in the shot · a part in black and white (a "before", a flashback), fading back to colour · a slow push in on your face at a key line · small punch-in zooms between shots · Log footage conversion
 - **Sound:** background noise and hum removal, voice polish · voice leveling (including two voices) · sound effects (pop, whoosh, sparkle, cash register, camera shutter)
 - **Script first:** if you don't have a topic yet, I suggest five video ideas with a hook each; then I write the script for your video, with chapters, screen recordings, Shorts and AI clips marked (prompts ready to paste into Google Flow or another generator, or made on your computer with ComfyUI if you set it up, all in one look); after you film it, I keep the right take of each line and cut the chapters and Shorts from it
-- **No one on camera:** a video from a script with your voice (recorded or cloned), animated text, graphics and pictures, timed to the voice, approved scene by scene
+- **No one on camera:** a video from a script with your voice (recorded or cloned), animated text, graphics and pictures, timed to the voice, approved scene by scene · or you as a cut-out sticker presenter from photos, with a sticker per idea and soft sound effects
 - **YouTube:** Shorts cut from your horizontal video, following your face · screen recordings with smooth zooms onto the action, and a screen-above-you layout for Shorts · chapters for the description · thumbnails with your face and a few big words
 - **Camera check:** reads how each video was recorded (Blackmagic Camera, the iPhone Camera app, Android, Sony, GoPro, DJI...) and tells you, once, what to change for the next recordings: frame rate for your country's lights, shutter, 4K, Bluetooth sound, HDR, front camera
 - **Ready to post:** vertical and wide versions · a report of the edit in numbers · caption, hashtags and cover image · cover with pictures of your products · a brand sheet with your fonts and colors

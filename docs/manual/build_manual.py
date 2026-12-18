@@ -132,10 +132,10 @@ def story():
     s += [Spacer(1, 55 * mm), P("Video Editor<br/>for Creators", title),
           P(L("User manual", "Manual de usuario"), ParagraphStyle("t2", parent=subtitle, fontName="Helvetica-Bold", textColor=ACCENT, fontSize=17)),
           Spacer(1, 6 * mm),
-          P(L("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, with Claude doing the work "
-              "and you making every decision.",
+          P(L("Edit talking-head Reels, TikToks, Shorts and YouTube videos on your own computer, or make videos without filming, "
+              "with Claude doing the work and you making every decision.",
               "Edita en tu propio ordenador Reels, TikToks, Shorts y vídeos de YouTube en los que hablas a cámara: Claude hace "
-              "el trabajo y tú tomas todas las decisiones."), subtitle),
+              "el trabajo y tú tomas todas las decisiones. También puede hacer vídeos que no grabas."), subtitle),
           Spacer(1, 70 * mm),
           P(L(f"Version {VERSION} · {month} {today.year}", f"Versión {VERSION} · {month} de {today.year}"), small),
           P("github.com/malenaaza/video-editor-skill", small)]
@@ -151,7 +151,7 @@ def story():
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
-                "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b>.",
+                "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
                 "<b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
@@ -159,7 +159,7 @@ def story():
                 "una vista previa de un tramo · el <b>retoque, que es lo más lento, va al final</b> · una <b>comprobación de la "
                 "exportación</b> que indica qué arreglar · máscaras de retoque construidas en <b>varios núcleos</b> · gráficos, emojis y "
                 "efectos de sonido colocados en <b>la palabra exacta</b> a la que pertenecen · <b>notas sobre un tramo</b> del vídeo "
-                "(cambiar, cortar, mantener, preguntar) · gráficos <b>comprobados contra tu cara</b>."),
+                "(cambiar, cortar, mantener, preguntar) · gráficos <b>comprobados contra tu cara</b> · <b>tú como presentadora recortada</b>, tipo pegatina, hecha a partir de fotos, con efectos de sonido suaves · líneas de voz cortas."),
               L("These are the newest parts. They have been tested on sample clips, not yet on many real edits. If one feels awkward, "
                 "tell Claude: it logs the problem and offers to report it (chapter 11).",
                 "Son las partes más nuevas. Se han probado con clips de muestra, todavía no con muchas ediciones reales. Si alguna "
@@ -171,11 +171,13 @@ def story():
           P(L("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
               "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
               "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
-              "(caption, hashtags and cover).",
+              "(caption, hashtags and cover). It also makes videos you don't film: from a script with your voice, or with you as a "
+              "cut-out sticker presenter made from a few photos.",
               "Video Editor es un plugin para Claude Code. Le das una grabación en la que hablas a cámara y le dices para qué es el "
               "vídeo. Quita las repeticiones de toma, las pausas y las muletillas, añade subtítulos y gráficos con el estilo de tu "
               "marca, limpia el sonido, suaviza la piel si quieres, y te entrega el vídeo terminado más un paquete listo para "
-              "publicar (texto, hashtags y portada).")),
+              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: a partir de un guion con tu voz, o contigo como "
+              "presentadora recortada, tipo pegatina, hecha con unas pocas fotos.")),
           P(L("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
               "until you have seen the plan, and your original file is never touched.",
               "<b>Tú diriges.</b> Claude hace los cortes y las sugerencias; la decisión final es tuya. No se exporta nada hasta que "
@@ -862,12 +864,71 @@ def story():
               "han probado en equipos reales. Cada codificador se prueba antes de usarse, así que nunca se elige un ajuste que no "
               "funcione en tu equipo."))]
 
-    # ------------------------------------------------------------------ 13
-    s += [CondPageBreak(110 * mm), P(L("13. Quick reference", "13. Referencia rápida"), h1),
+    # ------------------------------------------------------------------ 13 (videos you don't film)
+    s += [CondPageBreak(150 * mm), P(L("13. Videos you don't film", "13. Vídeos que no grabas"), h1),
+          P(L("Not every video needs you in front of a camera. Claude can make two kinds from a script, and you approve the script "
+              "before anything is recorded.",
+              "No todos los vídeos necesitan que te pongas delante de la cámara. Claude puede hacer dos tipos a partir de un guion, y "
+              "tú apruebas el guion antes de grabar nada.")),
+          P(L("A. A video with no one on camera", "A. Un vídeo sin nadie en cámara"), h2),
+          *B([L("Say what you want: <b>\"make a video about ... with no one on camera\"</b>. Claude asks what the video is presenting (your "
+                "skill, your service or a tip) and what the viewer should do at the end.",
+                "Di lo que quieres: <b>\"haz un vídeo sobre ... sin nadie en cámara\"</b>. Claude pregunta qué presenta el vídeo (tu "
+                "skill, tu servicio o un consejo) y qué debe hacer quien lo ve al final."),
+              L("You get a <b>script table</b>: for each scene, what is said and what is on screen. You change it until it is right.",
+                "Recibes una <b>tabla de guion</b>: para cada escena, lo que se dice y lo que se ve en pantalla. La cambias hasta que sea tuya."),
+              L("The voice is yours (recorded or cloned) or one you choose. Claude records it in <b>short lines of about 4 seconds</b>: "
+                "a long list in one go sounds like gasping. If a line sounds strange, it makes <b>three different takes</b> and you pick.",
+                "La voz es la tuya (grabada o clonada) o una que elijas. Claude la graba en <b>líneas cortas de unos 4 segundos</b>: "
+                "una lista larga de una vez suena como si te faltara el aire. Si una línea suena rara, hace <b>tres tomas distintas</b> y eliges."),
+              L("Text, graphics and pictures appear on the word they belong to, with <b>soft sound effects</b> from the first draft. "
+                "Say so if it feels too busy and Claude keeps only the main ones.",
+                "El texto, los gráficos y las imágenes aparecen en la palabra a la que pertenecen, con <b>efectos de sonido suaves</b> desde "
+                "el primer borrador. Si es demasiado, díselo y Claude deja solo los principales.")]),
+          P(L("B. You as a cut-out sticker presenter", "B. Tú como presentadora recortada, tipo pegatina"), h2),
+          P(L("This is the paper-scrapbook look: your face cut out with a white outline, moving between colourful backgrounds, with a "
+              "sticker or card for each idea (an emoji, a label, a checklist that ticks as you say each item, a chat window that types). "
+              "You appear, but you never film.",
+              "Es el aspecto de álbum de recortes: tu cara recortada con un borde blanco, que se mueve entre fondos de colores, con una "
+              "pegatina o una tarjeta para cada idea (un emoji, una etiqueta, una lista que se marca según dices cada punto, una ventana "
+              "de chat que escribe). Sales tú, pero no grabas nada.")),
+          *B([L("<b>Your pictures:</b> 8 to 10 head-and-shoulders pictures of you with different expressions (talking, surprised, worried, "
+                "smiling, pointing), against a plain light background. If you only have a few photos, Claude gives you a short prompt to make "
+                "the other expressions in an image generator such as Google Flow, using your photos as the reference. Keep only the ones that "
+                "clearly look like you. If the generator returns one sheet with six faces, Claude splits it into separate pictures.",
+                "<b>Tus imágenes:</b> de 8 a 10 imágenes tuyas de cabeza y hombros con distintas expresiones (hablando, sorprendida, "
+                "preocupada, sonriendo, señalando), sobre un fondo claro liso. Si solo tienes unas pocas fotos, Claude te da un prompt corto "
+                "para crear las otras expresiones en un generador de imágenes como Google Flow, con tus fotos como referencia. Quédate solo "
+                "con las que se parezcan claramente a ti. Si el generador devuelve una hoja con seis caras, Claude la separa en imágenes sueltas."),
+              L("<b>Cutting out:</b> Claude asks before installing the cut-out tool (a download of about 180 MB). It runs on your computer and "
+                "your pictures are never uploaded. It cleans the hair edge and shows you the result before going on.",
+                "<b>Recortar:</b> Claude te pregunta antes de instalar la herramienta de recorte (una descarga de unos 180 MB). Funciona en tu "
+                "ordenador y tus imágenes no se suben a ningún sitio. Limpia el borde del pelo y te enseña el resultado antes de seguir."),
+              L("<b>The draft:</b> it is shown to you in the chat, or as a storyboard page if you ask. Then you give your notes: a line that "
+                "sounds strange, the ending, a missing sound. Say <b>\"that's all\"</b> when you have finished and Claude remakes it once.",
+                "<b>El borrador:</b> te lo enseña en el chat, o como página de storyboard si lo pides. Luego das tus notas: una línea que suena "
+                "rara, el final, un sonido que falta. Di <b>\"eso es todo\"</b> cuando termines y Claude lo rehace una sola vez."),
+              L("<b>The cover</b> can be made in the same style, and the caption file comes with the video.",
+                "<b>La portada</b> se puede hacer con el mismo estilo, y el archivo con el texto de la publicación viene con el vídeo.")]),
+          box(L("Good to know", "Conviene saber"), [
+              L("Claude cannot listen to the video. It checks the picture, the length and the sound levels, and tells you it has not heard the "
+                "voice: please play it once before posting.",
+                "Claude no puede escuchar el vídeo. Comprueba la imagen, la duración y los niveles de sonido, y te dice que no ha oído la voz: "
+                "reprodúcelo una vez antes de publicar."),
+              L("If the voice or the pictures were made with AI, use the platform's AI label when you post.",
+                "Si la voz o las imágenes se hicieron con IA, usa la etiqueta de IA de la plataforma al publicar."),
+              L("Take the format only from videos you admire (a cut-out presenter, a sticker per idea), never another creator's words, "
+                "logo or footage.",
+                "Del formato de los vídeos que te gustan toma solo la idea (una presentadora recortada, una pegatina por idea), nunca las "
+                "palabras, el logo ni el material de otra persona.")])]
+
+    # ------------------------------------------------------------------ 14
+    s += [CondPageBreak(110 * mm), P(L("14. Quick reference", "14. Referencia rápida"), h1),
           P(L("Words to say", "Frases para decir"), h2)]
     s += grid([[L("To", "Para"), L("Say", "Di")],
                [L("Start an edit", "Empezar una edición"), L("edit this video for Reels and TikTok: (file or link)", "edita este vídeo para Reels y TikTok: (archivo o enlace)")],
                [L("See the options", "Ver las opciones"), L("what can you do?", "¿qué puedes hacer?")],
+               [L("Make a video without filming", "Hacer un vídeo sin grabar"), L("make a video about ... with no one on camera, or with me as a cut-out sticker presenter (chapter 13)", "haz un vídeo sobre ... sin nadie en cámara, o conmigo como presentadora recortada tipo pegatina (capítulo 13)")],
                [L("See the plan", "Ver el plan"), L("show me the storyboard", "enséñame el storyboard")],
                [L("Approve and change scenes", "Aprobar y cambiar escenas"), L("OK 1, 2; change 3: shorter", "OK 1, 2; cambia la 3: más corta")],
                [L("Skip the approval check", "Saltar la comprobación de aprobación"), L("export anyway", "exporta igualmente")],
