@@ -4,6 +4,8 @@ What each update of the video-editor skill brings. Newest first.
 
 ## Unreleased
 
+- The marketplace description now says the plugin also makes videos without filming (a voiceover, or a cut-out sticker presenter), not only talking-head edits.
+
 ## 2026-12-18 · version 2.29.0
 
 ### Added
