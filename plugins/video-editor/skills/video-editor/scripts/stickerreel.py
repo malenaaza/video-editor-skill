@@ -197,10 +197,14 @@ def mix(files, sfx, total, voice_out, audio_out, work):
     cmd = ["ffmpeg", "-v", "error", "-y"]
     for f, _, _ in files:
         cmd += ["-i", str(f)]
+    # A silent input as long as the reel, mixed in, makes the voice track exactly that long. apad, which did this
+    # before, left the track 3.5 s short on some FFmpeg 8 runs.
+    cmd += ["-f", "lavfi", "-t", str(total), "-i", "anullsrc=r=48000:cl=stereo"]
     fc = [f"[{i}:a]adelay={int(files[i][1] * 1000)}|{int(files[i][1] * 1000)}[a{i}]" for i in range(n)]
-    fc.append("".join(f"[a{i}]" for i in range(n)) +
-              f"amix=inputs={n}:normalize=0,loudnorm=I=-14:TP=-1:LRA=11,apad=whole_dur={total},atrim=0:{total}[m]")   # pad last: loudnorm can drop a silent tail
-    cmd += ["-filter_complex", ";".join(fc), "-map", "[m]", "-ar", "48000", "-c:a", "aac", "-b:a", "320k", str(voice_out)]
+    fc.append("".join(f"[a{i}]" for i in range(n)) + f"[{n}:a]" +
+              f"amix=inputs={n + 1}:normalize=0:duration=longest,loudnorm=I=-14:TP=-1:LRA=11[m]")
+    cmd += ["-filter_complex", ";".join(fc), "-map", "[m]", "-t", str(total), "-ar", "48000", "-c:a", "aac", "-b:a", "320k",
+            str(voice_out)]
     subprocess.run(cmd, check=True)
     if not audio_out:
         return 0

@@ -6,6 +6,13 @@ What each update of the video-editor skill brings. Newest first.
 
 - The marketplace description now says the plugin also makes videos without filming (a voiceover, or a cut-out sticker presenter), not only talking-head edits.
 
+## 2026-12-20 · version 2.29.2
+
+### Fixed
+- **The cut-out reel's voice track could still end about 3.5 seconds early** on some FFmpeg 8 runs (the automatic tests caught it, in
+  the voice file itself). The track's length now comes from a silent track as long as the reel, mixed in under the voices,
+  instead of from padding the end, so the end scene keeps its sound.
+
 ## 2026-12-20 · version 2.29.1
 
 ### Fixed

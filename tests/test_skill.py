@@ -3744,9 +3744,9 @@ class SkillTest(unittest.TestCase):
             self.assertIn(f"references/{ref.name}", table, f"add {ref.name} to the table in SKILL.md")
             first = ref.read_text("utf-8").split("\n## ", 1)[0]
             self.assertTrue(first.startswith("# "), ref.name)
-        readme = (REPO / "README.md").read_text("utf-8")
+        readme = (REPO / "README.md").read_text("utf-8") + (REPO / "docs" / "architecture.md").read_text("utf-8")
         for name in ("feedback.md", "look.md", "youtube.md", "posting.md", "brand-defaults.md"):
-            self.assertIn(name, readme)
+            self.assertIn(name, readme)      # the file tree lives in docs/architecture.md
         feedback = (ROOT / "references" / "feedback.md").read_text("utf-8")
         for kept in ("Status: open", "report.py", "never include frames"):   # the moved steps came along whole
             self.assertIn(kept, feedback)
