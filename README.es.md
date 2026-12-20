@@ -59,7 +59,7 @@ No tienes que acordarte de esta lista: pregunta a la skill "¿qué puedes hacer?
 
 ## Publicar en Instagram
 
-La skill puede publicar un vídeo terminado en Instagram como Reel, con una Story y con hashtags. El script es `plugins/video-editor/skills/video-editor/plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (solo biblioteca estándar).
+La skill puede publicar un vídeo terminado en Instagram como Reel, con una Story y con hashtags. El script es `plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (solo biblioteca estándar).
 
 - **Las cuentas se quedan en tu ordenador.** El token de cada cuenta se guarda en su propia variable de entorno, y la skill nunca lo pide en el chat.
 - **Tú apruebas cada publicación.** Primero hace una prueba sin publicar y luego muestra la cuenta, el vídeo, el pie y los hashtags, y espera tu sí.

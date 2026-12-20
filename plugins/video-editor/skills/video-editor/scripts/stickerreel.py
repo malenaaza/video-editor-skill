@@ -199,7 +199,7 @@ def mix(files, sfx, total, voice_out, audio_out, work):
         cmd += ["-i", str(f)]
     fc = [f"[{i}:a]adelay={int(files[i][1] * 1000)}|{int(files[i][1] * 1000)}[a{i}]" for i in range(n)]
     fc.append("".join(f"[a{i}]" for i in range(n)) +
-              f"amix=inputs={n}:normalize=0,apad=whole_dur={total},atrim=0:{total},loudnorm=I=-14:TP=-1:LRA=11[m]")
+              f"amix=inputs={n}:normalize=0,loudnorm=I=-14:TP=-1:LRA=11,apad=whole_dur={total},atrim=0:{total}[m]")   # pad last: loudnorm can drop a silent tail
     cmd += ["-filter_complex", ";".join(fc), "-map", "[m]", "-ar", "48000", "-c:a", "aac", "-b:a", "320k", str(voice_out)]
     subprocess.run(cmd, check=True)
     if not audio_out:

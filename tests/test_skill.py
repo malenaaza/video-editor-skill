@@ -3886,7 +3886,9 @@ class SkillTest(unittest.TestCase):
         self.assertAlmostEqual(props["total"], end["to"], places=2)
         self.assertGreater(props["total"], end["from"] + 2.9)                          # held for end_hold
         self.assertTrue((folder / "audio.m4a").exists() and (folder / "voice.m4a").exists())
-        self.assertAlmostEqual(probe_audio(folder / "audio.m4a")[2], props["total"], delta=0.2)
+        self.assertAlmostEqual(probe_audio(folder / "audio.m4a")[2], props["total"], delta=0.2,
+                               msg=f"audio.m4a is {probe_audio(folder / 'audio.m4a')[2]:.2f} s, voice.m4a is "
+                                   f"{probe_audio(folder / 'voice.m4a')[2]:.2f} s, the reel {props['total']:.2f} s")
         # a sticker tied to a word nobody says is refused, naming the words
         spec["scenes"][0]["items"][1]["say"] = "nunca"
         (folder / "bad.json").write_text(json.dumps(spec), "utf-8")
