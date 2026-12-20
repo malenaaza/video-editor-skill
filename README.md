@@ -60,7 +60,7 @@ You don't need to remember this list: ask the skill "what can you do?" for a men
 
 ## Publish to Instagram
 
-The skill can post a finished video to Instagram as a Reel, with a Story, and with hashtags. The script is `plugins/video-editor/skills/video-editor/plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (standard library only).
+The skill can post a finished video to Instagram as a Reel, with a Story, and with hashtags. The script is `plugins/video-editor/skills/video-editor/scripts/instagram/publish_reel.py` (standard library only).
 
 - **Accounts stay on your computer.** Each account's token is saved in its own environment variable, and the skill never asks for it in chat.
 - **You approve each post.** It runs a dry run first, then shows the account, video, caption and hashtags, and waits for your yes.
