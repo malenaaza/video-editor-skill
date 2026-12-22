@@ -3846,6 +3846,28 @@ class SkillTest(unittest.TestCase):
         tall = [{"start": 0.0, "end": 6.0, "text": "una frase larguísima que no cabe en dos líneas de un vídeo vertical"}]
         self.assertTrue(any("two lines" in w for w in captions.readability(tall, 64, 1080, 90)))
 
+    def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
+        folder = self.dir / "quickcuts_phone"
+        folder.mkdir(exist_ok=True)
+        # A vertical phone take is stored sideways with a rotation flag; iPhones also record HDR (HLG) by default.
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=320x180:r=25:d=2", "-pix_fmt", "yuv420p",
+             folder / "flat.mp4"])
+        run(["ffmpeg", "-v", "error", "-y", "-display_rotation", "90", "-i", folder / "flat.mp4", "-c", "copy",
+             folder / "phone.mp4"])
+        run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "testsrc=s=180x320:r=25:d=2", "-vf",
+             "format=yuv420p,setparams=color_primaries=bt2020:color_trc=arib-std-b67:colorspace=bt2020nc",
+             "-c:v", "libx264", folder / "hdr.mp4"])
+        script("quickcuts.py", "plan", "phone.mp4", "hdr.mp4", "--opener", "0", cwd=folder)
+        out = script("quickcuts.py", "build", "quickcuts.json", cwd=folder)
+        info = run(["ffprobe", "-v", "error", "-select_streams", "v", "-show_entries",
+                    "stream=width,height,r_frame_rate,color_transfer", "-of", "default=nw=1", "quickcuts.mp4"],
+                   cwd=folder)
+        self.assertIn("width=180\n", info)                 # upright, not sideways
+        self.assertIn("height=320", info)
+        self.assertIn("r_frame_rate=25/1", info)           # the footage's own frame rate
+        if "HDR NOT converted" not in out:                 # an FFmpeg without zscale says so instead
+            self.assertIn("color_transfer=bt709", info)
+
     def test_99d_cutout_presenter_reel_is_timed_to_the_voice(self):
         folder = self.dir / "stickerreel"
         (folder / "vo").mkdir(parents=True, exist_ok=True)

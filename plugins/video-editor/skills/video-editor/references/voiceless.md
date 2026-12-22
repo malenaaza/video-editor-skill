@@ -20,7 +20,8 @@ Text on screen, captions, sound and export follow the usual steps; a video with 
    frame from each kept stretch (the storyboard page, `references/storyboard.md`) and change a take's `start` in
    `quickcuts.json` when it kept the wrong moment. Say which takes were cut and from how long.
 5. **Build:** `python -I <skill>/scripts/quickcuts.py build quickcuts.json --out quickcuts.mp4`. It refuses a plan with a
-   take over the limit, and gives a take with no sound silence.
+   take over the limit, and gives a take with no sound silence. It keeps phone footage upright, keeps the first
+   stretch's frame rate, and converts HDR takes to normal colour (it says so if this FFmpeg can't).
 6. **Text and graphics** (`references/graphics.md`): the title on the first take, a short product name on each step,
    the handle at the end. Keep them off the face and clear of the app's buttons and search bar (`safezones.py`; the top
    210 px of a TikTok video are covered). Don't guess a product name: use what the user said or the label in the take.

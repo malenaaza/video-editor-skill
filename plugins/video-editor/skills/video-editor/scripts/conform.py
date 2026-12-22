@@ -81,6 +81,14 @@ def has_filter(name):
     return any(line.split()[1:2] == [name] for line in out.splitlines() if line.strip())
 
 
+def hdr_to_sdr(clip):
+    """The video filter that tone maps an HDR clip (HLG or PQ) to normal Rec.709. Needs FFmpeg's zscale."""
+    pin = clip["primaries"] or "bt2020"
+    min_ = clip["matrix"] or "bt2020nc"
+    return (f"zscale=tin={clip['transfer']}:pin={pin}:min={min_}:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
+            "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv")
+
+
 def plan(main, clip, fit="crop", zscale=True):
     """(differences to tell the user, video filter, audio filter, output colour tags)."""
     notes, vf = [], []
@@ -89,11 +97,7 @@ def plan(main, clip, fit="crop", zscale=True):
     hdr = HDR.get(clip["transfer"])
     if hdr and not HDR.get(main["transfer"]):
         if zscale:
-            tin = clip["transfer"]
-            pin = clip["primaries"] or "bt2020"
-            min_ = clip["matrix"] or "bt2020nc"
-            vf.append(f"zscale=tin={tin}:pin={pin}:min={min_}:t=linear:npl=100,format=gbrpf32le,zscale=p=bt709,"
-                      "tonemap=tonemap=hable:desat=0,zscale=t=bt709:m=bt709:r=tv")
+            vf.append(hdr_to_sdr(clip))
             notes.append(f"HDR ({hdr}) converted to normal SDR, like the main camera. Next time: Settings > Camera > "
                          "Record Video, turn off HDR Video.")
         else:
