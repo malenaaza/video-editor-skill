@@ -2,9 +2,16 @@
 
 What each update of the video-editor skill brings. Newest first.
 
-## Unreleased
+## 2026-12-22 · version 2.29.3
 
-- The marketplace description now says the plugin also makes videos without filming (a voiceover, or a cut-out sticker presenter), not only talking-head edits.
+### Fixed
+- **Get Ready With Me videos from a phone:** vertical takes that the phone stores sideways now come out upright, not as a
+  landscape picture with bars, and HDR takes (iPhones record HDR by default) are converted to normal colour instead of
+  looking washed out. The video keeps your footage's frame rate (up to 60) instead of always 30.
+
+### Changed
+- The marketplace description now says the plugin also makes videos without filming (a voiceover, or a cut-out sticker
+  presenter), not only talking-head edits.
 
 ## 2026-12-20 · version 2.29.2
 

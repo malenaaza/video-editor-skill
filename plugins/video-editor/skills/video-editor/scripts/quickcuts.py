@@ -12,32 +12,25 @@ else; --opener-from <seconds> picks another start in that take, and --opener 0 l
 
 Movement is a guess about what is interesting, not a judgement of the makeup: look at the plan (and at a frame of each
 stretch) and change a start in quickcuts.json if a take kept the wrong moment. `build` joins the stretches into one
-draft with each take's own sound (a take with none gets silence); text on screen, captions and the final export
+draft with each take's own sound (a take with none gets silence), upright as the phone shows it, at the frame rate of
+the first stretch (at most 60), with HDR takes (iPhones record HDR by default) converted to normal colour; text on screen, captions and the final export
 follow as in the rest of the skill. It refuses a plan with a take over --max. Needs FFmpeg.
 """
 import argparse
 import json
+import os
 import subprocess
 import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from conform import HDR, has_filter, hdr_to_sdr  # noqa: E402
+from conform import probe  # noqa: E402  (the size is the upright one: phones store vertical video sideways)
 
 sys.stdout.reconfigure(encoding="utf-8")
 
 SAMPLE_FPS = 4          # frames looked at per second, to find the stretch with the most movement
 SIZE = (32, 18)         # each is shrunk to this many pixels first: movement of the whole picture, quick to compare
 TOLERANCE = 0.05        # seconds a frame may overshoot the limit
-
-
-def probe(path):
-    r = subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path],
-                       capture_output=True, text=True, encoding="utf-8")
-    if r.returncode:
-        sys.exit(f"Can't read {path}: {r.stderr.strip()}")
-    info = json.loads(r.stdout)
-    video = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
-    if video is None:
-        sys.exit(f"{path} has no picture.")
-    return {"duration": float(info["format"]["duration"]), "width": int(video["width"]),
-            "height": int(video["height"]), "audio": any(s["codec_type"] == "audio" for s in info["streams"])}
 
 
 def movement(path):
@@ -72,7 +65,7 @@ def busiest(path, duration, limit):
 
 def entry(path, role, start, length, info):
     return {"file": path, "role": role, "start": round(start, 3), "length": round(length, 3),
-            "source_length": round(info["duration"], 3), "audio": info["audio"],
+            "source_length": round(info["duration"], 3), "audio": info["rate"] is not None,
             "cut": info["duration"] - length > TOLERANCE}
 
 
@@ -120,13 +113,26 @@ def build(a):
                  ", ".join(f"{t['file']} ({t['length']:.1f} s)" for t in over) + ". Shorten them in the plan.")
     first = probe(takes[0]["file"])
     width, height = first["width"] // 2 * 2, first["height"] // 2 * 2
-    cmd, parts = ["ffmpeg", "-v", "error", "-y"], []
-    for i, t in enumerate(takes):
+    fps = min(first["fps"], 60)
+    zscale = has_filter("zscale")
+    cmd, parts, unconverted = ["ffmpeg", "-v", "error", "-y"], [], []
+    infos = [probe(t["file"]) for t in takes]
+    # The joined video takes its colour tags from the first stretch, so once one is converted they are all tagged alike.
+    tags = (",setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709"
+            if zscale and any(i["transfer"] in HDR for i in infos) else "")
+    for i, (t, info) in enumerate(zip(takes, infos)):
         cmd += ["-i", t["file"]]
+        colour = ""
+        if info["transfer"] in HDR:
+            if zscale:
+                colour = hdr_to_sdr(info) + ","
+            else:
+                unconverted.append(t["file"])
         span = f"start={t['start']:.3f}:end={t['start'] + t['length']:.3f}"
-        parts.append(f"[{i}:v]trim={span},setpts=PTS-STARTPTS,fps=30,scale={width}:{height}:"
-                     f"force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1[v{i}]")
-        if probe(t["file"])["audio"]:
+        parts.append(f"[{i}:v]trim={span},setpts=PTS-STARTPTS,{colour}fps={fps},scale={width}:{height}:"
+                     f"force_original_aspect_ratio=decrease,pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,setsar=1,format=yuv420p"
+                     f"{tags}[v{i}]")
+        if info["rate"] is not None:
             parts.append(f"[{i}:a]atrim={span},asetpts=PTS-STARTPTS,aresample=48000,"
                          f"aformat=sample_fmts=fltp:channel_layouts=stereo[a{i}]")
         else:
@@ -139,6 +145,9 @@ def build(a):
     if r.returncode:
         sys.exit(r.stderr.strip())
     print(f"Wrote {a.out}: {len(takes)} takes, {sum(t['length'] for t in takes):.1f} s.")
+    if unconverted:
+        print("HDR NOT converted (this FFmpeg has no zscale filter), so these will look washed out: "
+              f"{', '.join(dict.fromkeys(unconverted))}. Install a full FFmpeg build, or turn HDR Video off on the phone.")
 
 
 def main():
