@@ -7,7 +7,7 @@
   lasers       the hum of the beams for that long
   ticking      a clock that ticks faster and faster for that long, and stops
   rubber       a mask stretching for that long, then the snap as it lets go (0.6 s more)
-  car          the engine for that long: it pulls away, then drives on
+  car          the engine for that long: it pulls away, changes gear twice and drives on
   screech      the tyres braking for that long
   ding         a lift's bell, ringing for that long
   doors        lift doors sliding for that long, then the thud as they meet (0.4 s more)
@@ -120,16 +120,21 @@ def rubber(seconds, rate=48000):
     return np.concatenate([squeak, snap / np.abs(snap).max()]) * 0.9
 
 
-def car(seconds, rate=48000):
-    """A small, friendly engine: it pulls away in the first second, then purrs along with a little road noise."""
+def car(seconds, rate=48000, engine=1.0, road=0.5):
+    """A smooth engine that goes up through three gears and then cruises, over the rush of the road. The pitch must climb and drop, and the
+    note must not pulse: a steady, buzzy one sounds like a lawn mower."""
     n = int(seconds * rate)
     t, rng = np.arange(n) / rate, np.random.default_rng(13)
-    fire = 58 + 34 * (1 - np.exp(-t / 0.45)) + 2.5 * np.sin(2 * np.pi * 0.7 * t)                   # the cylinders firing, a second
-    turn = 2 * np.pi * np.cumsum(fire) / rate
-    out = sum(level * np.sin(k * turn + k * k) for k, level in ((1, 0.35), (2, 0.5), (3, 0.42), (4, 0.3), (6, 0.16), (8, 0.08)))
-    out = np.tanh(1.2 * out) * (0.86 + 0.14 * np.sin(turn / 2))                                    # every other one is a bit stronger
-    out += 0.1 * band(rng.standard_normal(n), 200, 1400, rate) * (0.7 + 0.3 * np.sin(turn))
-    out *= np.interp(t, [0, min(0.25, seconds / 3), max(seconds - 0.12, seconds / 2), seconds], [0, 1, 1, 0])
+    fire = np.interp(t, [0, 1.05, 1.2, 2.5, 2.66, 4.2, 6], [62, 148, 96, 160, 112, 146, 140])         # up, change, up, change, up, cruise
+    wander = np.interp(t, np.arange(0, seconds + 0.2, 0.1), rng.uniform(-1, 1, len(np.arange(0, seconds + 0.2, 0.1))))
+    turn = 2 * np.pi * np.cumsum(fire * (1 + 0.006 * wander)) / rate
+    note = np.zeros(n)
+    for k, level in ((1, 0.8), (2, 0.6), (3, 0.3), (4, 0.2), (5, 0.08), (6, 0.05)):                   # few and soft overtones: no buzz
+        note += level * (np.sin(k * turn + k * k) + 0.5 * np.sin(k * turn * 1.004 + k)) / (1 + (k * fire / 620) ** 2)
+    pedal = np.interp(t, [0, 0.2, 1.05, 1.11, 1.26, 2.5, 2.56, 2.74, 4.2, 5], [0.5, 1, 1, 0.45, 0.95, 0.95, 0.45, 0.85, 0.75, 0.65])
+    speed = np.interp(t, [0, 3.5], [0.15, 1])
+    out = engine * 0.42 * note * pedal + road * 0.3 * band(rng.standard_normal(n), 170, 1100, rate) * speed
+    out *= np.interp(t, [0, min(0.2, seconds / 3), max(seconds - 0.12, seconds / 2), seconds], [0, 1, 1, 0])
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
