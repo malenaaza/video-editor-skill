@@ -145,14 +145,14 @@ def story():
     toc.levelStyles = [toc1]
     s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
           box(L("New in version ", "Novedades de la versión ") + VERSION, [
-              L("<b>Things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
+              L("<b>Things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
                 "<b>faster</b>, the same to the pixel · "
                 "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
                 "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
-                "<b>Cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
+                "<b>Cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
@@ -368,10 +368,10 @@ def story():
                [L("Look", "Aspecto"),
                 L("Colour boost for dull footage · white balance corrected · fixes for dark or grainy footage · skin softening · "
                   "light beautify · teeth whitening · background blur that keeps products sharp · pixelated faces of other people · a part in "
-                  "black and white · a slow push in on your face · a look that changes on a finger snap · result first, then rewind · punch-in zooms · Log conversion",
+                  "black and white · a slow push in on your face · a look that changes on a finger snap · result first, then rewind · freeze with your name · clones of you · punch-in zooms · Log conversion",
                   "Realce de color para material apagado · balance de blancos corregido · arreglos para material oscuro o con grano · "
                   "suavizado de piel · embellecido ligero · blanqueado de dientes · desenfoque de fondo que mantiene nítidos los "
-                  "productos · caras de otras personas pixeladas · una parte en blanco y negro · un acercamiento lento a tu cara · un look que cambia con un chasquido · el resultado primero y rebobinar · "
+                  "productos · caras de otras personas pixeladas · una parte en blanco y negro · un acercamiento lento a tu cara · un look que cambia con un chasquido · el resultado primero y rebobinar · congelar con tu nombre · clones tuyos · "
                   "zooms rápidos · conversión de Log")],
                [L("Sound", "Sonido"),
                 L("Background noise and hum removal · voice polish · voice leveling · sound effects (pop, whoosh, sparkle, cash register, camera shutter), "

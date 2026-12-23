@@ -3796,6 +3796,126 @@ class SkillTest(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn(message, bad.stderr)
 
+    def test_90e_freeze_and_pop_out(self):
+        try:
+            import numpy as np
+            from PIL import Image, ImageDraw
+        except ImportError:
+            self.skipTest("needs numpy and Pillow")
+        font = next((p for p in ("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", "C:/Windows/Fonts/arialbd.ttf",
+                                 "/System/Library/Fonts/Supplemental/Arial Bold.ttf") if Path(p).exists()), None)
+        if not font:
+            self.skipTest("no bold font found")
+        folder = self.dir / "freeze"
+        folder.mkdir(exist_ok=True)
+        w, h, fps = 270, 480, 30000 / 1001
+        for name, back, body in (("shot", (120, 170, 120), (60, 60, 160)), ("mask", (255,) * 3, (0,) * 3)):
+            img = Image.new("RGB", (w, h), back)
+            d = ImageDraw.Draw(img)
+            d.ellipse((92, 120, 178, 240), fill=body)
+            d.rounded_rectangle((45, 252, 225, 560), radius=42, fill=body)
+            d.rectangle((118, 220, 152, 265), fill=body)
+            img.save(folder / f"{name}.png")
+        ff = lambda *a: run(["ffmpeg", "-v", "error", "-y", *a], cwd=folder)
+        ff("-loop", "1", "-framerate", "30000/1001", "-t", "4", "-i", "shot.png", "-f", "lavfi", "-i", "sine=d=4", "-vf",
+           "scale=out_color_matrix=bt709:out_range=tv,format=yuv420p", "-c:v", "libx264", "-crf", "6", "-c:a", "pcm_s16le", "in.mov")
+        ff("-loop", "1", "-framerate", "30000/1001", "-t", "4", "-i", "mask.png", "-vf", "format=gray", "-c:v", "ffv1", "bgmask.mkv")
+        ff("-i", "in.mov", "voice.wav")
+        words = [["soy", 1.0, 1.3], ["Sofía", 1.3, 1.9], ["y", 2.4, 2.5]]
+        (folder / "cut.json").write_text(json.dumps({"segments": [{"start": 1.0, "end": 2.5, "words": [
+            {"word": x, "start": s, "end": e} for x, s, e in words]}]}), "utf-8")
+        (folder / "captions.json").write_text(json.dumps([{"start": 1.0, "end": 2.5, "text": "soy Sofía y",
+                                                           "words": [[s, e, x] for x, s, e in words]}]), "utf-8")
+        args = ["in.mov", "--say", "soy sofia", "--title", "SOFÍA", "--line", "24,90 €", "--font", font, "--hold", "1.2",
+                "--accent-color", "#FF0000", "--voice", "voice.wav", "--transcript", "cut.json", "--out", "freeze.mov"]
+        script("freeze.py", *args, "--check", cwd=folder)
+        self.assertTrue((folder / "freeze-check.png").exists())
+        self.assertFalse((folder / "freeze.mov").exists())
+        script("freeze.py", *args, cwd=folder)
+        info = json.loads((folder / "freeze.json").read_text("utf-8"))
+        cut, added = round(info["at"] * fps), round(1.2 * fps)
+        self.assertTrue(1.9 < info["at"] < 2.4)                                        # after the phrase, before the next word
+        before, f = self.gray_frames(folder / "in.mov"), self.gray_frames(folder / "freeze.mov")
+        self.assertEqual(len(f), len(before) + added)
+        self.assertLess(np.abs(f[:cut] - before[:cut]).mean(), 1.5)                     # untouched before and after
+        self.assertLess(np.abs(f[cut + added:] - before[cut:]).mean(), 1.5)
+        held = f[cut + added // 2]
+        self.assertLess(held[20:60, 10:60].mean(), 0.75 * before[0][20:60, 10:60].mean())    # the room went dark,
+        self.assertLess(np.abs(held[190:200, 125:145] - before[0][190:200, 125:145]).mean(), 8)   # the person didn't,
+        self.assertGreater((held[100:235] > 235).all(axis=2).sum(), 100)                # they have a white outline,
+        red = (held[..., 0] > 200) & (held[..., 1] < 70) & (held[..., 2] < 70)
+        self.assertGreater(red.sum(), 300)                                             # and the label is there,
+        self.assertFalse(red[:235].any())                                              # below the face
+        said = json.loads((folder / "cut-fz.json").read_text("utf-8"))["segments"][0]
+        self.assertEqual([x["start"] for x in said["words"][:2]], [1.0, 1.3])
+        self.assertAlmostEqual(said["words"][2]["start"], 2.4 + info["shift"], places=2)
+        self.assertEqual(said["start"], 1.0)
+        self.assertAlmostEqual(said["end"], 2.5 + info["shift"], places=2)
+        self.assertAlmostEqual(probe_audio(folder / "voice-fz.wav")[2], 4 + info["shift"], delta=0.05)
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "freeze.py"), "in.mov", "--at", "3.99", "--title", "X", "--font", font],
+                             cwd=folder, capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("too close to its end", bad.stderr)
+
+    def test_90f_clones_in_one_shot(self):
+        try:
+            import cv2  # noqa: F401
+            import numpy as np
+        except ImportError:
+            self.skipTest("needs numpy and OpenCV")
+        folder = self.dir / "clones"
+        folder.mkdir(exist_ok=True)
+        w, h, fps, secs = 270, 480, 30, 7
+
+        def take(name, color, middle, says, half=45, move=0):
+            rng = np.random.default_rng(5)
+            room = np.full((h, w + 20, 3), 170, np.uint8)
+            for _ in range(140):
+                x, y = int(rng.integers(0, w)), int(rng.integers(0, h - 40))
+                room[y:y + int(rng.integers(8, 40)), x:x + int(rng.integers(6, 24))] = rng.integers(60, 210, 3)
+            room = room[:, 10 + move:10 + move + w]
+            frames = []
+            for n in range(secs * fps):
+                shot, sway = room.copy(), int(6 * np.sin(n / 9))
+                shot[190 + sway // 2:, middle - half + sway:middle + half + sway] = color
+                shot[230 + sway:240 + sway, middle - 10 + sway:middle + 10 + sway] = 255 - np.array(color)
+                frames.append(shot.tobytes())
+            t = np.arange(secs * 48000) / 48000
+            sound = 0.001 * rng.standard_normal(len(t))
+            for a, b in says:
+                sound[(t > a) & (t < b)] += 0.3 * np.sin(2 * np.pi * 220 * t[(t > a) & (t < b)])
+            (folder / f"{name}.pcm").write_bytes((sound * 32000).astype("<i2").tobytes())
+            subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30", "-i", "-",
+                            "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", f"{name}.pcm", "-c:v", "libx264", "-preset", "veryfast",
+                            "-crf", "8", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", f"{name}.mov"], input=b"".join(frames), cwd=folder,
+                           check=True)
+
+        take("l", (200, 40, 40), 65, [(0.6, 1.8), (3.6, 4.6)])
+        take("r", (40, 40, 200), 205, [(2.3, 3.9), (5.1, 6.0)])                         # answers a little too soon
+        out = script("clones.py", "r.mov", "l.mov", cwd=folder)                         # given the wrong way round
+        self.assertIn("From left to right: l.mov, r.mov", out)
+        self.assertNotIn("WARN", out)                                                  # shifted until nobody talks over the other
+        f = self.gray_frames(folder / "clones.mov")
+        self.assertGreater(len(f), 5 * fps)
+        red, blue = (f[..., 0] > 160) & (f[..., 2] < 90), (f[..., 2] > 160) & (f[..., 0] < 90)
+        self.assertGreater(red[:, 260:, :110].mean(axis=(1, 2)).min(), 0.6)            # both whole, in every frame,
+        self.assertGreater(blue[:, 260:, 160:].mean(axis=(1, 2)).min(), 0.6)
+        alone = self.gray_frames(folder / "l.mov")
+        self.assertLess(np.abs(f[10, :150] - alone[10, :150]).mean(), 3)               # in a room without a join
+        # one recording, a stretch for each; three clones are ordered too
+        run(["ffmpeg", "-v", "error", "-y", "-i", "l.mov", "-i", "r.mov", "-filter_complex", "[0:v][0:a][1:v][1:a]concat=n=2:v=1:a=1[v][a]",
+             "-map", "[v]", "-map", "[a]", "-c:v", "libx264", "-crf", "8", "-c:a", "pcm_s16le", "day.mov"], cwd=folder)
+        out = script("clones.py", "day.mov@0-7", "day.mov@7-14", "--check", cwd=folder)
+        self.assertIn("clones-check.png", out)
+        self.assertTrue((folder / "clones-check.png").exists())
+        # people who touch are said, and so is a take in which nobody moves
+        take("wide", (40, 40, 200), 150, [(2.3, 3.4)], half=70)
+        self.assertIn("touch or cross", script("clones.py", "l.mov", "wide.mov", "--check", cwd=folder))
+        run(["ffmpeg", "-v", "error", "-y", "-loop", "1", "-framerate", "30", "-t", "7", "-i", "clones-check.png", "-vf", f"scale={w}:{h}",
+             "-pix_fmt", "yuv420p", "still.mov"], cwd=folder)
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "clones.py"), "l.mov", "still.mov"], cwd=folder, capture_output=True,
+                             text=True, encoding="utf-8")
+        self.assertIn("nobody moves", bad.stderr)
+
     def test_60_cutout_keeps_ready_made_cutouts(self):
         from PIL import Image, ImageDraw
         folder = self.dir / "cutout"

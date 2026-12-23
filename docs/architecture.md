@@ -24,7 +24,7 @@ plugins/video-editor/
     references/            details Claude reads only when a video needs them: setup, fillers,
                            Log footage, sound, retouch and blur, graphics, covers, brand sheet, batches of several videos,
                            scripts, cameras, a brand's look defaults (brand-defaults.md), white balance, black and white
-                           and push in (look.md), the snap change and the rewind opening (transitions.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
+                           and push in (look.md), the snap change, the rewind opening, the freeze and the clones (transitions.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
                            hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), videos with no one on camera (faceless.md), a cut-out sticker presenter made from photos (cutout-presenter.md), voiceless videos of short takes (voiceless.md), notes on a stretch of a video (review.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
     project-template.md    becomes project.md in each video's folder, so an edit can continue later
     support.json           where reports go: the GitHub page and, if set, an email address
@@ -47,6 +47,8 @@ plugins/video-editor/
       orbit.py             products, logos, emojis or words circling the speaker, in front and then behind (same mask)
       snapchange.py        joins takes on a finger snap or a covered lens, with the background lined up and the light evened out
       rewind.py            opens the video on its result and rewinds to the start, moving the voice and transcript with it
+      freeze.py            freezes the video on a gesture: dark room, the speaker as a cut-out, a name or a product and its price
+      clones.py            several of the same person in one shot: finds the line between them and who talks when
       pushin.py            a slow, smooth push in on your face at a key line, keeping your head in the frame
       reframe.py           turns a wide video into a vertical one for Shorts, following you like a camera operator
       chapters.py          YouTube chapters for the description, checked against YouTube's rules

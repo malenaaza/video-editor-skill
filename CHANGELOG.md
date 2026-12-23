@@ -17,8 +17,12 @@ What each update of the video-editor skill brings. Newest first.
   when the camera moved a little, evens out a small change of light, and says when a take has to be filmed again.
 - **Result first, then rewind.** `rewind.py` opens the video on its result for a second, rewinds to the first frame with an
   old-tape look, and moves the voice and the transcript with the picture, so captions stay on their words.
-- A guide for both, with what to film and how to show an effect off in a video: `references/transitions.md`. Both were
-  tested on generated clips, not yet on real footage.
+- **Freeze and pop-out.** The video stops on a gesture, the room goes dark and grey, and you stand out as a cut-out with a white
+  outline while your name, or a product and its price, slams in (`freeze.py`). The voice and the transcript move with it.
+- **Clones.** Two to four of you in one shot, talking to each other (`clones.py`). It finds a line between the takes that nobody
+  crosses, says when somebody does, and shifts the takes so they talk over each other as little as possible.
+- A guide for these four, with what to film and how to show an effect off in a video: `references/transitions.md`. They were
+  tested on drawn clips, not yet on real footage.
 
 ## 2026-12-23 · version 2.29.4
 

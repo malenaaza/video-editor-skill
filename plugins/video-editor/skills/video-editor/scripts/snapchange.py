@@ -66,6 +66,17 @@ def probe(path):
             "sound": any(s["codec_type"] == "audio" for s in info["streams"])}
 
 
+def same_format(infos):
+    """Stops when takes can't be joined as they are."""
+    first = infos[0]
+    for i in infos:
+        if i["transfer"] in ("arib-std-b67", "smpte2084"):
+            fail(f"{i['file']} is HDR: run conform.py on it first.")
+        if (i["w"], i["h"]) != (first["w"], first["h"]) or i["fps"] != first["fps"]:
+            fail(f"{i['file']} is {i['w']}x{i['h']} at {float(i['fps']):.3f} fps and {first['file']} {first['w']}x{first['h']} at "
+                 f"{float(first['fps']):.3f}: run conform.py {i['file']} --like {first['file']} first.")
+
+
 # ---- finding the moment ---------------------------------------------------------------------------------------------
 
 def snaps_in(samples, rate=RATE):
@@ -153,12 +164,7 @@ def find(a):
         fail("Give two takes or more: before the change and after it.")
     infos = [probe(t) for t in a.takes]
     first = infos[0]
-    for i in infos:
-        if i["transfer"] in ("arib-std-b67", "smpte2084"):
-            fail(f"{i['file']} is HDR: run conform.py on it first.")
-        if (i["w"], i["h"]) != (first["w"], first["h"]) or i["fps"] != first["fps"]:
-            fail(f"{i['file']} is {i['w']}x{i['h']} at {float(i['fps']):.3f} fps and {first['file']} {first['w']}x{first['h']} at "
-                 f"{float(first['fps']):.3f}: run conform.py {i['file']} --like {first['file']} first.")
+    same_format(infos)
     n = len(infos)
     if a.at:
         if len(a.at) != 2 * (n - 1):
@@ -279,7 +285,7 @@ def shared(moves, w, h):
     return [np.linalg.inv(mean) @ m for m in moves]
 
 
-def light_change(a, b, move):
+def light_change(a, b, move, middle=True):
     """(brightness factor, blue shift, red shift) that takes picture b to picture a, from the parts of the background that
     are the same in both. None when too little of it is."""
     import cv2
@@ -288,7 +294,8 @@ def light_change(a, b, move):
     size = (max(1, w // 8), max(1, h // 8))
     a, b = (np.stack([cv2.resize(p, size, interpolation=cv2.INTER_AREA) for p in s]).astype(float) for s in (a, b))
     good = (a[0] > 40) & (a[0] < 225) & (b[0] > 40) & (b[0] < 225)
-    good[:, int(size[0] * 0.25):int(size[0] * 0.75)] = False       # the speaker is in the middle
+    if middle:
+        good[:, int(size[0] * 0.25):int(size[0] * 0.75)] = False   # the speaker is in the middle
     if good.sum() < 0.05 * good.size:
         return None
     ratio = (a[0][good] - 16) / (b[0][good] - 16)
@@ -338,7 +345,7 @@ def match_takes(infos, takes, by, fps, align, light):
             moves[k] = moves[k - 1] @ move
         if not light:
             continue
-        change = light_change(a, b, move)
+        change = light_change(a, b, move, middle=by != "clones")
         if change is None:
             print(f"WARN change {k}: the light could not be compared; look at the background at the change.")
         elif abs(change[0] - 1) > MAX_LIGHT or max(abs(change[1]), abs(change[2])) > 12:
@@ -353,6 +360,13 @@ def match_takes(infos, takes, by, fps, align, light):
 
 # ---- joining --------------------------------------------------------------------------------------------------------
 
+def light_filter(change):
+    """Colour scales with brightness (or skin turns pale or yellow), round the middle of its range."""
+    f, u, v = change
+    colour = lambda move: f"clip((val-(maxval+minval)/2)*{f:.4f}+(maxval+minval)/2+{move / 224:.5f}*(maxval-minval),minval,maxval)"
+    return f"lutyuv=y='clip((val-minval)*{f:.4f}+minval,minval,maxval)':u='{colour(u)}':v='{colour(v)}'"
+
+
 def build_filter(infos, takes, moves, lights, zoom, fps, sound):
     lines = []
     w, h = infos[0]["w"], infos[0]["h"]
@@ -363,10 +377,7 @@ def build_filter(infos, takes, moves, lights, zoom, fps, sound):
             pts = ":".join(f"x{i}={x:.3f}:y{i}={y:.3f}" for i, (x, y) in enumerate(corners(moves[k], zoom, w, h)))
             vf.append(f"format=yuv444p,perspective={pts}:interpolation=cubic:sense=source")
         if lights[k]:
-            f, u, v = lights[k]
-            # colour scales with brightness (or skin turns pale or yellow), round the middle of its range
-            colour = lambda move: f"clip((val-(maxval+minval)/2)*{f:.4f}+(maxval+minval)/2+{move / 224:.5f}*(maxval-minval),minval,maxval)"
-            vf.append(f"lutyuv=y='clip((val-minval)*{f:.4f}+minval,minval,maxval)':u='{colour(u)}':v='{colour(v)}'")
+            vf.append(light_filter(lights[k]))
         lines.append(f"[{k}:v]" + ",".join(vf) + f",setsar=1,format=yuv420p[v{k}]")
         if sound:
             a0, a1 = t["from_frame"] / float(fps), None if t["to_frame"] is None else t["to_frame"] / float(fps)

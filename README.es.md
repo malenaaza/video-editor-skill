@@ -36,6 +36,8 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 - Nuevo: cosas que giran a tu alrededor (el efecto órbita): productos, logos, emojis o palabras pasan por delante de tu pecho y luego por detrás de tu cabeza, sin cruzarse con tu cara; en los vídeos con tu recorte, también puedes girar tú alrededor de un globo terráqueo
 - Nuevo: tu look, tu ropa o tu producto cambia con un chasquido de dedos (o al tapar el objetivo): dos tomas unidas en el fotograma exacto, con el fondo alineado y la luz igualada si la cámara se movió un poco
 - Nuevo: abre con el resultado y rebobina hasta el principio como una cinta antigua, para que se vea adónde va el vídeo
+- Nuevo: congelar y destacar: el vídeo se para en un gesto, la habitación se oscurece y tu figura recortada resalta con tu nombre, o un producto y su precio, como en la presentación de una película
+- Nuevo: clones: de dos a cuatro como tú en el mismo plano, hablando entre sí, unidos por una línea que nadie cruza y ajustados para que no se pisen al hablar
 - Un paquete listo para publicar para cada vídeo: texto, hashtags y fotograma de portada, o una portada con fotos de tus productos (eliges el fotograma de portada mientras editas; las imágenes de producto ya recortadas se usan tal cual)
 
 ### Aspecto, retoque y cámaras

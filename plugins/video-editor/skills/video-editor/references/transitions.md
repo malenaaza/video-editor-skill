@@ -1,7 +1,8 @@
-# The snap change, and result first then rewind
+# Big effects: snap change, rewind, freeze and pop-out, clones
 
 Read this when the user wants their look, outfit or product to change on a snap (or as they cover the lens), or a video
-that opens on the result and rewinds to the start. One of them is enough for a video; the two work together when the
+that opens on the result and rewinds to the start, a freeze with their name or a product, or several of them in one shot.
+One of them is enough for a video; the first two work together when the
 rewind opens a video whose payoff is the snap change.
 
 ## The snap change
@@ -54,10 +55,50 @@ from the beginning. Don't use it when the two look the same, or when the first l
    keep the two together under 2.5 s. `--look clean` is a plain rewind without the tape look.
 5. **Check** the opening frame (it is also the first thing seen in the feed) and that the first word after the rewind is whole.
 
+## Freeze and pop-out
+
+On a gesture (pointing at the camera, holding a product up) everything stops: the room goes dark and grey, the speaker becomes
+a cut-out with a white outline, and a name or a product and its price slams in. Then it all moves again. One normal take is
+enough. Never guess a price.
+
+1. **When:** in step 9, on `retouched.mp4` (or after the letters behind the speaker and the orbit, on their file), before the
+   captions: they would freeze too. For the draft, run the same command on `clean.mp4`.
+2. **Pick the moment** with the user: between two words, eyes open, the gesture complete, some room visible around them. Leave a
+   short pause after the line that names it.
+3. `<face python> -I <skill>/scripts/freeze.py retouched.mp4 --say "soy Sofía" --title "SOFÍA" --line "Makeup & IA"
+   --font <brand font file> --accent-color "<accent>" --caption-top <caption area> --voice <leveled voice.wav> --transcript
+   <cut voice.json> --encoder "<in-between encoder>" --check` writes `freeze-check.png`. Look at the hair, the hands and the
+   label with the user, then run it without `--check`.
+4. **Rough hair or a missing hand?** `freeze.py still retouched.mp4 --at <the second it printed>` writes the frame;
+   cut it out with `scripts/cutout.py` (`references/cutout-presenter.md`, 2) without trimming it, and add `--cutout <file>`.
+5. Go on with `freeze.mp4` and the `-fz` voice and transcript. **What comes after the freeze is later** by the "shift" in
+   `freeze.json`; what comes before it isn't. The camera shutter and the pop are already in the sound (`--sound none` leaves
+   them out). No captions during the freeze.
+
+## Clones
+
+Two to four of the same person in one shot, talking to each other ("me before coffee, me after").
+
+**Before filming,** tell the user once: tripod, focus, exposure and white balance locked, light that doesn't change (no sun and
+clouds); one take per clone, each in their own place, with a hand's width of empty wall between them that nobody enters, not even
+with a shadow. Act the listening too: look at where the other one will be. **Leave silence for the others' lines:** read them
+in your head, or play them in an earphone. One long recording, moving from place to place, works as well. Different clothes
+make it clearer.
+
+1. If the brand retouches the skin or blurs the background, do it on each take before joining: both follow one face only. Run
+   `conform.py` on each take after the first.
+2. `<face python> -I <skill>/scripts/clones.py left.mov right.mov --check` (or `day.mov@4.0-21.5 day.mov@30-48`). It finds the
+   line between them, shifts the takes so they talk over each other as little as possible, and prints who talks when. Look at
+   `clones-check.png` and act on the WARN lines: where they touch the line, somebody will look cut; leave that moment out or
+   film again. `--delay` sets the shifts by hand.
+3. Run it without `--check`, watch the result once whole, and use `clones.mov` as the main recording: transcribe and cut as
+   usual. The pauses between lines come out for everyone at once, which is what makes the dialogue quick. Don't use `reframe.py`,
+   a push in or an orbit on it: they follow one person.
+
 ## Showing an effect off
 
 When the video is about the effect itself: open on the effect at its best in the first second, then the same moment without it
 ("this is what I filmed"), then the effect again, with one line on how to ask for it. Render that stretch once with and once
 without the effect from the same cut, so nothing else differs. One effect per video.
 
-Tested on generated clips (a camera that moved, a change of light, a variable number of takes), not yet on real footage.
+All four were tested on drawn clips (a camera that moved, a change of light, several takes), not yet on real footage.

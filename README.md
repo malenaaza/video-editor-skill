@@ -37,6 +37,8 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - New: things circling you (the orbit effect): products, logos, emojis or words go round you, in front of your chest and then behind your head, without crossing your face; in cut-out videos, you can circle a globe too
 - New: your look, outfit or product changes on a finger snap (or when you cover the lens): two takes joined on the exact frame, with the background lined up and the light evened out if the camera moved a little
 - New: open on the result, then rewind to the start like an old tape, so people see where the video is going
+- New: freeze and pop-out: the video stops on a gesture, the room goes dark and you stand out as a cut-out with your name, or a product and its price, like the introduction of a film
+- New: clones: two to four of you in one shot, talking to each other, joined along a line nobody crosses and shifted so they don't talk over each other
 - A ready-to-post pack for each video: caption, hashtags and cover frame, or a cover with pictures of your products (you choose the cover frame while you edit; product images already cut out are used as they are)
 
 ### Look, retouch and cameras
