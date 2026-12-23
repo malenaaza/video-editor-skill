@@ -12,6 +12,13 @@ What each update of the video-editor skill brings. Newest first.
 - **Orbit in cut-out presenter Reels.** Your cut-out (in a car, for example) comes out from behind a globe, crosses in front
   with a gold trail and goes behind again; or stickers circle you. A new `orbit` item in `StickerReel` and `stickerreel.py`,
   with a soft whoosh. Copy the new `StickerReel.tsx` into your Remotion project to use it.
+- **Snap change.** Snap your fingers (or cover the lens) and your look, outfit or product changes on that frame.
+  `snapchange.py` finds the snap in the sound of two or more takes, joins them on the exact frame, lines the background up
+  when the camera moved a little, evens out a small change of light, and says when a take has to be filmed again.
+- **Result first, then rewind.** `rewind.py` opens the video on its result for a second, rewinds to the first frame with an
+  old-tape look, and moves the voice and the transcript with the picture, so captions stay on their words.
+- A guide for both, with what to film and how to show an effect off in a video: `references/transitions.md`. Both were
+  tested on generated clips, not yet on real footage.
 
 ## 2026-12-23 · version 2.29.4
 

@@ -3643,6 +3643,159 @@ class SkillTest(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn(said, bad.stderr)
 
+    def make_take(self, folder, name, color, seconds, snap=None, cover=None, move=(0, 0), light=1.0, rate="30000/1001"):
+        """A drawn take: shelves behind a figure in `color`, a voice-like tone, a snap at `snap`, the lens covered."""
+        import numpy as np
+        rng = np.random.default_rng(5)
+        fps = eval(rate)
+        w, h = 270, 480
+        room = np.full((h + 120, w + 120, 3), 170.0)
+        for _ in range(140):
+            x, y = int(rng.integers(0, w + 90)), int(rng.integers(0, h + 80))
+            room[y:y + int(rng.integers(8, 40)), x:x + int(rng.integers(6, 24))] = rng.integers(60, 210, 3)
+        room[180:560, 130:260] = color
+        x0, y0 = 60 + move[0], 60 + move[1]
+        shot = np.clip(room[y0:y0 + h, x0:x0 + w] * light, 0, 255).astype(np.uint8)
+        t = np.arange(int(seconds * 48000)) / 48000
+        sound = 0.002 * rng.standard_normal(len(t))
+        for s0 in np.arange(0.3, seconds - 0.4, 0.5):
+            if snap is None or abs(s0 + 0.15 - snap) > 0.5:
+                on = (t > s0) & (t < s0 + 0.3)
+                sound[on] += 0.3 * np.sin(2 * np.pi * 210 * t[on]) * np.sin(np.pi * (t[on] - s0) / 0.3)
+        if snap is not None:
+            k = int(snap * 48000)
+            sound[k:k + 2400] += 0.6 * np.exp(-np.arange(2400) / 280) * rng.standard_normal(2400)
+        (folder / f"{name}.pcm").write_bytes((np.clip(sound, -1, 1) * 32000).astype("<i2").tobytes())
+        frames = b"".join((shot // 20 if cover and cover[0] <= n / fps < cover[1] else shot).tobytes()
+                          for n in range(round(seconds * fps)))
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", rate, "-i",
+                        "-", "-f", "s16le", "-ar", "48000", "-ac", "1", "-i", f"{name}.pcm", "-c:v", "libx264", "-crf", "8",
+                        "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", f"{name}.mov"], input=frames, cwd=folder, check=True)
+
+    def gray_frames(self, path, w=270, h=480):
+        import numpy as np
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             capture_output=True, check=True).stdout
+        return np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).astype(int)
+
+    def test_90c_the_look_changes_on_the_snap(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("needs numpy")
+        folder = self.dir / "snapchange"
+        folder.mkdir(exist_ok=True)
+        fps = 30000 / 1001
+        self.make_take(folder, "one", (200, 40, 40), 3.0, snap=2.2)
+        self.make_take(folder, "two", (40, 200, 40), 3.0, snap=0.95)
+        self.make_take(folder, "mid", (40, 40, 200), 4.0, snap=0.95)
+        (folder / "cuts.json").write_text(json.dumps({"remove": [[0.1, 0.2, "um"]], "protect": [[2.5, 2.6, "mine"]]}), "utf-8")
+        script("snapchange.py", "find", "one.mov", "two.mov", cwd=folder)
+        takes = json.loads((folder / "snaps.json").read_text("utf-8"))["takes"]
+        self.assertAlmostEqual(takes[0]["to_frame"], int(2.2 * fps), delta=1)          # the snap, not the voice
+        self.assertAlmostEqual(takes[1]["from_frame"], int(0.95 * fps), delta=1)
+        self.assertTrue((folder / "snap-check.png").exists())
+        out = script("snapchange.py", "build", cwd=folder)
+        f = self.gray_frames(folder / "snapped.mov")
+        change = takes[0]["to_frame"]
+        self.assertEqual(len(f), change + round(3.0 * fps) - takes[1]["from_frame"])
+        body = f[:, 300:400, 90:180].mean(axis=(1, 2))
+        self.assertGreater(body[change - 1][0], body[change - 1][1] + 80)                # one look up to the frame before,
+        self.assertGreater(body[change][1], body[change][0] + 80)                        # the next one from the very next frame
+        self.assertLess(np.abs(f[change, :, :60] - f[change - 1, :, :60]).mean(), 2)     # and the room doesn't move
+        cuts = json.loads((folder / "cuts.json").read_text("utf-8"))
+        self.assertEqual(len(cuts["protect"]), 2)                                        # added to what was there
+        self.assertEqual(cuts["remove"], [[0.1, 0.2, "um"]])
+        a, b, _ = cuts["protect"][1]
+        self.assertTrue(a < change / fps < b)
+        run(["ffmpeg", "-v", "error", "-y", "-i", "snapped.mov", "snapped.wav"], cwd=folder)
+        self.assertAlmostEqual(probe_audio(folder / "snapped.wav")[2], len(f) / fps, delta=0.05)
+        # three takes with times by hand; the middle one is used between its two
+        script("snapchange.py", "find", "one.mov", "mid.mov", "two.mov", "--at", "2.2", "0.95", "3.0", "0.95", cwd=folder)
+        script("snapchange.py", "build", "--out", "three.mov", "--cuts", "c3.json", cwd=folder)
+        self.assertEqual(len(json.loads((folder / "c3.json").read_text("utf-8"))["protect"]), 2)
+        f3 = self.gray_frames(folder / "three.mov")
+        self.assertGreater(f3[change + 20, 300:400, 90:180, 2].mean(), 150)
+        # the lens covered: the cut is inside the dark, so the change is never seen
+        self.make_take(folder, "c1", (200, 40, 40), 3.0, cover=(2.0, 3.0))
+        self.make_take(folder, "c2", (40, 200, 40), 3.0, cover=(0.0, 0.8))
+        script("snapchange.py", "find", "c1.mov", "c2.mov", "--by", "cover", cwd=folder)
+        script("snapchange.py", "build", "--out", "covered.mov", "--cuts", "c4.json", cwd=folder)
+        covered = self.gray_frames(folder / "covered.mov")
+        n = json.loads((folder / "snaps.json").read_text("utf-8"))["takes"][0]["to_frame"]
+        self.assertLess(covered[n - 1:n + 1].mean() if n else 0, 90)
+        # a take without a snap is said, not guessed
+        self.make_take(folder, "none", (200, 40, 40), 3.0)
+        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "snapchange.py"), "find", "none.mov", "two.mov"], cwd=folder,
+                             capture_output=True, text=True, encoding="utf-8")
+        self.assertIn("no clear snap", bad.stderr)
+        try:
+            import cv2  # noqa: F401
+        except ImportError:
+            self.assertIn("no OpenCV", out)
+            return
+        # a camera that moved and a darker room: lined up and evened out
+        self.make_take(folder, "moved", (40, 200, 40), 3.0, snap=0.95, move=(7, -5), light=0.92)
+        script("snapchange.py", "find", "one.mov", "moved.mov", cwd=folder)
+        out = script("snapchange.py", "build", "--out", "lined.mov", "--cuts", "c5.json", cwd=folder)
+        self.assertIn("lined up", out)
+        self.assertIn("evened out", out)
+        f = self.gray_frames(folder / "lined.mov")
+        self.assertLess(np.abs(f[change, :, :60] - f[change - 1, :, :60]).mean(), 7)
+        script("snapchange.py", "build", "--out", "plain.mov", "--cuts", "c6.json", "--no-align", "--no-light", cwd=folder)
+        p = self.gray_frames(folder / "plain.mov")
+        self.assertGreater(np.abs(p[change, :, :60] - p[change - 1, :, :60]).mean(), 14)  # what it would look like without
+        # moved too far: it says to film again and leaves the picture alone
+        self.make_take(folder, "far", (40, 200, 40), 3.0, snap=0.95, move=(50, 0))
+        script("snapchange.py", "find", "one.mov", "far.mov", cwd=folder)
+        self.assertIn("moved too much", script("snapchange.py", "build", "--out", "far-out.mov", "--cuts", "c7.json", cwd=folder))
+
+    def test_90d_the_result_first_then_a_rewind(self):
+        try:
+            import numpy as np
+        except ImportError:
+            self.skipTest("needs numpy")
+        folder = self.dir / "rewind"
+        folder.mkdir(exist_ok=True)
+        fps, total, w, h = 30000 / 1001, 240, 270, 480
+        frames = b"".join(np.full((h, w, 3), 20 + n * 200 // total, np.uint8).tobytes() for n in range(total))   # brighter with time
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgb24", "-s", f"{w}x{h}", "-r", "30000/1001",
+                        "-i", "-", "-f", "lavfi", "-i", f"sine=f=400:d={total / fps}", "-c:v", "libx264", "-crf", "4", "-pix_fmt",
+                        "yuv420p", "-c:a", "pcm_s16le", "clean.mov"], input=frames, cwd=folder, check=True)
+        run(["ffmpeg", "-v", "error", "-y", "-i", "clean.mov", "voice.wav"], cwd=folder)
+        (folder / "cut.json").write_text(json.dumps({"language": "es", "segments": [{"id": 0, "start": 0.5, "end": 1.0, "words": [
+            {"word": " hola", "start": 0.5, "end": 1.0}]}]}), "utf-8")
+        for look in ("clean", "tape"):
+            (folder / "rewind.json").unlink(missing_ok=True)
+            script("rewind.py", "clean.mov", "--result", "6", "--voice", "voice.wav", "--transcript", "cut.json", "--look", look,
+                   cwd=folder)
+            f = self.gray_frames(folder / "clean-rw.mov")
+            held, back = 30, 27
+            self.assertEqual(len(f), total + held + back, look)                          # not one frame more or less
+            level = f.mean(axis=(1, 2, 3))
+            original = self.gray_frames(folder / "clean.mov").mean(axis=(1, 2, 3))
+            self.assertAlmostEqual(level[0], original[180], delta=1.5)                  # opens on the result
+            self.assertLess(np.abs(level[held + back:] - original).max(), 1.5)           # then the whole video from its first frame
+        self.assertGreater(np.abs(f[held + 5] - f[held + 5].mean()).max(), 40)           # the tape look is there,
+        script("rewind.py", "clean.mov", "--result", "6", "--look", "clean", "--out", "plain.mov", cwd=folder)
+        level = self.gray_frames(folder / "plain.mov").mean(axis=(1, 2, 3))[held:held + back]
+        self.assertTrue((np.diff(level) < 0.5).all())                                    # the plain one only goes backwards,
+        self.assertGreater(level[0] - level[-1], 140)                                    # over the whole video,
+        self.assertGreater(abs(level[14] - level[13]), 1.5 * abs(level[1] - level[0]))   # and slower at its ends
+        shift = json.loads((folder / "rewind.json").read_text("utf-8"))["shift"]
+        self.assertAlmostEqual(shift, (held + back) / fps, places=3)
+        said = json.loads((folder / "cut-rw.json").read_text("utf-8"))
+        self.assertAlmostEqual(said["segments"][0]["words"][0]["start"], 0.5 + shift, places=2)
+        self.assertEqual(said["segments"][0]["id"], 0)
+        self.assertAlmostEqual(probe_audio(folder / "voice-rw.wav")[2], total / fps + shift, delta=0.03)
+        for args, message in ((["--result", "0.2"], "too close to the start"), (["--result", "60"], "after the video ends"),
+                              (["--result", "6", "--voice", "short.wav"], "same cut")):
+            run(["ffmpeg", "-v", "error", "-y", "-i", "voice.wav", "-t", "2", "short.wav"], cwd=folder)
+            bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "rewind.py"), "clean.mov", "--out", "bad.mov", *args],
+                                 cwd=folder, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn(message, bad.stderr)
+
     def test_60_cutout_keeps_ready_made_cutouts(self):
         from PIL import Image, ImageDraw
         folder = self.dir / "cutout"
