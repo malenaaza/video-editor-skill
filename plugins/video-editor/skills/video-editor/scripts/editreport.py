@@ -24,8 +24,8 @@ from fractions import Fraction
 from pathlib import Path
 
 sys.stdout.reconfigure(encoding="utf-8")
-RETAKE = re.compile(r"retake|take|toma|repet|repeat|restart|redo", re.I)
-FILLER = re.compile(r"\bum+\b|\buh+\b|\beh+\b|\bmm+\b|filler|muletilla|hum|ehh|e+h|vale|like", re.I)
+RETAKE = re.compile(r"\b(?:re)?takes?\b|\btomas?\b|repet|repeat|restart|\bredo|false start", re.I)
+FILLER = re.compile(r"\bu+m+\b|\bu+h+\b|\be+h+m*\b|\bm{2,}\b|\bh+m+\b|filler|muletilla|\bhum(?:s|ming)?\b|\bvale\b|\blike\b", re.I)
 
 
 def probe(path):

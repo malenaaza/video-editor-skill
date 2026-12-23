@@ -2,6 +2,23 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.29.4
+
+### Fixed
+- **Picture and sound could come apart in videos from a phone or a screen recorder.** They save a variable frame rate, and
+  the cut picked frames by number as if the rate were steady (up to 0.9 s off in a test clip). `cutplan.py` now puts the
+  picture on a steady rate first, and says which. Zooms on screen recordings (`screen.py zoom`) get the same fix.
+- **Word endings clipped when the sound starts a little after the picture** (some phones): the pause finder was early by
+  that delay. Recordings where the picture starts after the sound were off by the delay too. Both now cut exactly.
+- **Camera `.ts` and `.MTS` files:** `cutedges.py` no longer reports false problems, and the second camera lands where it should.
+- **The final check stops after three equal failures even though each export has a new name** (`-v2`, `-v3`). Before,
+  each name started the count again, so it never stopped to ask you.
+- **Word fixes can change only the capitals** ("chatgpt" to "ChatGPT"). They were refused as "the same word".
+- **The edit report counts better:** a false start counts as a retake, and notes with words like "behind" or "human" no
+  longer count as fillers.
+
+If a video was already cut from such a recording, build its plan again; steady recordings give the same cut as before.
+
 ## 2026-12-22 · version 2.29.3
 
 ### Fixed

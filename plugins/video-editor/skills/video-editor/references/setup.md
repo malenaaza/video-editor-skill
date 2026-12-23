@@ -139,6 +139,8 @@ python -I <skill>/scripts/wordfixes.py list
 python -I <skill>/scripts/wordfixes.py remove "cupillon"
 ```
 
+A pair can change only the capitals (`add "chatgpt" "ChatGPT"`).
+
 `captions.py` applies it to every video. With Whisper, `transcribe.py` also gives the right spellings to the model as
 a hint, so it often writes them correctly the first time; Parakeet takes no hints, so with Parakeet the list is what
 corrects the captions. Count the corrections over the first two or three videos: if they become a chore with

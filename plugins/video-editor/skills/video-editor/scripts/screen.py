@@ -28,10 +28,13 @@ MediaPipe.
 """
 import argparse
 import json
-import os
 import subprocess
 import sys
 from fractions import Fraction
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from cutplan import steady_rate  # noqa: E402
 
 sys.stdout.reconfigure(encoding="utf-8")
 
@@ -45,6 +48,14 @@ def probe(video):
     info = json.loads(out.stdout)
     s = info["streams"][0]
     return s["width"], s["height"], float(Fraction(s["r_frame_rate"])), float(info["format"]["duration"])
+
+
+def frame_rate(video):
+    """The steady frame rate (a Fraction) to time the zooms on."""
+    out = subprocess.run(["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_entries",
+                          "stream=avg_frame_rate,r_frame_rate", "-of", "json", video], capture_output=True, text=True)
+    s = json.loads(out.stdout)["streams"][0]
+    return steady_rate(s.get("avg_frame_rate"), s.get("r_frame_rate"))
 
 
 # ---- suggest -------------------------------------------------------------------------------------------------------
@@ -190,12 +201,15 @@ def zoom_filter(entries, width, height, move=0.8, max_zoom=2.5):
 
 
 def zoom(a):
-    width, height, fps, _ = probe(a.video)
+    width, height, _, _ = probe(a.video)
+    fraction = frame_rate(a.video)
+    fps = float(fraction)
     entries = json.load(open(a.zooms, encoding="utf-8"))
     if not entries:
         sys.exit(f"{a.zooms} is empty.")
     args, views = zoom_filter(entries, width, height, a.move, a.max_zoom)
-    line = f"perspective={args.replace('FR', f'{fps:.6f}')}:interpolation=cubic:eval=frame"
+    # The zooms are timed by counting frames, and screen recorders save a variable rate: a steady one first.
+    line = f"fps={fraction}:start_time=0,perspective={args.replace('FR', f'{fps:.6f}')}:interpolation=cubic:eval=frame"
     open(a.out, "w", encoding="utf-8").write(line + "\n")
     for t, (left, top, w) in views:
         print(f"  {t:7.2f} s  zoom {width / w:.2f}x at {left:.0f},{top:.0f}")
