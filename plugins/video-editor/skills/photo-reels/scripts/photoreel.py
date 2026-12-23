@@ -28,8 +28,9 @@ spec.json:
 
 `says` is the script of the scene, in the order it is spoken; any of the kinds, in any order, more than once if you like. A `say`, `until`,
 `cross`, `voice` or `after` is a word or phrase of that scene. "hook": `title` in huge letters until the word `until`, then an `icon`
-(an emoji; a drawn camera when left out) crossed out at `cross`. "photos": every photo drops in, and the sound waves appear at `voice`.
-"freeze": the picture stops after the word `after`, then `name` and `handle` slam in. "globe": the presenter flies a small plane round a
+(an emoji, or a product: see "pile"; a drawn camera when left out) crossed out at `cross` (`"cross": false`: not crossed out). "\\n" in
+`title` starts a second line. "photos": every photo drops in, and the sound waves appear at `voice`.
+"freeze": the picture stops after the word `after`, then `name` and `handle` slam in; three words or more after it are captioned. "globe": the presenter flies a small plane round a
 turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
 (`"who"`: the name on the window, Claude). "cta": three lines, the middle one big, and a `handle` over them if you give it one.
 
@@ -47,13 +48,16 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
 
      {"kind": "tears", "says": "...", "cry": "word", "faces": ["talking", {"face": "worried", "say": "word"}]},
      {"kind": "pile", "says": "...", "start": "word", "items": ["SKILL", "¡YO!", "heart", "envelope"], "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "vanity", "says": "...", "points": [{"text": "ME GUSTA", "say": "word", "item": "cream", "mark": "yes"}, {"text": "NO ME GUSTA", "say": "word", "item": "serum", "mark": "no"}],
+      "faces": ["talking", {"face": "smiling", "say": "word"}]},
      {"kind": "game", "says": "...", "obstacles": [{"text": "EL GUION", "say": "word"}, {"text": "LA LUZ", "say": "word"}], "title": "¡NIVEL SUPERADO!", "at": "word",
       "faces": ["smiling", {"face": "laughing", "say": "word"}]},
      {"kind": "change", "says": "...", "at": "word", "before": {"outfit": "work", "label": "EN LA REUNIÓN"}, "after": {"label": "EN CASA"},
       "faces": ["talking", {"face": "laughing", "say": "word"}]}
 
 "tears": from `cry` it cries fountains, the water rises and it floats in a rubber ring. "pile": from `start`, messages, hearts and envelopes
-fall on it up to the eyes. "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
+fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish". "vanity": it sits at a
+dressing table with a lit mirror, and at each of the `points` one of those products jumps up with its text and a `mark` (yes, no or ask). "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
 "change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
 doll scene takes "outfit".
 
@@ -95,10 +99,11 @@ sys.stdout.reconfigure(encoding="utf-8")
 W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
-HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "game": 1.3,
+HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "vanity": 0.9, "game": 1.3,
         "change": 0.9, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
-DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "game": "stand",
+PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish")                       # drawn in PhotoReel.tsx
+DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "game": "stand",
         "change": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
@@ -448,9 +453,10 @@ def scene_props(scene, placed, assets, spec, where):
     if kind == "hook":
         out["title"] = need("title")
         out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
-        out["cross"] = round(said("cross", out["until"] + 0.5), 3)
+        out["cross"] = None if scene.get("cross") is False else round(said("cross", out["until"] + 0.5), 3)
         out["icon"] = scene.get("icon", "")
-        sfx = [("whoosh", a + 0.12, 0.35), ("pop", out["until"], 0.35), ("whoosh-soft", out["cross"] + 0.12, 0.45)]
+        sfx = [("whoosh", a + 0.12, 0.35), ("pop", out["until"], 0.35)]
+        sfx += [("whoosh-soft", out["cross"] + 0.12, 0.45)] if out["cross"] is not None else []
     elif kind == "photos":
         voice_at = said("voice", None)
         room = max(0.6, (voice_at or b) - a - 0.5)
@@ -536,6 +542,16 @@ def scene_props(scene, placed, assets, spec, where):
         if long:
             print(f'WARN {where}: "{long[0]}" is long for a falling message: 14 characters or fewer read best.')
         sfx += [("pop-soft", out["start"] + 0.35 + i * (b - out["start"] - 0.9) / 6, 0.32) for i in range(6)]
+    elif kind == "vanity":
+        out["points"] = []
+        for i, p in enumerate(need("points")):
+            p = {"text": p} if isinstance(p, str) else p
+            at = moment(words, p["say"], where) if p.get("say") else a + (b - a) * (i + 1) / (len(scene["points"]) + 1)
+            item, mark = p.get("item", PRODUCTS[i % len(PRODUCTS)]), p.get("mark", "yes")
+            if item not in PRODUCTS or mark not in ("yes", "no", "ask"):
+                sys.exit(f'{where}: "item" is one of {", ".join(PRODUCTS)}, and "mark" is yes, no or ask.')
+            out["points"].append({"text": p["text"], "at": round(at, 3), "item": item, "mark": mark})
+        sfx += [("pop", p["at"] + 0.04, 0.42) for p in out["points"]]
     elif kind == "game":
         obstacles = need("obstacles")
         out["title"], out["win"] = need("title"), round(moment(words, need("at"), where), 3)

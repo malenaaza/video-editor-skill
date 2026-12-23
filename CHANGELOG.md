@@ -2,6 +2,18 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.36.0
+
+### Added
+- **Beauty products in the photo Reel:** lipsticks, creams, perfumes, serums and nail polish, drawn without a brand, fall on the paper doll
+  (`"items": ["lipstick", "cream"]` in a `pile` scene), or one of them is the picture in the hook.
+- **A dressing table** (`vanity`): the paper doll sits at a lit mirror, and at each word a product jumps up with your text and a tick, a cross or
+  a question mark.
+- The hook's title can have two lines, and its picture can stay without being crossed out (`"cross": false`), for a question.
+- **Nothing is hidden by Instagram on a tall phone:** the captions of every photo Reel scene start under its menu and stay clear of the sides it cuts
+  off (about 55 px each), measured on a published Reel.
+- A whole phrase said after the freeze is captioned, for people who watch without sound.
+
 ## 2026-12-23 · version 2.35.1
 
 ### Changed
