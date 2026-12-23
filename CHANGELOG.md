@@ -8,7 +8,8 @@ What each update of the video-editor skill brings. Newest first.
 - **Action scenes for the photo Reel**, like in a spy film. `helicopter`: the paper doll hangs over a city, a hand slips and it holds on again,
   with the sound of the rotor under the voice (`sfx/helicopter.py`, made for this skill, free to use).
   `lasers`: it comes down on a cable between laser beams and stops just above the floor. `countdown`: the timer runs down until a wire is cut
-  at 00:01. `mask`: its face stretches off like rubber, with another expression under it. `fuse`: a spark burns to your title, with no doll needed.
+  at 00:01. `mask`: its face stretches off like rubber, with another expression under it. `fuse`: a spark burns to your title,
+  hissing, and it goes off with a soft boom (`sfx/fuse.py`); no doll needed.
 - `paperdoll.py` takes poses that hang by their hands (`hang`, `slip`): the arms are made longer, so the hands show above the hair. It also
   finds the collar when the arms are up in long sleeves or gloves of the same colour. The prompt for the action outfit is in the guide.
 

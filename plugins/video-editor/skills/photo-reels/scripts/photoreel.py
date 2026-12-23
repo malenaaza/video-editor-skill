@@ -68,7 +68,7 @@ doll scene takes "outfit".
 when left out), with the sound of the rotor under the voice. The outfit needs the poses "hang" and "slip". "lasers": it comes down on a cable between laser beams and stops just above the
 floor at `stop` (pose "star"; give another in `faces` if the outfit has none). "countdown": a timer runs from `seconds` and stops at 00:01
 when the first of the two `wires` is cut, at `cut`; `win` is the word over it. "mask": the first face stretches off like rubber from `pull`
-and the face `under` it appears. "fuse": a spark burns along a fuse under a glimpse of each face, and `title` explodes at `at`; it uses the
+and the face `under` it appears. "fuse": a spark burns along a fuse under a glimpse of each face, and `title` explodes at `at`, with the hiss and a soft boom; it uses the
 photos, so it needs no doll.
 "hold" on any scene adds time after its words. Needs FFmpeg and numpy (prepare: numpy, scipy and Pillow, the cutout environment).
 """
@@ -591,7 +591,8 @@ def scene_props(scene, placed, assets, spec, where):
         out["title"], out["at"] = need("title"), round(moment(words, need("at"), where), 3)
         if out["at"] - a < 0.8:
             print(f'WARN {where}: the fuse burns for only {out["at"] - a:.1f} s: use a later word for "at".')
-        sfx += [("whoosh-soft", a + 0.1, 0.35), ("whoosh", out["at"] - 0.08, 0.45), ("pop", out["at"], 0.5)]
+        burns = max(0.3, out["at"] - a)
+        sfx = [(f"fuse:{burns:.2f}", a, 0.36), ("sparkle", a + burns + 0.25, 0.25)]
     elif kind == "cta":
         lines = need("lines")
         if len(lines) != 3:

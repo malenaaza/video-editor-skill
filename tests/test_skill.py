@@ -4494,6 +4494,12 @@ class SkillTest(unittest.TestCase):
             loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float))[48000:96000].reshape(-1, 480).mean(axis=1)
         beat = np.abs(np.fft.rfft(loud - loud.mean()))
         self.assertIn(int(np.argmax(beat)), (11, 22))                                                       # 11 chops a second
+        sounds = photoreel.scene_props({"kind": "fuse", "says": "one two three four", "title": "T", "at": "three", "faces": ["other"]}, placed, assets, {}, "Scene 1")[1]
+        self.assertEqual(sounds[0], ("fuse:2.00", 0.0, 0.36))                                               # it burns until the word
+        script("sfx/fuse.py", "--seconds", "2", "--out", "fuse.wav", cwd=self.dir)
+        with wave.open(str(self.dir / "fuse.wav")) as w:
+            loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float)).reshape(-1, 480).mean(axis=1)
+        self.assertEqual(int(np.argmax(np.diff(loud) > 3000)) + 1, 200)                                      # and the boom is on it
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
         self.assertEqual((lasers["stop"], lasers["faces"][0]["pose"]), (2.0, "star"))
         count = props(kind="countdown", cut="four", wires=["A", "B"], faces=["calm"])

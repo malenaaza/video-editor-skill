@@ -120,7 +120,7 @@ after the voice, if the script says there is too little).
 
 | Scene | The line | What happens |
 |---|---|---|
-| `fuse` | The opening: "Your mission today..." | A spark burns along a fuse under quick glimpses of the faces, and `title` explodes at the `at` word. It uses the photos, so it works without a doll |
+| `fuse` | The opening: "Your mission today..." | A spark burns along a fuse under quick glimpses of the faces, and `title` explodes at the `at` word, with a hiss and a soft boom. It uses the photos, so it works without a doll |
 | `helicopter` | Something you hold on for | It hangs from a helicopter over a city; at the `slip` word a hand lets go, with a `shout`, and it holds on again. The rotor sounds quietly under the voice |
 | `lasers` | Something done without being noticed | It comes down on a cable between laser beams and stops just above the floor at the `stop` word |
 | `countdown` | A deadline, or a choice between two things | The timer runs down, and at the `cut` word the scissors cut the first of the two `wires`: 00:01 |
