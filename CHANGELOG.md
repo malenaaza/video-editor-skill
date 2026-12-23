@@ -7,6 +7,9 @@ What each update of the video-editor skill brings. Newest first.
 ### Added
 - **"Follow me" in letters at the end of a photo Reel:** a `walk` scene can end with a big word, a line under it and your handle (`follow`), without
   saying it aloud. Useful for a series.
+- **It tells you when you're not on your own computer:** Claude Code can also run on a temporary machine in the cloud, where your folders can't be
+  seen and files are erased later. Both skills now notice it by themselves and say so in plain words before starting. On your computer, nothing
+  changes.
 
 ## 2026-12-23 · version 2.37.0
 

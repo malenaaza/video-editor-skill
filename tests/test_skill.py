@@ -623,6 +623,16 @@ class SkillTest(unittest.TestCase):
         plain_home, plain = self._installed_copy("plain", version="1.0.0")
         self.assertNotIn("git pull", self._update(plain, plain_home, "--weekly").stdout)
 
+    def test_71b_says_when_it_is_not_the_users_computer(self):
+        def where(**env):
+            e = {k: v for k, v in os.environ.items() if k != "CLAUDE_CODE_REMOTE"}
+            return subprocess.run([sys.executable, "-I", str(SCRIPTS / "detect_setup.py"), "where"], capture_output=True, text=True,
+                                  env={**e, **env}).stdout.strip()
+        self.assertEqual((where(), where(CLAUDE_CODE_REMOTE="true"), where(CLAUDE_CODE_REMOTE="false")), ("computer", "cloud", "computer"))
+        for skill in (ROOT / "SKILL.md", PHOTO_SCRIPTS.parent / "SKILL.md"):
+            self.assertIn("detect_setup.py where", skill.read_text("utf-8"))
+        self.assertIn("## In the cloud", (ROOT / "references" / "setup.md").read_text("utf-8"))
+
     def test_71_work_folder_check(self):
         def folder(*args, env=None):
             e = {k: v for k, v in os.environ.items() if not k.lower().startswith("onedrive")}

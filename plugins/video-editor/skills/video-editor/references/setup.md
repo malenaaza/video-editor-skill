@@ -2,6 +2,25 @@
 
 Part of the video-editor skill. `<skill>` is the folder that holds SKILL.md; rule numbers refer to SKILL.md.
 
+## In the cloud
+
+Claude Code can run on the user's own computer or on a temporary machine in the cloud (from the web, the phone, or a cloud session in the
+desktop app). Most people don't know there are two, so never ask them which: `python -I <skill>/scripts/detect_setup.py where` says it.
+
+- **`computer`:** say nothing about it. If the user asks where their video is made: on their computer.
+- **`cloud`:** say this once, before asking for files or installing anything, in their language and without technical words:
+  "One thing before we start: we're working on a temporary computer on the internet, not on yours. I can't see your folders, and what we make
+  here gets erased later. For a short video that's fine: attach your files here, and I'll send you the finished video to download. For long
+  videos, or to use your own folders, open Claude Code on your computer and ask me there. Shall we go on here?"
+  In Spanish: "Una cosa antes de empezar: ahora mismo trabajamos en un ordenador temporal de internet, no en el tuyo. No puedo ver tus carpetas,
+  y lo que hagamos aquí se borra después. Para un vídeo corto va bien: adjunta aquí tus archivos y te mando el vídeo terminado para que lo
+  descargues. Para vídeos largos, o para usar tus carpetas, abre Claude Code en tu ordenador y pídemelo allí. ¿Seguimos aquí?"
+
+If they go on in the cloud: skip the questions of First setup about folders and hardware, send each finished file as a download as soon as it is
+ready, and end by listing what to save (the finished video, and cut-outs or other files they will need for the next one). Their settings are
+erased with the session too: give them `my-setup.md` to keep if they answered questions. If they want to move to their computer and don't know how,
+give them one step at a time: install the Claude desktop app or Claude Code, open it there, add the plugin, and ask again.
+
 ## First setup
 
 Run when `~/.video-editor/my-setup.md` doesn't exist (SKILL.md, Rule 0), or again for a new computer or camera.

@@ -58,6 +58,8 @@ Each step works on the result of the one before. Skip the steps a video doesn't 
 
 **Answer in the language the user writes in** (Spanish, English, any other), including questions, reports, menus and the update report. Commands, file names and settings keep their names.
 
+**Start each session with** `python -I <skill>/scripts/detect_setup.py where`. `computer`: say nothing. `cloud`: tell the user in plain words before any work, as in `references/setup.md`, In the cloud: most don't know, and their files there get erased.
+
 Read `~/.video-editor/my-setup.md` before every edit. It holds this user's hardware, encoders, tool paths, folders, brands and style choices, and it overrides the defaults in this file.
 
 It lives outside the skill folder so that updating the skill never deletes it. If it isn't there but `<skill>/my-setup.md` is (an older version of this skill saved it in the skill folder), move that file to `~/.video-editor/my-setup.md` and carry on.

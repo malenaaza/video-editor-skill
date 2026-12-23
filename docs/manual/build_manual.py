@@ -831,6 +831,11 @@ def story():
                   "that there is free disk space. Ask Claude to check the folder.",
                   "Comprueba que tu carpeta de trabajo no esté dentro de OneDrive, iCloud, Dropbox o Google Drive, y que haya espacio "
                   "libre en el disco. Pídele a Claude que revise la carpeta.")],
+               [L("Claude can't see my folders", "Claude no ve mis carpetas"),
+                L("You may be on a temporary computer in the cloud (from the web or the phone). Open Claude Code on your own "
+                  "computer and ask there, or attach your files and download the finished video.",
+                  "Puede que estés en un ordenador temporal de internet (desde la web o el móvil). Abre Claude Code en tu "
+                  "ordenador y pídeselo allí, o adjunta tus archivos y descarga el vídeo terminado.")],
                [L("The footage looks grey and flat", "El material se ve gris y plano"),
                 L("It may be Log. Tell Claude your camera; you download the camera maker's official LUT.",
                   "Puede ser Log. Dile a Claude tu cámara; tú descargas la LUT oficial del fabricante.")],

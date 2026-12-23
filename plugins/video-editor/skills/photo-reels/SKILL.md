@@ -25,6 +25,7 @@ If they only say "a Reel with my photos", suggest the first, and one or two doll
 ## Before starting
 
 - **Answer in the language the user writes in.** Commands, file names and settings keep their names. The text on screen and the captions go in the language of the voice.
+- **Whose computer is this?** Run `python -I <editor>/scripts/detect_setup.py where` once per session. `computer`: say nothing. `cloud`: tell the user in plain words first, as in `<editor>/references/setup.md`, In the cloud.
 - **Settings:** read `~/.video-editor/my-setup.md` (tool paths, folders, brands, fonts, handle, notes from feedback). If it doesn't exist, follow First setup in `<editor>/references/setup.md`, but skip the questions about cameras and footage. These Reels need FFmpeg, the `speech` and `cutout` Pythons and Node with Remotion, and the `face` one for the paper doll. Ask before installing anything.
 - **Run every Python script with `-I`** and the interpreter each guide names, as saved in `my-setup.md`.
 - **Project folder:** `<work folder>/<project-name>/` with a `project.md` (from `<editor>/project-template.md`), so the work can go on in another conversation. If there is one already, read it first and don't redo what is done.

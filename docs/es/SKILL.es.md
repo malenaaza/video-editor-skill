@@ -60,6 +60,8 @@ Cada paso parte del resultado del anterior. Salta los pasos que un vídeo no nec
 
 **Responde en el idioma en el que escribe el usuario** (español, inglés, cualquier otro), incluidas las preguntas, los informes, los menús y el informe de actualización. Los comandos, nombres de archivo y ajustes mantienen su nombre.
 
+**Empieza cada sesión con** `python -I <skill>/scripts/detect_setup.py where`. `computer` (su ordenador): no digas nada. `cloud` (la nube): díselo al usuario con palabras sencillas antes de empezar, como en `references/setup.md`, In the cloud: casi nadie lo sabe, y allí sus archivos se borran.
+
 Lee `~/.video-editor/my-setup.md` antes de cada edición. Contiene el hardware, los codificadores, las rutas de las herramientas, las carpetas, las marcas y las decisiones de estilo de este usuario, y prevalece sobre los valores por defecto de este archivo.
 
 Vive fuera de la carpeta de la skill para que actualizarla nunca lo borre. Si no está ahí pero sí `<skill>/my-setup.md` (una versión antigua de esta skill lo guardaba en la carpeta de la skill), mueve ese archivo a `~/.video-editor/my-setup.md` y sigue.
