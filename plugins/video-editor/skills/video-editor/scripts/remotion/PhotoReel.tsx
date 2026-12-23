@@ -198,11 +198,11 @@ const Earth: React.FC<{ turn: number; r: number }> = ({ turn, r }) => {
 const Plane: React.FC<{ t: number; face?: string; k: Look }> = ({ t, face, k }) => (
   <div style={{ position: "relative", width: 560, height: 470 }}>
     <svg width="560" height="470" style={{ position: "absolute", overflow: "visible" }}><path d="M30 215 L10 120 Q8 104 26 104 L64 104 Q78 104 86 118 L140 225Z" fill={k.accent} /></svg>
-    <div style={{ position: "absolute", left: 120, top: -72, width: 322, height: 368, overflow: "hidden" }}>{face && <Img src={k.src(face + ".png")} style={{ width: 380, maxWidth: "none", marginLeft: -29 }} />}</div>
+    <div style={{ position: "absolute", left: 114, top: -112, width: 330, height: 356, overflow: "hidden" }}>{face && <Img src={k.src(face + ".png")} style={{ width: 330, maxWidth: "none" }} />}</div>
     <svg width="560" height="470" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
       <path d="M22 212 Q90 232 150 236 L412 236 Q500 240 512 306 Q500 372 400 380 L230 380 Q90 366 22 212Z" fill={k.accent} />
       <path d="M60 274 Q150 330 260 334 L509 322 Q494 372 400 380 L230 380 Q122 370 60 274Z" fill="#fff" opacity=".92" />
-      <rect x="112" y="224" width="334" height="30" rx="15" fill="rgba(60,0,40,.45)" /><path d="M436 230 Q466 182 480 176 L486 238Z" fill="#c9f0ff" opacity=".9" stroke="#fff" strokeWidth="5" />
+      <rect x="112" y="224" width="334" height="30" rx="15" fill={`color-mix(in srgb, ${k.accent} 60%, #3c0028)`} /><path d="M436 230 Q466 182 480 176 L486 238Z" fill="#c9f0ff" opacity=".9" stroke="#fff" strokeWidth="5" />
       <path d="M205 306 L372 306 Q392 306 382 324 L322 408 Q312 422 292 422 L190 422 Q168 422 176 404Z" fill={k.gold} />
       <circle cx="516" cy="306" r="23" fill={k.ink} /><ellipse cx="528" cy="306" rx="11" ry={30 + 78 * Math.abs(Math.sin(t * 34))} fill="#fff" opacity=".85" />
     </svg>
