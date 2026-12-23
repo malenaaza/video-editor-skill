@@ -4475,6 +4475,15 @@ class SkillTest(unittest.TestCase):
         tears = props(kind="tears", cry="two", faces=["calm"])
         self.assertTrue(tears["cry"] == 1.0 < tears["ring"] < 6.0)
         self.assertEqual(props(kind="pile", start="three", faces=["calm"])["start"], 2.0)
+        asked = {"kind": "hook", "says": "one two three four", "title": "ONE\nTWO?", "until": "three", "icon": "cream", "faces": ["other"]}
+        out, sounds = photoreel.scene_props({**asked, "cross": False}, placed, assets, {}, "Scene 1")
+        self.assertIsNone(out["cross"])                                                                     # a question isn't crossed out
+        self.assertNotIn("whoosh-soft", [q[0] for q in sounds])
+        self.assertEqual(photoreel.scene_props(asked, placed, assets, {}, "Scene 1")[0]["cross"], 2.5)
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for product in ("lipstick", "cream", "perfume", "serum", "polish"):
+            self.assertIn(f"  {product}: (k, n) =>", drawn)
+            self.assertIn(f'"{product}"', (PHOTO_SCRIPTS / "photoreel.py").read_text("utf-8"))
         game = props(kind="game", obstacles=[{"text": "A", "say": "two"}, {"text": "B", "say": "three"}], title="WIN", at="four", faces=["calm"])
         self.assertEqual(([o["at"] for o in game["obstacles"]], game["win"]), ([1.0, 2.0], 3.0))
         change = props(kind="change", at="three", before={"outfit": "work", "label": "X"}, faces=["calm"])

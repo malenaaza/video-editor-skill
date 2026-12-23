@@ -110,12 +110,12 @@ const Hook: React.FC<SceneProps> = ({ s, t, k }) => {
       <Rays t={t} a={tint(k.accent, 28)} b={tint(k.accent, 16)} />
       <AbsoluteFill style={{ transform: `translateX(${shake}px)` }}>
         {t < s.until ? (
-          <Row top={400} move={`scale(${1.5 - 0.5 * ramp(u, 0, 0.16)}) rotate(-5deg)`}><Big k={k} size={fit(s.title, 900, 200)} color={k.accent}>{s.title}</Big></Row>
+          <Row top={s.title.includes("\n") ? 330 : 400} move={`scale(${1.5 - 0.5 * ramp(u, 0, 0.16)}) rotate(-5deg)`}><div style={{ display: "flex", flexDirection: "column", alignItems: "center", lineHeight: 1 }}>{(s.title as string).split("\n").map((l, i, all) => <Big key={i} k={k} size={Math.min(...all.map((q) => fit(q, 900, 200)))} color={k.accent}>{l}</Big>)}</div></Row>
         ) : (
           <div style={{ position: "absolute", left: 325, top: 265, width: 430, height: 330, transform: `scale(${pop(t, s.until)}) rotate(-6deg)`, filter: EDGE }}>
-            {s.icon ? <div style={{ fontSize: 270, lineHeight: "330px", textAlign: "center" }}>{s.icon}</div> : <Camera />}
+            {PRODUCTS[s.icon] ? <div style={{ display: "flex", justifyContent: "center", margin: "-65px -100px" }}><Product what={s.icon} k={k} n={1} high={460} /></div> : s.icon ? <div style={{ fontSize: 270, lineHeight: "330px", textAlign: "center" }}>{s.icon}</div> : <Camera />}
             <svg width="430" height="330" style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
-              {strokes.map(([a, b, c, d, wait], i) => {
+              {s.cross !== null && strokes.map(([a, b, c, d, wait], i) => {
                 const g = ramp(t, s.cross + wait, s.cross + wait + 0.2);
                 return g > 0 && <line key={i} x1={a} y1={b} x2={a + (c - a) * g} y2={b + (d - b) * g} stroke="#ff3355" strokeWidth="40" strokeLinecap="round" />;
               })}
@@ -160,7 +160,8 @@ const Freeze: React.FC<SceneProps> = ({ s, t, k }) => {
   const F = s.freeze, out = s.to - 0.28, on = t >= F, back = ramp(t, out, s.to), dark = on ? ramp(t, F, F + 0.25) * (1 - back) : 0;
   const lift = on ? pop(t, F, 10, 150) * (1 - back) : 0, u = Math.min(t, F) - s.from, drift = on ? (t - F) * 0.012 : 0;
   const sway = `scale(${1.02 + u * 0.035}) rotate(${Math.sin(u * 5) * 0.9}deg) translateX(${Math.sin(u * 4) * 9}px)`;
-  const size = fit(s.name, 960, 214), top = Math.max(210, s.hair - 170 - size - (s.handle ? 100 : 0));
+  const later = s.words.filter((w) => w[1] >= F), long = later.length > 2;        // a whole phrase after the freeze: it is captioned too
+  const size = fit(s.name, 960, long ? 168 : 214), top = Math.max(210, s.hair - (long ? 260 : 170) - size - (s.handle ? 100 : 0));
   return (
     <AbsoluteFill style={{ background: "#3a2a4c", overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `${sway} scale(${1 + drift * 2.4})`, transformOrigin: "50% 80%" }}>
@@ -179,6 +180,7 @@ const Freeze: React.FC<SceneProps> = ({ s, t, k }) => {
           {s.handle && <div style={{ ...k.font, marginTop: 4, background: k.accent, color: "#fff", fontSize: fit(s.handle, 760, 54), padding: "12px 44px", borderRadius: 60, transform: `scale(${pop(t, s.label + 0.4)})`, boxShadow: "0 10px 24px rgba(0,0,0,.35)" }}>{s.handle}</div>}
         </div>
       )}
+      {on && long && t < out && <Captions words={later} t={t} k={k} top={top + size + (s.handle ? 122 : 30)} size={76} dark />}
       {on && <AbsoluteFill style={{ background: "#fff", opacity: 0.9 * (1 - ramp(t, F, F + 0.16)) }} />}
     </AbsoluteFill>
   );
@@ -545,7 +547,19 @@ const Tears: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
+// Beauty products, drawn: no brand on them. Each is about 200 px high.
+const PRODUCTS: Record<string, (k: Look, n: number) => React.ReactNode> = {
+  lipstick: (k, n) => <g><path d="M-26 -8 L-26 -74 Q-22 -104 26 -112 L26 -8Z" fill={n % 2 ? "#d8324f" : k.accent} /><path d="M-12 -20 L-12 -72" stroke="#fff" strokeWidth="8" strokeLinecap="round" opacity=".6" /><rect x="-34" y="-12" width="68" height="40" rx="6" fill="#f3cf7a" /><rect x="-42" y="26" width="84" height="80" rx="10" fill={LINE} /></g>,
+  cream: (k, n) => <g><rect x="-92" y="-22" width="184" height="104" rx="26" fill={n % 2 ? "#fff" : "#e9f3ee"} /><rect x="-98" y="-74" width="196" height="54" rx="14" fill={n % 2 ? k.accent : "#8fcdb6"} /><path d="M-44 20 L44 20 M-28 44 L28 44" stroke={LINE} strokeWidth="8" strokeLinecap="round" opacity=".45" /></g>,
+  perfume: (k, n) => <g><rect x="-30" y="-110" width="60" height="46" rx="10" fill="#f3cf7a" /><rect x="-16" y="-68" width="32" height="20" fill="#fff" /><rect x="-74" y="-50" width="148" height="150" rx="26" fill={n % 2 ? "#cfe4ff" : tint(k.accent, 32)} /><path d="M-70 22 L70 22 L70 74 Q70 96 48 96 L-48 96 Q-70 96 -70 74Z" fill={n % 2 ? "#8fbdf2" : tint(k.accent, 62)} stroke="none" /><path d="M-50 -22 L-50 8" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></g>,
+  serum: (k, n) => <g><path d="M-16 -70 Q-26 -124 0 -126 Q26 -124 16 -70Z" fill={LINE} /><rect x="-32" y="-72" width="64" height="34" rx="6" fill="#f3cf7a" /><path d="M-32 -38 L32 -38 Q58 -26 58 4 L58 82 Q58 104 36 104 L-36 104 Q-58 104 -58 82 L-58 4 Q-58 -26 -32 -38Z" fill={n % 2 ? "#e8a15c" : "#9fd8c4"} /><rect x="-40" y="16" width="80" height="54" rx="8" fill="#fff" /><path d="M-22 36 L22 36 M-14 52 L14 52" stroke={LINE} strokeWidth="6" strokeLinecap="round" opacity=".5" /></g>,
+  polish: (k, n) => <g><path d="M-22 -24 L-17 -112 L17 -112 L22 -24Z" fill={LINE} /><path d="M-30 -26 L30 -26 Q62 -14 62 24 L62 62 Q62 88 36 88 L-36 88 Q-62 88 -62 62 L-62 24 Q-62 -14 -30 -26Z" fill={n % 2 ? "#b58ae0" : "#ff7f93"} /><path d="M-40 18 L-40 50" stroke="#fff" strokeWidth="10" strokeLinecap="round" opacity=".75" /></g>,
+};
+const Product: React.FC<{ what: string; k: Look; n: number; high?: number }> = ({ what, k, n, high = 215 }) => (
+  <svg width={high} height={high} viewBox="-135 -135 270 270" style={{ overflow: "visible" }}><g stroke={LINE} strokeWidth="8" strokeLinejoin="round">{PRODUCTS[what](k, n)}</g></svg>
+);
 const Item: React.FC<{ what: string; k: Look; n: number }> = ({ what, k, n }) => {
+  if (PRODUCTS[what]) return <Product what={what} k={k} n={n} />;
   if (what === "heart") return <svg width="190" height="170" viewBox="-95 -80 190 170" style={{ overflow: "visible" }}><path d="M0 78 C-120 0 -88 -78 -40 -72 Q-10 -68 0 -38 Q10 -68 40 -72 C88 -78 120 0 0 78Z" fill={n % 2 ? "#ff5b6e" : k.accent} stroke={LINE} strokeWidth="8" strokeLinejoin="round" /><path d="M-56 -36 Q-50 -52 -34 -52" fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></svg>;
   if (what === "envelope") return <svg width="240" height="165" viewBox="0 0 240 165" style={{ overflow: "visible" }}><rect x="5" y="5" width="230" height="155" rx="14" fill="#fff8e8" stroke={LINE} strokeWidth="8" /><path d="M10 14 L120 98 L230 14" fill="none" stroke={LINE} strokeWidth="7" strokeLinejoin="round" /><circle cx="120" cy="98" r="21" fill={k.accent} stroke={LINE} strokeWidth="6" /></svg>;
   const [back, ink] = [["#fff", LINE], [k.gold, LINE], [k.accent, "#fff"], ["#8fdcc0", LINE]][n % 4];

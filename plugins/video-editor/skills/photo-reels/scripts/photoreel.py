@@ -28,8 +28,9 @@ spec.json:
 
 `says` is the script of the scene, in the order it is spoken; any of the kinds, in any order, more than once if you like. A `say`, `until`,
 `cross`, `voice` or `after` is a word or phrase of that scene. "hook": `title` in huge letters until the word `until`, then an `icon`
-(an emoji; a drawn camera when left out) crossed out at `cross`. "photos": every photo drops in, and the sound waves appear at `voice`.
-"freeze": the picture stops after the word `after`, then `name` and `handle` slam in. "globe": the presenter flies a small plane round a
+(an emoji, or a product: see "pile"; a drawn camera when left out) crossed out at `cross` (`"cross": false`: not crossed out). "\\n" in
+`title` starts a second line. "photos": every photo drops in, and the sound waves appear at `voice`.
+"freeze": the picture stops after the word `after`, then `name` and `handle` slam in; three words or more after it are captioned. "globe": the presenter flies a small plane round a
 turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
 (`"who"`: the name on the window, Claude). "cta": three lines, the middle one big, and a `handle` over them if you give it one.
 
@@ -53,7 +54,7 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
       "faces": ["talking", {"face": "laughing", "say": "word"}]}
 
 "tears": from `cry` it cries fountains, the water rises and it floats in a rubber ring. "pile": from `start`, messages, hearts and envelopes
-fall on it up to the eyes. "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
+fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish". "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
 "change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
 doll scene takes "outfit".
 
@@ -448,9 +449,10 @@ def scene_props(scene, placed, assets, spec, where):
     if kind == "hook":
         out["title"] = need("title")
         out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
-        out["cross"] = round(said("cross", out["until"] + 0.5), 3)
+        out["cross"] = None if scene.get("cross") is False else round(said("cross", out["until"] + 0.5), 3)
         out["icon"] = scene.get("icon", "")
-        sfx = [("whoosh", a + 0.12, 0.35), ("pop", out["until"], 0.35), ("whoosh-soft", out["cross"] + 0.12, 0.45)]
+        sfx = [("whoosh", a + 0.12, 0.35), ("pop", out["until"], 0.35)]
+        sfx += [("whoosh-soft", out["cross"] + 0.12, 0.45)] if out["cross"] is not None else []
     elif kind == "photos":
         voice_at = said("voice", None)
         room = max(0.6, (voice_at or b) - a - 0.5)
