@@ -165,6 +165,89 @@ const draw = (it: Item, t: number, fps: number): React.ReactNode => {
   }
 };
 
+// Things circling the presenter (`around: "face"`) or a centre (`around: {emoji | image, size}`): each goes behind it and
+// then across the front, left to right, bigger and brighter as it comes nearer. Drawn as two layers with the centre between.
+type OrbitThing = { emoji?: string; image?: string; text?: string; color?: string; size?: number; turns?: boolean };
+
+const orbitShape = (it: Item, scene: Scene) => {
+  const face = it.around === undefined || it.around === "face";
+  const fw = scene.faceWidth ?? 760;
+  const size = it.around?.size ?? 520;
+  const widest = Math.max(0, ...(it.things ?? []).map((thing: OrbitThing) => thing.size ?? it.size ?? 190));
+  return {
+    face, size,
+    cx: it.x ?? (face ? 540 + (scene.faceDx ?? 0) : 540),
+    cy: it.y ?? (face ? 1525 : 640),
+    rx: it.rx ?? (face ? Math.min(430, fw * 0.57) : Math.min(500 - widest * 0.4, size * 0.72)),
+    ry: it.ry ?? (face ? 175 : size * 0.2),
+    turn: it.turn ?? 4,
+    tilt: ((it.tilt ?? (face ? 0 : -10)) * Math.PI) / 180,
+    trail: it.trail ?? !face,
+  };
+};
+
+const orbitAt = (o: ReturnType<typeof orbitShape>, angle: number) => {
+  const x = o.rx * Math.cos(angle), y = o.ry * Math.sin(angle);
+  return { x: o.cx + x * Math.cos(o.tilt) - y * Math.sin(o.tilt), y: o.cy + x * Math.sin(o.tilt) + y * Math.cos(o.tilt), depth: Math.sin(angle) };
+};
+
+const OrbitLayer: React.FC<{ it: Item; scene: Scene; t: number; front: boolean }> = ({ it, scene, t, front }) => {
+  const { fps } = useVideoConfig();
+  if (t < it.at) return null;
+  const o = orbitShape(it, scene);
+  const things: OrbitThing[] = it.things ?? [];
+  const spin = (2 * Math.PI * (t - it.at)) / o.turn;
+  const angleOf = (k: number) => Math.PI * 1.12 + (2 * Math.PI * k) / things.length - spin; // the first comes from behind, on the left
+  const trail: React.ReactNode[] = [];
+  if (o.trail) {
+    const long = Math.min(spin, (things.length > 1 ? 1.2 / things.length : 1) * 1.5), steps = 24;
+    things.forEach((_, k) => {
+      for (let i = 0; i < steps; i++) {
+        const a = angleOf(k) + (long * i) / steps, b = angleOf(k) + (long * (i + 1)) / steps;
+        if ((Math.sin((a + b) / 2) >= 0) !== front) continue;
+        const p = orbitAt(o, a), q = orbitAt(o, b);
+        trail.push(<line key={`${k}-${i}`} x1={p.x} y1={p.y} x2={q.x} y2={q.y} stroke={it.trailColor ?? "#f2c84b"} strokeWidth={14 * (1 - i / steps) + 1} strokeLinecap="round" opacity={0.9 * (1 - i / steps)} />);
+      }
+    });
+  }
+  const placed = things.map((thing, k) => ({ thing, k, angle: angleOf(k), ...orbitAt(o, angleOf(k)) }))
+    .filter((p) => (p.depth >= 0) === front).sort((a, b) => a.depth - b.depth);
+  return (
+    <AbsoluteFill>
+      {trail.length > 0 && <svg width="1080" height="1920" style={{ position: "absolute", left: 0, top: 0 }}>{trail}</svg>}
+      {placed.map(({ thing, k, angle, x, y, depth }) => {
+        const near = 0.62 + 0.38 * ((depth + 1) / 2);
+        const s = popScale(t, it.at + k * 0.15, fps) * near;
+        const size = thing.size ?? it.size ?? 190;
+        // `turns`: a picture that looks to the right turns over like paper at the sides, so it never drives backwards
+        const facing = thing.turns ? Math.max(-1, Math.min(1, Math.sin(angle) * 5)) : 1;
+        const lean = thing.turns ? (o.tilt * 180) / Math.PI : Math.sin(t * 2.2 + k) * 5;
+        return (
+          <div key={k} style={{ position: "absolute", left: x, top: y, transform: `translate(-50%, -50%) scale(${s}) rotate(${lean}deg) scaleX(${facing})`, filter: `brightness(${0.78 + 0.22 * ((depth + 1) / 2)}) ${OUTLINE}`, whiteSpace: "nowrap" }}>
+            {thing.image ? <Img src={staticFile(thing.image)} style={{ display: "block", width: size }} />
+              : thing.emoji ? <div style={{ fontFamily: EMOJI, fontSize: size, lineHeight: 1 }}>{thing.emoji}</div>
+              : <div style={{ fontFamily: SERIF, fontWeight: 900, fontSize: size * 0.36, color: INK, background: thing.color ?? "#ffe27a", padding: `${size * 0.07}px ${size * 0.2}px`, borderRadius: size * 0.3 }}>{thing.text}</div>}
+          </div>
+        );
+      })}
+    </AbsoluteFill>
+  );
+};
+
+const OrbitCentre: React.FC<{ it: Item; scene: Scene; t: number }> = ({ it, scene, t }) => {
+  const { fps } = useVideoConfig();
+  const o = orbitShape(it, scene);
+  if (o.face) return null;
+  const s = popScale(t, it.centreAt ?? it.at, fps);
+  const float = Math.sin(t * 1.8) * 8;
+  return (
+      <div style={{ position: "absolute", left: o.cx, top: o.cy + float, transform: `translate(-50%, -50%) scale(${s})`, filter: OUTLINE }}>
+        {it.around.image ? <Img src={staticFile(it.around.image)} style={{ display: "block", width: o.size }} />
+          : <div style={{ fontFamily: EMOJI, fontSize: o.size, lineHeight: 1 }}>{it.around.emoji}</div>}
+      </div>
+  );
+};
+
 const Captions: React.FC<{ words: Word[]; t: number; color: string; top: number }> = ({ words, t, color, top }) => {
   const chunks: { s: number; e: number; text: string }[] = [];
   let cur: Word[] = [];
@@ -195,13 +278,20 @@ const SceneView: React.FC<{ scene: Scene; words: Word[]; handle?: string; captio
   return (
     <AbsoluteFill style={{ ...BG[scene.bg], backgroundPosition: scene.bg === "pink" || scene.bg === "green" ? `${drift}px 0` : `${drift}px ${drift}px` }}>
       {handle && <div style={{ position: "absolute", top: 220, right: 44, fontFamily: SANS, fontWeight: 700, fontSize: 26, color: INK, opacity: 0.55 }}>{handle}</div>}
-      {scene.items.map((it, i) => <React.Fragment key={i}>{draw(it, t, fps)}</React.Fragment>)}
+      {scene.items.map((it, i) => <React.Fragment key={i}>{it.kind === "orbit" ? (
+        <>
+          <OrbitLayer it={it} scene={scene} t={t} front={false} />
+          <OrbitCentre it={it} scene={scene} t={t} />
+          {!orbitShape(it, scene).face && <OrbitLayer it={it} scene={scene} t={t} front />}
+        </>
+      ) : draw(it, t, fps)}</React.Fragment>)}
       {scene.face && (
         <Img src={staticFile(scene.face)} style={{
           position: "absolute", left: 540 - fw / 2 + (scene.faceDx ?? 0), bottom: -150, width: fw, filter: OUTLINE, transformOrigin: "50% 100%",
           transform: `translateY(${(1 - enter) * 520 + (speaking ? Math.sin(t * 19) * 7 : 0)}px) rotate(${scene.faceRot ?? 0}deg) scale(${1 + (speaking ? Math.abs(Math.sin(t * 9.5)) * 0.018 : 0)})`,
         }} />
       )}
+      {scene.items.filter((it) => it.kind === "orbit" && orbitShape(it, scene).face).map((it, i) => <OrbitLayer key={i} it={it} scene={scene} t={t} front />)}
       {scene.captions !== false && <Captions words={words.filter((w) => w.s >= scene.from - 0.05 && w.s < scene.to)} t={t} color={scene.capColor ?? INK} top={captionTop} />}
     </AbsoluteFill>
   );

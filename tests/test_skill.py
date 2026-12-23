@@ -3581,6 +3581,68 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(right, 0)                                             # and never over the speaker
         self.assertEqual(red_at(2.8), (0, 0))                                  # gone again
 
+    def test_90b_things_circle_the_speaker(self):
+        try:
+            import numpy as np
+            from PIL import Image, ImageDraw
+        except ImportError:
+            self.skipTest("needs numpy and Pillow")
+        folder = self.dir / "orbit"
+        folder.mkdir(exist_ok=True)
+        w, h, face = 540, 960, (185, 240, 355, 480)
+        for name, back, body in (("shot", (128, 128, 128), (60, 60, 160)), ("mask", (255,) * 3, (0,) * 3)):
+            img = Image.new("RGB", (w, h), back)
+            d = ImageDraw.Draw(img)
+            d.ellipse(face, fill=body)
+            d.rectangle((235, 440, 305, 530), fill=body)
+            d.rounded_rectangle((90, 505, 450, 1100), radius=85, fill=body)
+            img.save(folder / f"{name}.png")
+        Image.new("RGBA", (80, 80), (255, 0, 0, 255)).save(folder / "photo.png")
+        dot = Image.new("RGBA", (80, 80), (0, 0, 0, 0))
+        ImageDraw.Draw(dot).ellipse((5, 5, 75, 75), fill=(0, 255, 0, 255))
+        dot.save(folder / "dot.png")
+        ff = lambda *a: run(["ffmpeg", "-v", "error", "-y", *a], cwd=folder)
+        ff("-loop", "1", "-framerate", "30", "-t", "6", "-i", "shot.png", "-f", "lavfi", "-i", "sine=d=6", "-c:v", "libx264",
+           "-crf", "10", "-pix_fmt", "yuv420p", "-c:a", "aac", "retouched.mp4")
+        ff("-loop", "1", "-framerate", "30", "-t", "6", "-i", "mask.png", "-vf", "scale=270:480,format=gray", "-c:v", "ffv1",
+           "bgmask.mkv")
+        out = script("orbit.py", "dot.png", "--at", "1", "--until-at", "5", cwd=folder)
+        self.assertNotIn("WARN", out)
+        self.assertTrue((folder / "orbit-check.png").exists())
+        ff("-i", "retouched.mp4", "-i", "bgmask.mkv", "-i", "orbit-back.mov", "-i", "orbit-front.mov", filter_flag(),
+           "orbit.txt", "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "10", "-c:a", "copy", "orbit.mp4")
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "orbit.mp4", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             cwd=folder, capture_output=True, check=True).stdout
+        f = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).astype(int)
+        self.assertEqual(len(f), 180)                                          # no frame lost or added
+        green = (f[..., 1] > 140) & (f[..., 0] < 90) & (f[..., 2] < 90)
+        self.assertFalse(green[:30].any() or green[150:].any())                # only in its stretch
+        yy, xx = np.mgrid[:h, :w]
+        inside = ((xx - 270) / 79) ** 2 + ((yy - 360) / 114) ** 2 < 1          # the face, less a soft edge
+        self.assertFalse(green[:, inside & (yy < 455)].any())                  # never over the face
+        area = green.sum(axis=(1, 2))
+        self.assertEqual(area[90], 0)                                          # half a turn: hidden behind the head
+        xs = lambda n: np.flatnonzero(green[n].any(axis=0)).mean()
+        self.assertLess(xs(60), 160)                                           # out at one side, then at the other
+        self.assertGreater(xs(120), 380)
+        self.assertGreater(area[45], area[60])                                 # bigger when nearer
+        # items of each kind; mistakes are explained
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import orbit
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        card = orbit.load_item(str(folder / "photo.png"), 100, None, "#FF0000")
+        self.assertEqual((card.size, card.getpixel((0, 0))[3]), ((100, 100), 0))   # a photo gets rounded corners
+        self.assertIsNone(orbit.plan_path((50, 0, 490, 900), w, h, 108)[0])        # a close-up: no room, it says so
+        path, _ = orbit.plan_path((186, 240, 354, 467), w, h, 108, caption_top=560)
+        self.assertLessEqual(path["cy"] + path["ry"] + 54, 560)                    # above the captions
+        for args, said in ((["nothing.png"], "is not a file"), (["text:IA"], "needs --font"), (["dot.png"] * 7, "too many")):
+            bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "orbit.py"), *args, "--at", "1", "--until-at", "5"],
+                                 cwd=folder, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn(said, bad.stderr)
+
     def test_60_cutout_keeps_ready_made_cutouts(self):
         from PIL import Image, ImageDraw
         folder = self.dir / "cutout"
@@ -4037,6 +4099,22 @@ class SkillTest(unittest.TestCase):
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("nunca", bad.stderr + bad.stdout)
         tsx = (SCRIPTS / "remotion" / "StickerReel.tsx").read_text("utf-8")
+        # an orbit: built with its sound, and refused when it can't be drawn
+        orbit = {"kind": "orbit", "at": 0.2, "around": {"emoji": "x"}, "things": [{"image": "img/car.png", "turns": True}]}
+        for change, scene, said in (({}, 1, None), ({"things": []}, 1, "at least one"), ({"around": "face"}, 1, 'no "face"'),
+                                    ({"around": "face"}, 0, None), ({"around": {}}, 1, "a centre"), ({"turn": 0}, 1, "more than 0")):
+            spec["scenes"][0]["items"], spec["scenes"][1]["items"] = [], []
+            spec["scenes"][scene]["items"] = [{**orbit, **change}]
+            (folder / "orbit.json").write_text(json.dumps(spec), "utf-8")
+            done = subprocess.run([sys.executable, "-I", str(SCRIPTS / "stickerreel.py"), "build", "orbit.json", "--out",
+                                   "orbit-props.json", "--audio", ""], cwd=folder, capture_output=True, text=True, encoding="utf-8")
+            if said:
+                self.assertIn(said, done.stderr)
+            else:
+                self.assertEqual(done.returncode, 0, done.stderr)
+                made = json.loads((folder / "orbit-props.json").read_text("utf-8"))["scenes"][scene]
+                self.assertAlmostEqual(made["items"][0]["at"], made["from"] + 0.2, places=2)
+        self.assertIn('it.kind === "orbit"', tsx)
         for kind in ("emoji", "tape", "pill", "cross", "checklist", "chat", "phone", "button"):
             self.assertIn(f'case "{kind}"', tsx)
         faceless = (ROOT / "references" / "faceless.md").read_text("utf-8")

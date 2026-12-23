@@ -40,9 +40,23 @@ what is left on the edge. Copy them into the Remotion project's `public/img/me/`
 As in `references/faceless.md`: the script table approved first, the voice in short lines (about 4 seconds each,
 split a long one), 3 takes of the first and last line. Plan one **sticker or card for each idea**, shown when the voice
 says it: an emoji sticker (✂️ ⏰ 💬 ✅), a tape label, a pill, a checklist card ticking as each item is said, a chat
-window typing the request, a phone with the draft and OK / change buttons, a red cross over what is dropped. Pick a
+window typing the request, a phone with the draft and OK / change buttons, a red cross over what is dropped, an orbit
+(below). Pick a
 different expression and background for each scene (lilac grid, pink or green stripes, blue dots, navy dots), and end on
 a card with the handle and a follow button. Leave the top 210 px and the bottom 320 px free of text.
+
+**Orbit** (`"kind": "orbit"`, the format is at the top of `scripts/stickerreel.py`), once per video, in a scene of 4 s or
+more. Two ways:
+
+- **The presenter circles something:** their cut-out in a car, a plane or on a scooter comes out from behind a globe (or a
+  product, a logo), crosses in front with a gold trail and goes behind again: "I went round the world", "known
+  everywhere". Leave `face` out of that scene, so they aren't there twice. The vehicle is one transparent picture that looks to the
+  right, with the presenter's cut-out in it, made from pictures the user owns or generated for them; `"turns": true`
+  turns it at the sides. Give it `"size"` 350 to 450, and the centre about 560.
+- **Things circle the presenter:** three or four stickers go behind their head and pass in front below the chin. If one
+  touches the mouth on the still, raise the number in `y` (lower on screen) or make `faceWidth` smaller.
+
+(For filmed talking-head videos the orbit is `scripts/orbit.py`, `references/graphics.md`.)
 
 ## 4. Build
 

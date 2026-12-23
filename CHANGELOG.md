@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.30.0
+
+### Added
+- **Things circling you (the orbit effect).** Up to six product pictures, logos, emojis or short words go round you, in
+  front of your chest and then behind your head, growing and brightening as they come forward. `orbit.py` finds your head on the
+  background-blur mask, keeps the circle off your face and above the captions, and shows six moments of the result before
+  the render. Ask for "make my products orbit around me". Tested on a drawn figure, not yet on real footage.
+- **Orbit in cut-out presenter Reels.** Your cut-out (in a car, for example) comes out from behind a globe, crosses in front
+  with a gold trail and goes behind again; or stickers circle you. A new `orbit` item in `StickerReel` and `stickerreel.py`,
+  with a soft whoosh. Copy the new `StickerReel.tsx` into your Remotion project to use it.
+
 ## 2026-12-23 · version 2.29.4
 
 ### Fixed

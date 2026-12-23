@@ -241,6 +241,33 @@ stays in front too.
    picture, which looks right: the letters are in the scene), then title, captions and end card on top. Keep a
    title off the same seconds, since the letters already are the title there.
 
+## Orbit: things circling you
+
+One to six things (product cut-outs, logos, emojis, short words) go round the speaker, in front of the chest and then
+behind the head. It suits a list of favourites, the tools or ingredients just named, or a launch. Once per video, for 3
+to 6 seconds, with three or four items: more is hard to follow. It needs `bgmask.mkv`, as the letters above do, built
+and checked the same way (`blurmask_hands.py` when a product is held).
+
+1. **Pick the items and the moment** with the user. Use pictures they own, cut out first with
+   `scripts/cover/cutout.py`; a photo left whole becomes a rounded card with a white edge. Choose a stretch where the
+   speaker stays fairly still and shows head and shoulders: in a tight close-up there is no room for the circle.
+2. **Build**, from the build folder: `python -I <skill>/scripts/orbit.py serum.png cream.png "✨" "text:VITAMINA C"
+   --say "mis tres favoritos" --until "y ahora" --font <brand font file> --accent-color "<accent>" --caption-top
+   <caption area from my-setup.md> --encoder "<in-between encoder from my-setup.md>"` (`--at` and `--until-at` take
+   seconds instead). It measures the head on the mask and sets the path round it. After letters behind the speaker, add
+   `--video behind.mp4`.
+3. **Look at `orbit-check.png` with the user** before the render: nothing over the face, items hidden by the head at the
+   back, nothing over the captions. Act on the WARN lines. If the circle is in the wrong place (a raised hand, a big
+   hat), give the head's box with `--head x0,y0,x1,y1`. `--size` (0.2) and `--turn` (4 s a circle) change the size and
+   the pace; `--reverse` turns the other way.
+4. **Render** with the command it prints: `orbit.mp4`, the sound copied, the same number of frames. Then the rest of
+   step 9 on it. Keep product tags, emojis and titles off those seconds. If the user wants a sound, one soft whoosh as
+   the items come in is enough (`references/sound.md`).
+
+Tested on a drawn figure, not yet on real footage: check the hair and the shoulders closely the first time. For a cut-out
+presenter Reel (the presenter circling a globe, or stickers circling them), use the `orbit` item instead
+(`references/cutout-presenter.md`).
+
 ## Product pop-in from B-roll
 
 When the speaker names a product, its photo or a short clip from their B-roll pops in beside them for about 2.6 s while they keep talking, with a pop sound. Use it when the brand's `Product pop-in:` line says so, or when the user asks; suggest it when a product is named and the B-roll has it.

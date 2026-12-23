@@ -15,7 +15,7 @@ python -I <skill>/scripts/stage.py check title --out out/title.mov --inputs titl
 python -I <skill>/scripts/stage.py save  title --out out/title.mov --inputs title-props.json src/TitleCard.tsx fonts --params "1080x1920 25fps prores4444"
 ```
 
-- One name per step: `clean`, `retouch`, `behind`, `title`, `tag-glow`, `emoji-12s`. A step that reads another step's
+- One name per step: `clean`, `retouch`, `behind`, `orbit`, `title`, `tag-glow`, `emoji-12s`. A step that reads another step's
   output lists that file as an input, so a change flows downstream by itself: change the title's text and only the title
   and the final composite are redone; the retouch is a HIT.
 - **List everything the step reads.** An input or a setting you leave out is a change nobody notices, and a stale file

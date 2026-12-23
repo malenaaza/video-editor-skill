@@ -44,6 +44,7 @@ plugins/video-editor/
       balance.py           measures a colour cast (white balance) and gives the filter that removes it
       mono.py              turns a part of the video black and white, fading back to colour
       behindtext.py        big letters behind the speaker, who stays in front of them (uses the background-blur mask)
+      orbit.py             products, logos, emojis or words circling the speaker, in front and then behind (same mask)
       pushin.py            a slow, smooth push in on your face at a key line, keeping your head in the frame
       reframe.py           turns a wide video into a vertical one for Shorts, following you like a camera operator
       chapters.py          YouTube chapters for the description, checked against YouTube's rules
@@ -88,7 +89,7 @@ plugins/video-editor/
                            settings.py reads each video's retouch.json
       sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) and typing.py (key clicks
                            for a typewriter title)
-      remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, captions
+      remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion
       remotion/ProductTag.tsx product name and price lower third for Remotion
