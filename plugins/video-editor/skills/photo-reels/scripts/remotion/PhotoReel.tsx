@@ -613,9 +613,9 @@ const Pile: React.FC<SceneProps> = ({ s, t, k }) => {
       <div style={{ position: "absolute", left: 0, top: 1560, width: 1080, height: 380, background: "#e2935f", borderTop: `9px solid ${LINE}`, boxSizing: "border-box" }} />
       {v >= 0 && <AbsoluteFill style={{ opacity: Math.min(1, v * 4), background: `repeating-conic-gradient(from ${t * 9}deg at 540px 1000px, #7a5be0 0 10deg, #9379ee 10deg 20deg)` }} />}
       <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />
-      {/\.[a-z0-9]{2,4}$/i.test(items[0]) && v < 0.6 && (() => {            // files: the first one lands big in front, to be read at once
-        const u = Math.min(1, (t - s.from + 0.28) / 0.4), far = Math.max(0, v) * 2600;
-        return <div style={{ position: "absolute", left: 540 - far * 0.5, top: -300 + 1560 * u * u - far, transform: `translate(-50%,-50%) rotate(${-6 + (1 - u) * 30 - Math.max(0, v) * 400}deg) scale(${2.35 + 0.2 * Math.max(0, 1 - Math.abs(t - s.from - 0.16) / 0.12)})`, filter: "drop-shadow(0 8px 8px rgba(60,20,50,.3))" }}><Item what={items[0]} k={k} n={0} /></div>;
+      {/\.[a-z0-9]{2,4}$/i.test(items[0]) && v < 0.6 && (() => {            // files: the first one is there from the first frame, big, under the face
+        const hit = Math.max(0, 1 - (t - s.from) / 0.3), far = Math.max(0, v) * 2600;
+        return <div style={{ position: "absolute", left: 540 - far * 0.5, top: 1290 - far, transform: `translate(-50%,-50%) rotate(${-6 + hit * hit * 9 - Math.max(0, v) * 400}deg) scale(${2.25 + 0.3 * hit * hit})`, filter: "drop-shadow(0 8px 8px rgba(60,20,50,.3))" }}><Item what={items[0]} k={k} n={0} /></div>;
       })()}
       {Array.from({ length: all }, (_, i) => {
         const p = place(i), lands = s.start + 0.42 + (last - s.start - 0.42) * Math.pow(i / (all - 1), 0.8) , u = (t - lands + 0.42) / 0.42;
@@ -627,7 +627,8 @@ const Pile: React.FC<SceneProps> = ({ s, t, k }) => {
           if (v > 0.6) return null;
           return <div key={i} style={{ position: "absolute", left: p.x + Math.cos(away) * far, top: p.y + Math.sin(away) * far - 500 * v, transform: `translate(-50%,-50%) rotate(${p.turn + v * 500 * (i % 2 ? 1 : -1)}deg)` }}><Item what={items[i % items.length]} k={k} n={i} /></div>;
         }
-        return <div key={i} style={{ position: "absolute", left: p.x, top: y, transform: `translate(-50%,-50%) rotate(${p.turn + (u < 1 ? (1 - u) * 120 * (i % 2 ? 1 : -1) : 0)}deg)` }}><Item what={items[i % items.length]} k={k} n={i} /></div>;
+        const round = u < 1 && Math.abs(p.x - 540) < 330 ? (p.x < 540 ? -1 : 1) * 540 * (1 - u * u * u) : 0;      // it falls past the face, not over it
+        return <div key={i} style={{ position: "absolute", left: p.x + round, top: y, transform: `translate(-50%,-50%) rotate(${p.turn + (u < 1 ? (1 - u) * 120 * (i % 2 ? 1 : -1) : 0)}deg)` }}><Item what={items[i % items.length]} k={k} n={i} /></div>;
       })}
       {sweep !== null && v > -0.22 && (
         <div style={{ position: "absolute", left: 540, top: v < 0 ? 1330 - (-v / 0.22) * 1700 : 1330 + Math.sin(t * 3) * 8, transform: `translate(-50%,-50%) rotate(${-5 + Math.sin(t * 2.4) * 2}deg) scale(${v < 0 ? 1.15 : 1 + 0.14 * Math.max(0, 1 - v / 0.25)})` }}><Manual k={k} text={s.book} /></div>

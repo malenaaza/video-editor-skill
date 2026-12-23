@@ -4497,6 +4497,7 @@ class SkillTest(unittest.TestCase):
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
         for top in re.findall(r"<Captions [^>]*?top=\{(\d+)\}", drawn):
             self.assertGreaterEqual(int(top), 236)                                                          # under Instagram's menu
+        self.assertIn("left: p.x + round, top: y", drawn)                                                   # falling things go round the face
         for thing in photoreel.THINGS:
             self.assertIn(f"  {thing}: (k", drawn)
         for product in ("lipstick", "cream", "perfume", "serum", "polish"):
