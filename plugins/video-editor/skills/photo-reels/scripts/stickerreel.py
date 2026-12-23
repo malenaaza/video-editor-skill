@@ -40,9 +40,9 @@ under the voice with a very quiet room tone so the gaps aren't digital silence. 
 `speech` environment's Python, as for transcribe.py.
 """
 import argparse
+import importlib.util
 import array
 import json
-import math
 import re
 import subprocess
 import sys
@@ -215,7 +215,6 @@ def wav_peak(path):
 
 
 def typing_wav(msg, out):
-    import importlib.util
     spec = importlib.util.spec_from_file_location("skill_typing", SFX / "typing.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -252,6 +251,13 @@ def mix(files, sfx, total, voice_out, audio_out, work):
         if name.startswith("typing:"):
             p = Path(work) / f"typing-{len(wavs)}.wav"
             typing_wav(name[7:], p)
+            wavs[name], peaks[name] = p, 0.0
+        elif name.startswith("helicopter:"):                        # as long as its scene
+            made = importlib.util.spec_from_file_location("skill_helicopter", SFX / "helicopter.py")
+            module = importlib.util.module_from_spec(made)
+            made.loader.exec_module(module)
+            p = Path(work) / f"helicopter-{len(wavs)}.wav"
+            module.write(p, float(name[11:]))
             wavs[name], peaks[name] = p, 0.0
         else:
             wavs[name] = SFX / f"{name}.wav"

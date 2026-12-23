@@ -65,7 +65,7 @@ doll scene takes "outfit".
      {"kind": "fuse", "says": "...", "title": "MISIÓN REEL", "at": "word", "faces": ["surprised", "worried", "smiling"]}
 
 "helicopter": it hangs from a helicopter over a city; at `slip` one hand lets go, with `shout`, and it holds on again at `grab` (1.3 s later
-when left out). The outfit needs the poses "hang" and "slip". "lasers": it comes down on a cable between laser beams and stops just above the
+when left out), with the sound of the rotor under the voice. The outfit needs the poses "hang" and "slip". "lasers": it comes down on a cable between laser beams and stops just above the
 floor at `stop` (pose "star"; give another in `faces` if the outfit has none). "countdown": a timer runs from `seconds` and stops at 00:01
 when the first of the two `wires` is cut, at `cut`; `win` is the word over it. "mask": the first face stretches off like rubber from `pull`
 and the face `under` it appears. "fuse": a spark burns along a fuse under a glimpse of each face, and `title` explodes at `at`; it uses the
@@ -559,6 +559,7 @@ def scene_props(scene, placed, assets, spec, where):
         out["shout"] = scene.get("shout", "")
         if out["shout"] and out["slip"] is None:
             sys.exit(f'{where}: "shout" is shown when a hand slips: say when with "slip".')
+        sfx = [(f"helicopter:{b - a:.2f}", a, 0.26)]                # the rotor, under the whole scene
         if out["slip"] is not None:
             out["grab"] = round(said("grab", min(out["slip"] + 1.3, b - 0.4)), 3)
             if out["grab"] - out["slip"] < 0.7:

@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -4484,6 +4485,15 @@ class SkillTest(unittest.TestCase):
                                   "grips": {"hang": [[158, 135], [602, 135]], "slip": [[158, 135]]}, "feet": {"star": 1176}}
         fly = props(kind="helicopter", outfit="spy", slip="two", shout="A", faces=["calm", {"face": "happy", "say": "two"}])
         self.assertEqual((fly["slip"], fly["grab"], [f["pose"] for f in fly["faces"]]), (1.0, 2.3, ["hang", "hang"]))
+        sounds = photoreel.scene_props({"kind": "helicopter", "says": "one two three four", "outfit": "spy", "faces": ["calm"]}, placed, assets, {}, "Scene 1")[1]
+        self.assertEqual(sounds, [("helicopter:6.00", 0.0, 0.26)])                                         # the rotor lasts the scene
+        script("sfx/helicopter.py", "--seconds", "3", "--out", "rotor.wav", cwd=self.dir)
+        self.assertAlmostEqual(probe_audio(self.dir / "rotor.wav")[2], 3.0, places=2)
+        import numpy as np
+        with wave.open(str(self.dir / "rotor.wav")) as w:
+            loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float))[48000:96000].reshape(-1, 480).mean(axis=1)
+        beat = np.abs(np.fft.rfft(loud - loud.mean()))
+        self.assertIn(int(np.argmax(beat)), (11, 22))                                                       # 11 chops a second
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
         self.assertEqual((lasers["stop"], lasers["faces"][0]["pose"]), (2.0, "star"))
         count = props(kind="countdown", cut="four", wires=["A", "B"], faces=["calm"])

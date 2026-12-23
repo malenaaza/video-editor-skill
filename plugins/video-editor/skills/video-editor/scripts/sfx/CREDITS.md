@@ -1,6 +1,6 @@
 # Sound effects
 
-`pop.wav`, `whoosh.wav`, `sparkle.wav`, `cash.wav` and `typing.py` were generated with FFmpeg and Python for this skill.
+`pop.wav`, `whoosh.wav`, `sparkle.wav`, `cash.wav`, `typing.py` and `helicopter.py` were generated with FFmpeg and Python for this skill.
 
 `pop-soft.wav`, `whoosh-soft.wav` and `shutter.wav` were made with Earshot 1.0.0 (https://github.com/Leonxlnx/earshot,
 MIT licence), from the requests "a soft pop", "a whoosh" and "a camera shutter click" (the designs `pop/soft`,
