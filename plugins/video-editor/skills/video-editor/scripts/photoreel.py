@@ -1,4 +1,4 @@
-"""A photo Reel (the PhotoReel template): six photos and one voice file become a fast vertical video with six kinds of scene.
+"""A photo Reel (the PhotoReel template): six photos and one voice file become a fast vertical video.
 
   <cutout python> -I photoreel.py prepare --photos faces/ --cut faces/cut/ --names talking,surprised,worried,smiling,pointing,laughing
                                           --freeze pointing --to <remotion project>/public/photoreel
@@ -31,7 +31,19 @@ spec.json:
 (an emoji; a drawn camera when left out) crossed out at `cross`. "photos": every photo drops in, and the sound waves appear at `voice`.
 "freeze": the picture stops after the word `after`, then `name` and `handle` slam in. "globe": the presenter flies a small plane round a
 turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
-(`"who"`: the name on the window, Claude). "cta": three lines, the middle one big.
+(`"who"`: the name on the window, Claude). "cta": three lines, the middle one big, and a `handle` over them if you give it one.
+
+With a paper doll (paperdoll.py, run after prepare with the same --to) there are four more kinds; in their `faces`, "pose" picks the body:
+
+     {"kind": "walk", "says": "...", "title": "optional", "at": "word", "faces": ["smiling", {"face": "talking", "pose": "point", "say": "word"}]},
+     {"kind": "drive", "says": "...", "signs": [{"text": "SIN CORTAR", "say": "word"}, {"text": "SIN PROGRAMA", "say": "word"}],
+      "brake": "word", "stop": "¡FRENA!", "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "lift", "says": "...", "close": "word", "sign": "PLANTA -3", "shout": "¡AYUDA!", "faces": ["talking", {"face": "worried", "say": "word"}]},
+     {"kind": "carpet", "says": "...", "title": "3K", "at": "word", "faces": ["smiling", {"face": "laughing", "say": "word"}]}
+
+"walk": the doll walks in and then acts. "drive": each sign is beside the car at its word (the first ones pass; about 0.8 s apart); at `brake` the car
+stops, with `stop` in a burst. "lift": the doors close from the word `close`; `sign` is over them, `shout` comes from inside. "carpet": it walks
+in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `brake` and the walk's `title` can be left out.
 "hold" on any scene adds time after its words. Needs FFmpeg and numpy (prepare: numpy, scipy and Pillow, the cutout environment).
 """
 import argparse
@@ -53,8 +65,9 @@ sys.stdout.reconfigure(encoding="utf-8")
 W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
-HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3}
+HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4}
 KINDS = tuple(HOLD)
+DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -369,6 +382,8 @@ def faces_of(scene, words, names, where, start):
             sys.exit(f'{where}: there is no photo called "{f.get("face")}" (there are: {", ".join(names)}).')
         at = start if "say" not in f else moment(words, f["say"], where) + float(f.get("offset", 0))
         faces.append({"face": f["face"], "at": round(at, 3)})
+        if scene["kind"] in DOLL:
+            faces[-1]["pose"] = f.get("pose") or DOLL[scene["kind"]]
     return sorted(faces, key=lambda f: f["at"])
 
 
@@ -379,8 +394,16 @@ def scene_props(scene, placed, assets, spec, where):
     sfx = [("whoosh-soft", a, 0.4)] if a else []
     said = lambda key, default: moment(words, scene[key], where) if scene.get(key) else default
     need = lambda key: scene.get(key) or sys.exit(f'{where}: it needs "{key}".')
+    doll = assets.get("doll")
+    if kind in DOLL:
+        if not doll:
+            sys.exit(f"{where}: this scene needs the paper doll: run paperdoll.py first, with the same --to folder.")
+        names = doll["faces"]
     if kind not in ("photos", "freeze"):
         out["faces"] = faces_of(scene, words, names, where, a)
+        for f in out["faces"]:
+            if f.get("pose") and f["pose"] not in doll["poses"]:
+                sys.exit(f'{where}: the doll has no pose called "{f["pose"]}" (there are: {", ".join(doll["poses"])}).')
     if kind == "hook":
         out["title"] = need("title")
         out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
@@ -416,6 +439,42 @@ def scene_props(scene, placed, assets, spec, where):
             print(f"WARN {where}: the message has {len(out['message'])} characters; over 60 it doesn't fit in two lines.")
         out["replyAt"] = round(max(a + 0.35 + 0.03 * len(out["message"]), words[-1][1]), 3)
         sfx += [("pop-soft", a + 0.08, 0.4)] + ([("pop", out["replyAt"] + 0.04, 0.4)] if out["reply"] else [])
+    elif kind in ("walk", "carpet"):
+        out["stop"] = round(min(a + 1.15, a + 0.6 * (b - a)), 3)            # it has walked in
+        out["title"] = need("title") if kind == "carpet" else scene.get("title", "")
+        out["titleAt"] = round(max(said("at", out["stop"]), a + 0.2), 3)
+        sfx += [("pop", out["titleAt"] + 0.04, 0.42)] if out["title"] else []
+        if kind == "carpet":
+            sfx += [("shutter", out["stop"] + i * 0.62, 0.3) for i in range(int(max(0, b - out["stop"] - 0.2) / 0.62) + 1)]
+            sfx += [("sparkle", out["titleAt"] + 0.1, 0.3)]
+    elif kind == "drive":
+        signs = scene.get("signs") or []
+        out["brake"] = round(said("brake", b), 3) if scene.get("brake") else None
+        out["stop"] = scene.get("stop", "")
+        if out["stop"] and out["brake"] is None:
+            sys.exit(f'{where}: "stop" is shown when the car brakes: say when with "brake".')
+        end, out["signs"] = out["brake"] or b, []
+        for i, sign in enumerate(signs):
+            sign = {"text": sign} if isinstance(sign, str) else sign
+            at = moment(words, sign["say"], where) if sign.get("say") else a + (end - a) * (i + 1) / (len(signs) + 1)
+            out["signs"].append({"text": sign["text"], "at": round(at, 3)})
+        for one, two in zip(out["signs"], out["signs"][1:]):
+            if two["at"] - one["at"] < 0.78:
+                print(f'WARN {where}: the signs "{one["text"]}" and "{two["text"]}" are {two["at"] - one["at"]:.1f} s apart and would touch: leave '
+                      "0.8 s or more between their words, or use one.")
+        near = [g["text"] for g in out["signs"] if out["stop"] and -0.95 < g["at"] - out["brake"] < 0.9]
+        if near:
+            print(f'WARN {where}: the sign "{near[0]}" is still there when the car brakes, under "{out["stop"]}": give it an earlier word, '
+                  'or leave "stop" out.')
+        if out["brake"] is not None:
+            sfx += [("whoosh", out["brake"], 0.45)] + ([("pop", out["brake"] + 0.12, 0.4)] if out["stop"] else [])
+    elif kind == "lift":
+        out["close"] = round(moment(words, need("close"), where), 3)
+        out["sign"], out["shout"] = scene.get("sign", ""), scene.get("shout", "")
+        if b - out["close"] < 1.6:
+            print(f'WARN {where}: only {b - out["close"]:.1f} s are left after the doors start to close: raise "hold".')
+        sfx += [("whoosh-soft", out["close"] + 0.1, 0.4), ("pop-soft", out["close"] + 0.85, 0.5)]
+        sfx += [("pop", out["close"] + 1.04, 0.4)] if out["shout"] else []
     elif kind == "cta":
         lines = need("lines")
         if len(lines) != 3:
@@ -428,7 +487,7 @@ def scene_props(scene, placed, assets, spec, where):
             hit = next((k for k in range(len(have)) if want and have[k:k + len(want)] == want), None)
             at = words[hit][1] if hit is not None else words[min(len(words) - 1, sum(size[:i]))][1]
             shown.append({"text": line, "at": round(max(at, shown[-1]["at"] + 0.1 if shown else a), 3)})
-        out["lines"] = shown
+        out["lines"], out["handle"] = shown, scene.get("handle", "")
         sfx += [("pop", shown[1]["at"] + 0.04, 0.45), ("sparkle", shown[2]["at"] + 0.05, 0.4)]
     return out, sfx
 
@@ -441,6 +500,8 @@ def build(a):
         assets = json.loads((Path(a.assets) / "photos.json").read_text(encoding="utf-8"))
     except OSError:
         sys.exit(f'No photos.json in {a.assets}: run "photoreel.py prepare" first.')
+    doll = Path(a.assets) / "doll.json"
+    assets["doll"] = json.loads(doll.read_text(encoding="utf-8")) if doll.is_file() else None
     scenes = spec.get("scenes") or sys.exit('The spec has no "scenes".')
     for i, s in enumerate(scenes, 1):
         if s.get("kind") not in KINDS:
@@ -473,7 +534,7 @@ def build(a):
         sfx += sounds
     total = placed[-1]["to"]
     data = {"scenes": props, "total": total, "accent": spec.get("accent", "#ff4f8b"), "gold": spec.get("second", "#ffc83d"),
-            "ink": spec.get("ink", "#1f1a3d"), "fontFile": spec.get("font", ""), "folder": a.folder}
+            "ink": spec.get("ink", "#1f1a3d"), "fontFile": spec.get("font", ""), "folder": a.folder, "doll": assets["doll"]}
     Path(a.out).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
     placed_wav = Path(a.voice).with_suffix(".placed.wav")
     with wave.open(str(placed_wav), "wb") as z:

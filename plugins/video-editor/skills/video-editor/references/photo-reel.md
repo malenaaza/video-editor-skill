@@ -2,7 +2,8 @@
 
 Read this when the user wants a fast, funny Reel of themselves without filming, from a few pictures and one voice recording: "make a
 Reel with my 6 photos and my voice". It is about 20 seconds: a hook in huge letters, the pictures dropping in, a freeze with their name, a
-flight round a turning globe, a chat request and a call to action. For a longer talk-over Reel with a sticker for each idea, use
+flight round a turning globe, a chat request and a call to action, and, if they like, themselves as a paper doll in a car, a lift or on a red
+carpet (step 4). For a longer talk-over Reel with a sticker for each idea, use
 `references/cutout-presenter.md`.
 
 ## 1. The pictures
@@ -20,7 +21,7 @@ give it to them ready to paste, once per expression:
 The expressions: talking with open mouth / surprised, eyebrows up / worried / big smile / pointing at the camera / laughing. Change "woman"
 to fit the person. If the clothes change from one image to another, name them in the prompt ("wearing a dark green sweater"). Check every
 face against a real photo, and leave out any that doesn't clearly look like them. **Ask how the pictures were made** and remember it for
-the script and the AI label (step 5).
+the script and the AI label (step 6).
 
 Put the pictures in `faces/`, numbered in the order of the names below. If the generator returned one sheet with several faces, split it
 first (the first line; `2x3` is 2 columns and 3 rows, so a wide sheet of six is `3x2`). Then cut them out without trimming, so both files keep the same size:
@@ -75,12 +76,44 @@ npx remotion render src/index.ts PhotoReel out/reel.mp4 --props=photoreel-props.
 ffmpeg -i out/reel.mp4 -i audio.m4a -filter_complex "[0:v]format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]" -map "[v]" -map 1:a -c:v libx264 -preset slow -crf 16 -c:a copy -movflags +faststart reel.mp4
 ```
 
-## 4. Check
+## 4. The paper doll (optional)
+
+The user's real face, big, on a small drawn body: it walks in, drives a car, gets shut in a lift, walks a red carpet. It is plainly a
+cartoon, which is the joke. It needs a picture of a body **without a head**. This prompt was used in Google Flow, **without** the user's
+photos as the reference; change the clothes to something they would wear, but keep a high collar or a hood, which hides the join:
+
+> Paper doll body illustration, headless, no head and no neck skin, just the top of a high collar. Slim stylised woman's body with small
+> hands and small feet, smooth semi-realistic digital painting, soft shading. Outfit: [green hoodie, light blue wide-leg jeans, white
+> sneakers]. One sheet with 6 full-body poses of exactly the same body and outfit, well separated, in 2 rows of 3: 1 standing with arms at the
+> sides, 2 waving with one hand, 3 pointing up with one finger, 4 walking to the right with a long step, 5 walking to the right with legs
+> passing each other, 6 hands on hips. Plain light grey background, no text, no shadows.
+
+For another outfit in the same drawing, use that sheet as the reference and ask for new clothes. With white shoes or cream clothes, ask for a
+plain light green background. After `prepare` (step 1), with the same `--to`:
+
+```
+<face python> -I <skill>/scripts/paperdoll.py bodies.jpg --faces cut/ --names talking,surprised,worried,smiling,pointing,laughing --skip pointing --to remotion/public/photoreel
+```
+
+`--skip` leaves out a face with a hand over the hair. Look at `paperdoll-check.png` with the user: the hair, the hands, the join under the chin
+(`--chin` moves the head down over the collar, `--head` sizes it) and the last pose, `step`, which is put together for the walk.
+
+| Scene | The line | What happens |
+|---|---|---|
+| `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose |
+| `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes, with a word in a burst |
+| `lift` | Something there is no way out of | The doors close on a worried face, and a shout comes from inside |
+| `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
+
+Use one or two in a Reel. Take only the idea from another creator's video, never their jokes, set or exact scenes. The flashes on the
+carpet are small and soft on purpose (strong full-screen flashing can hurt people with photosensitive epilepsy): don't make them stronger.
+
+## 5. Check
 
 As for every export: `checkexport.py`, frames of every scene, and a new transcription of the finished file. If a word is heard differently
 there but not in the voice alone, a sound effect covers it: move the scene's `hold`, or use `--no-effects`. Say that you haven't heard it.
 
-## 5. Before posting
+## 6. Before posting
 
 - **The AI label** of the platform, when the voice or the pictures were made with AI.
 - No music is added. They can put a trending sound very low in the app.

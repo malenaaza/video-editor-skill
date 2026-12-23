@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.32.0
+
+### Added
+- **You as a paper doll.** Your real face, big, on a small drawn body that walks, waves and points. `paperdoll.py` takes one picture of a
+  headless body in several poses (the guide has the prompt for an image generator) and the cut-outs of your expressions, and fits every
+  face to every pose. If the two walking poses are almost the same, it makes the step between them itself.
+- **Four new photo Reel scenes for the doll:** it walks in and acts; it drives past signs with your points on them and brakes; the doors of a
+  lift close on it; and it walks a red carpet with camera flashes. They mix with the other scenes, follow your voice and take your colours.
+  The call to action can show your handle.
+  If you use the `PhotoReel` template already, copy the new file into your Remotion project.
+
 ## 2026-12-23 · version 2.31.2
 
 ### Fixed

@@ -6,7 +6,7 @@ their photos) cut out as a sticker, moving between paper-style scenes, with a st
 checklist card); never copy another creator's words, stickers, logo or footage. Start from `references/faceless.md`
 (script, voice, approval) and come back here for the pictures and the build.
 
-A fast 20-second Reel from six pictures and one voice file has its own template: `references/photo-reel.md`.
+A fast 20-second Reel from six pictures and one voice file has its own template, also with the presenter as a paper doll (big real head, small drawn body): `references/photo-reel.md`.
 
 ## 1. The pictures of the presenter
 
