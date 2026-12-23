@@ -1,7 +1,8 @@
 // A fast vertical Reel made from a few photos of the presenter and one voice file, with several kinds of scene: a hook in huge
 // letters, the photos dropping in, a freeze with the name, a flight round a turning globe, a chat request and a call to action.
 // Four more are for the paper doll of paperdoll.py (the real face on a small drawn body): walking in, driving past signs and braking,
-// the doors of a lift closing on it, and a red carpet with camera flashes.
+// the doors of a lift closing on it, a red carpet with camera flashes, crying until it floats, a pile of messages falling on it, a
+// video game with obstacles to jump, and a change of clothes.
 // Every text, colour and time comes from props written by `photoreel.py build`, so this file only draws: never edit it for one
 // video. 1080x1920 at 30 fps; the top 205 px and the bottom 320 px have no text, for the apps' own buttons.
 //
@@ -23,7 +24,8 @@ import { useBrandFont } from "./brandFont";
 
 type Word = [string, number, number];
 type Face = { face: string; at: number; pose?: string };
-type DollInfo = { size: number[]; neck: number[]; foot: number; hands: string[]; walk: string[] };
+type Clothes = { hands: string[]; walk: string[] };
+type DollInfo = Clothes & { size: number[]; neck: number[]; foot: number; eyes?: Record<string, number[][]>; outfits?: Record<string, Clothes> };
 export type PhotoScene = { kind: string; from: number; to: number; words: Word[]; faces?: Face[]; [k: string]: any };
 export type PhotoReelProps = {
   scenes: PhotoScene[]; total: number; folder: string; accent: string; gold: string; ink: string; fontFile?: string; doll?: DollInfo | null;
@@ -294,21 +296,23 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
 // ---- the paper doll ----------------------------------------------------------------------------------------------
 
 // One pose with one head, its feet at (x, foot). The white edges go under everything, so the join under the chin stays clean.
-const Doll: React.FC<{ k: Look; face: string; pose: string; x: number; foot: number; size: number; tilt?: number; lean?: number; squash?: number; shadow?: boolean }> = ({ k, face, pose, x, foot, size, tilt = 0, lean = 0, squash = 0, shadow = true }) => {
+const Doll: React.FC<{ k: Look; face: string; pose: string; x: number; foot: number; size: number; tilt?: number; lean?: number; squash?: number; shadow?: boolean; outfit?: string; spin?: number; over?: React.ReactNode }> = ({ k, face, pose, x, foot, size, tilt = 0, lean = 0, squash = 0, shadow = true, outfit, spin = 1, over }) => {
   const d = k.doll;
   if (!d) return null;
   const [w, h] = d.size, [nx, ny] = d.neck;
   const full: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: w, height: h, maxWidth: "none" };
   const turn: React.CSSProperties = { ...full, transform: `rotate(${tilt}deg)`, transformOrigin: `${nx}px ${ny + 20}px` };
-  const body = k.src(`doll-${pose}.png`), mask = `url(${body})`;
+  const tag = outfit ? outfit + "-" : "", hands = (outfit && d.outfits?.[outfit] ? d.outfits[outfit] : d).hands;
+  const body = k.src(`doll-${tag}${pose}.png`), mask = `url(${body})`;
   return (
-    <div style={{ position: "absolute", left: x - nx, top: foot - d.foot, width: w, height: h, transformOrigin: `${nx}px ${d.foot}px`, transform: `scale(${size}) rotate(${lean}deg) scale(${1 + squash}, ${1 - squash})` }}>
+    <div style={{ position: "absolute", left: x - nx, top: foot - d.foot, width: w, height: h, transformOrigin: `${nx}px ${d.foot}px`, transform: `scale(${size}) rotate(${lean}deg) scale(${(1 + squash) * spin}, ${1 - squash})` }}>
       {shadow && <div style={{ position: "absolute", left: nx - 170, top: d.foot - 26, width: 350, height: 52, borderRadius: "50%", background: "radial-gradient(closest-side, rgba(40,20,60,.45), rgba(40,20,60,0))" }} />}
-      <Img src={k.src(`doll-${pose}-edge.png`)} style={full} /><Img src={k.src(`head-${face}-edge.png`)} style={turn} />
+      <Img src={k.src(`doll-${tag}${pose}-edge.png`)} style={full} /><Img src={k.src(`head-${face}-edge.png`)} style={turn} />
       <Img src={body} style={full} />
       <div style={{ ...full, WebkitMaskImage: mask, maskImage: mask, WebkitMaskSize: "100% 100%", maskSize: "100% 100%" }}><Img src={k.src(`head-${face}-shade.png`)} style={turn} /></div>
       <Img src={k.src(`head-${face}.png`)} style={turn} />
-      {d.hands.includes(pose) && <Img src={k.src(`doll-${pose}-hand.png`)} style={full} />}
+      {over && <div style={turn}>{over}</div>}
+      {hands.includes(pose) && <Img src={k.src(`doll-${tag}${pose}-hand.png`)} style={full} />}
     </div>
   );
 };
@@ -321,10 +325,11 @@ const alive = (s: PhotoScene, t: number, f: Face) => {
     tilt: Math.sin(t * 2.3) * 1.5 + talk * Math.sin(t * 12) * 1.6 + waves * Math.sin(t * 9) * 2.5, lean: waves * Math.sin(t * 9) * 1.3,
   };
 };
+const stride = (k: Look, outfit?: string) => { const w = (outfit && k.doll!.outfits?.[outfit] ? k.doll!.outfits[outfit] : k.doll!).walk; return w.length ? w : ["stand"]; };
 // the doll walking from one place to another between two moments
-const Steps: React.FC<{ k: Look; t: number; from: number; to: number; x0: number; x1: number; foot: number; size: number; face: string }> = ({ k, t, from, to, x0, x1, foot, size, face }) => {
-  const walk = k.doll!.walk.length ? k.doll!.walk : ["stand"], n = Math.max(0, Math.floor((t - from) / 0.14)), up = n % 2;
-  return <Doll k={k} face={face} pose={walk[n % walk.length]} x={x0 + (x1 - x0) * ramp(t, from, to, Easing.linear)} foot={foot - up * 14 * size} size={size} tilt={[3, 0, -3, 0][n % 4]} lean={[1.4, 0, -1.4, 0][n % 4]} />;
+const Steps: React.FC<{ k: Look; t: number; from: number; to: number; x0: number; x1: number; foot: number; size: number; face: string; outfit?: string }> = ({ k, t, from, to, x0, x1, foot, size, face, outfit }) => {
+  const walk = stride(k, outfit), n = Math.max(0, Math.floor((t - from) / 0.14)), up = n % 2;
+  return <Doll k={k} outfit={outfit} face={face} pose={walk[n % walk.length]} x={x0 + (x1 - x0) * ramp(t, from, to, Easing.linear)} foot={foot - up * 14 * size} size={size} tilt={[3, 0, -3, 0][n % 4]} lean={[1.4, 0, -1.4, 0][n % 4]} />;
 };
 
 const Walk: React.FC<SceneProps> = ({ s, t, k }) => {
@@ -332,8 +337,8 @@ const Walk: React.FC<SceneProps> = ({ s, t, k }) => {
   return (
     <AbsoluteFill style={{ backgroundColor: "#cbb7e8", backgroundImage: "linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px)", backgroundSize: "72px 72px" }}>
       <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: "#efe6dc", borderTop: "10px solid #d9cbbd", boxSizing: "border-box" }} />
-      {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-170} x1={540} foot={foot} size={size} face={f.face} />
-        : <Doll k={k} face={f.face} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
+      {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-170} x1={540} foot={foot} size={size} face={f.face} outfit={s.outfit} />
+        : <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
       <Captions words={s.words} t={t} k={k} top={title ? 225 : 290} size={title ? 70 : 92} />
       {title && <Row top={320} move={`scale(${pop(t, s.titleAt)}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 120)} color={k.accent}>{s.title}</Big></Row>}
     </AbsoluteFill>
@@ -391,7 +396,7 @@ const Drive: React.FC<SceneProps> = ({ s, t, k }) => {
           <path d="M300 150 L284 40 Q282 22 300 22 L352 22 Q374 22 380 44 L404 160Z" fill="#f7e3cf" stroke={LINE} strokeWidth="7" />
         </svg>
         <div style={{ position: "absolute", left: 0, top: -900, width: 960, height: 1090, overflow: "hidden" }}>
-          <Doll k={k} face={f.face} pose={f.pose ?? "stand"} x={478} foot={1660} size={0.92} shadow={false} {...alive(s, t, f)} lean={braked ? 5 * Math.sin(Math.min(1, u / 0.6) * Math.PI) : 0} />
+          <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={478} foot={1660} size={0.92} shadow={false} {...alive(s, t, f)} lean={braked ? 5 * Math.sin(Math.min(1, u / 0.6) * Math.PI) : 0} />
         </div>
         <svg width="960" height="460" style={{ position: "absolute", overflow: "visible" }}>
           <path d="M668 176 L618 34 Q614 20 630 20 L640 20 Q650 20 656 34 L726 178Z" fill="#dff5ff" stroke={LINE} strokeWidth="7" opacity=".95" />
@@ -439,7 +444,7 @@ const Lift: React.FC<SceneProps> = ({ s, t, k }) => {
           <path d={`M0 ${TALL} L95 ${TALL - 150} L${WIDE - 95} ${TALL - 150} L${WIDE} ${TALL}Z`} fill="#9b6d4c" /><rect x="95" y="610" width={WIDE - 190} height="20" rx="10" fill="#fff" opacity=".8" />
           <path d={`M95 70 L95 ${TALL - 150} L${WIDE - 95} ${TALL - 150} L${WIDE - 95} 70`} fill="none" stroke="#8a5f3f" strokeWidth="5" />
         </svg>
-        <Doll k={k} face={f.face} pose={f.pose ?? "stand"} x={WIDE / 2} foot={TALL - 40} size={0.72} {...alive(s, t, f)} />
+        <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={WIDE / 2} foot={TALL - 40} size={0.72} {...alive(s, t, f)} />
         {door(-1)}{door(1)}
       </div>
       {s.sign && (
@@ -481,8 +486,8 @@ const Carpet: React.FC<SceneProps> = ({ s, t, k }) => {
         <rect y="1490" width="1080" height="430" fill="#2b1547" /><path d="M330 1490 L750 1490 L1010 1920 L70 1920Z" fill="#d3213f" /><path d="M330 1490 L70 1920 M750 1490 L1010 1920" stroke={k.gold} strokeWidth="12" />
         {[[40, 270], [810, 1040]].map(([a, b]) => <g key={a}><path d={`M${a} 1300 Q${(a + b) / 2} 1450 ${b} 1300`} fill="none" stroke={LINE} strokeWidth="34" /><path d={`M${a} 1300 Q${(a + b) / 2} 1450 ${b} 1300`} fill="none" stroke="#b3163a" strokeWidth="24" />{post(a)}{post(b)}</g>)}
       </svg>
-      {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-160} x1={540} foot={foot} size={size} face={f.face} />
-        : <Doll k={k} face={f.face} pose={f.pose ?? "wave"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
+      {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-160} x1={540} foot={foot} size={size} face={f.face} outfit={s.outfit} />
+        : <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "wave"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
       <AbsoluteFill style={{ background: "#fff", opacity: wash }} />
       <svg width="1080" height="1920" style={{ position: "absolute" }}>
         {spots.map(([x, y], i) => {
@@ -498,7 +503,155 @@ const Carpet: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
-const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet };
+const Tears: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), cry = s.cry as number, size = 0.8, on = t >= cry, lift = 85 * ramp(t, s.ring + 0.1, s.to - 0.2, Easing.inOut(Easing.quad));
+  // the water reaches the waist as the ring appears, then both go up together
+  const level = 1960 - 700 * ramp(t, cry + 0.2, s.ring + 0.12, Easing.inOut(Easing.quad)) - lift, afloat = ramp(t, s.ring - 0.1, s.ring + 0.5);
+  const bob = afloat * Math.sin(t * 3.4) * 16, foot = 1640 + bob - lift, waist = foot - size * 520, strength = ramp(t, cry, cry + 0.3);
+  const eyes = k.doll?.eyes?.[f.face] ?? [];
+  // two fountains, in the head's own coordinates, so they move with it
+  const fountain = eyes.map(([x, y], i) => {
+    const q = i ? 1 : -1, far = 250 * strength, top = 120 * strength;
+    const at = (u: number) => [x + q * far * u, y + 6 - 4 * top * u * (1 - u) + 330 * strength * u * u];
+    const line = Array.from({ length: 15 }, (_, n) => at(n / 14)).map(([a, b], n) => `${n ? "L" : "M"}${a} ${b}`).join(" ");
+    return (
+      <g key={i}>
+        <path d={line} fill="none" stroke="#2f8fdc" strokeWidth="34" strokeLinecap="round" strokeLinejoin="round" /><path d={line} fill="none" stroke="#7ccbff" strokeWidth="24" strokeLinecap="round" strokeLinejoin="round" />
+        <path d={line} fill="none" stroke="#e4f6ff" strokeWidth="7" strokeLinecap="round" strokeDasharray="34 46" strokeDashoffset={-t * 620} />
+        {[0, 1, 2, 3, 4].map((n) => { const u = (t * 1.9 + n / 5) % 1, [a, b] = at(0.55 + u * 0.62); return <circle key={n} cx={a + q * n * 7} cy={b + (n % 2) * 22} r={13 - n} fill="#8fd4ff" stroke="#2f8fdc" strokeWidth="4" />; })}
+      </g>
+    );
+  });
+  const wave = (shift: number, high: number) => `M-40 1960 ${Array.from({ length: 24 }, (_, i) => `L${-40 + i * 52} ${level + shift + Math.sin(i * 0.9 + t * 4 + shift) * high}`).join(" ")} L1160 1960Z`;
+  const ring = (front: boolean) => (
+    <svg width="1080" height="1920" style={{ position: "absolute", overflow: "visible" }}>
+      <g transform={`translate(540 ${waist}) scale(${pop(t, s.ring, 9, 170)}) rotate(${Math.sin(t * 3.4) * 3})`}>
+        <path d={front ? "M-225 0 A225 78 0 0 0 225 0" : "M-225 0 A225 78 0 0 1 225 0"} fill="none" stroke={LINE} strokeWidth="98" /><path d={front ? "M-225 0 A225 78 0 0 0 225 0" : "M-225 0 A225 78 0 0 1 225 0"} fill="none" stroke="#fff" strokeWidth="82" />
+        <path d={front ? "M-225 0 A225 78 0 0 0 225 0" : "M-225 0 A225 78 0 0 1 225 0"} fill="none" stroke={k.accent} strokeWidth="82" strokeDasharray="78 78" />
+      </g>
+    </svg>
+  );
+  return (
+    <AbsoluteFill style={{ background: "radial-gradient(#a9b9d6 7px, transparent 8px) 0 0/72px 72px, linear-gradient(#c3d0e6,#dbe3f1)" }}>
+      <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: "#b9a99c", borderTop: `9px solid ${LINE}`, boxSizing: "border-box" }} />
+      <svg width="1080" height="1920" style={{ position: "absolute" }}><path d={wave(-26, 14)} fill="#4aa3e6" opacity=".75" /></svg>
+      {t >= s.ring && ring(false)}
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} lean={afloat * Math.sin(t * 3.4) * 2.5} shadow={!on}
+        over={on && <svg width={k.doll!.size[0]} height={k.doll!.size[1]} style={{ overflow: "visible" }}>{fountain}</svg>} />
+      {t >= s.ring && ring(true)}
+      <svg width="1080" height="1920" style={{ position: "absolute" }}><path d={wave(26, 16)} fill="#62b8f5" opacity=".72" /><path d={wave(34, 16)} fill="none" stroke="#fff" strokeWidth="8" opacity=".7" /></svg>
+      <Captions words={s.words} t={t} k={k} top={290} size={92} />
+    </AbsoluteFill>
+  );
+};
+
+const Item: React.FC<{ what: string; k: Look; n: number }> = ({ what, k, n }) => {
+  if (what === "heart") return <svg width="190" height="170" viewBox="-95 -80 190 170" style={{ overflow: "visible" }}><path d="M0 78 C-120 0 -88 -78 -40 -72 Q-10 -68 0 -38 Q10 -68 40 -72 C88 -78 120 0 0 78Z" fill={n % 2 ? "#ff5b6e" : k.accent} stroke={LINE} strokeWidth="8" strokeLinejoin="round" /><path d="M-56 -36 Q-50 -52 -34 -52" fill="none" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></svg>;
+  if (what === "envelope") return <svg width="240" height="165" viewBox="0 0 240 165" style={{ overflow: "visible" }}><rect x="5" y="5" width="230" height="155" rx="14" fill="#fff8e8" stroke={LINE} strokeWidth="8" /><path d="M10 14 L120 98 L230 14" fill="none" stroke={LINE} strokeWidth="7" strokeLinejoin="round" /><circle cx="120" cy="98" r="21" fill={k.accent} stroke={LINE} strokeWidth="6" /></svg>;
+  const [back, ink] = [["#fff", LINE], [k.gold, LINE], [k.accent, "#fff"], ["#8fdcc0", LINE]][n % 4];
+  return (
+    <div style={{ position: "relative", background: back, border: `8px solid ${LINE}`, borderRadius: 40, padding: "22px 30px 26px" }}>
+      <div style={{ ...k.font, fontSize: fit(what, 230, 66), lineHeight: 1, color: ink, whiteSpace: "nowrap" }}>{what}</div>
+      <svg width="50" height="36" style={{ position: "absolute", left: 40, bottom: -34, overflow: "visible" }}><path d="M0 -4 L10 28 L42 -4" fill={back} stroke={LINE} strokeWidth="8" strokeLinejoin="round" /></svg>
+    </div>
+  );
+};
+const Pile: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), size = 0.86, foot = 1700, cols = 5, rows = 9, all = rows * cols, last = s.to - 0.85;
+  const items = s.items as string[], noise = (n: number) => ((Math.sin(n * 127.1) * 43758.5) % 1 + 1) % 1;
+  // it is heaped: lower at the sides than under the eyes
+  const place = (i: number) => {
+    const row = Math.floor(i / cols), x = 540 + ((i % cols) - 2 + (row % 2 ? 0.28 : -0.22)) * 236 + (noise(i) - 0.5) * 50;
+    return { x, y: 1850 - row * 123 + Math.abs(x - 540) * 0.1 + (noise(i + 50) - 0.5) * 34, turn: (noise(i + 9) - 0.5) * 46 };
+  };
+  const jolt = t > s.start + 0.4 && t < last + 0.4 ? Math.sin(t * 47) * 3 : 0;
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#ffd9a8", backgroundImage: "repeating-linear-gradient(135deg,rgba(255,255,255,.35) 0 46px,transparent 46px 92px)", transform: `translateY(${jolt}px)` }}>
+      <div style={{ position: "absolute", left: 0, top: 1560, width: 1080, height: 380, background: "#e2935f", borderTop: `9px solid ${LINE}`, boxSizing: "border-box" }} />
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />
+      {Array.from({ length: all }, (_, i) => {
+        const p = place(i), lands = s.start + 0.42 + (last - s.start - 0.42) * Math.pow(i / (all - 1), 0.8) , u = (t - lands + 0.42) / 0.42;
+        if (u <= 0) return null;
+        const after = t - lands, hop = after > 0 && after < 0.22 ? Math.sin((after / 0.22) * Math.PI) * 24 : 0;
+        const y = u < 1 ? -200 + (p.y + 200) * u * u : p.y - hop;
+        return <div key={i} style={{ position: "absolute", left: p.x, top: y, transform: `translate(-50%,-50%) rotate(${p.turn + (u < 1 ? (1 - u) * 120 * (i % 2 ? 1 : -1) : 0)}deg)` }}><Item what={items[i % items.length]} k={k} n={i} /></div>;
+      })}
+      <Captions words={s.words} t={t} k={k} top={250} size={92} />
+    </AbsoluteFill>
+  );
+};
+
+const Game: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), V = 700, X = 350, GROUND = 1470, size = 0.56, W0 = s.win as number, done = t >= W0, slow = 0.3;
+  const gone = (q: number) => q < W0 ? V * (q - s.from) : V * (W0 - s.from) + V * (Math.min(q - W0, slow) - Math.min(q - W0, slow) ** 2 / (2 * slow));
+  const d = gone(t), list = s.obstacles as { text: string; at: number }[], LONG = 0.94;
+  const jump = list.map((o) => (t - o.at) / LONG + 0.5).find((u) => u > 0 && u < 1), high = jump === undefined ? 0 : 4 * 290 * jump * (1 - jump);
+  const got = list.filter((o) => t >= o.at).length, steps = stride(k, s.outfit), n = Math.floor((t - s.from) / 0.1), party = t - W0;
+  const block = (x: number, y: number, w: number, h: number, color: string) => <g key={`${x}-${y}`}><rect x={x} y={y} width={w} height={h} fill={color} stroke={LINE} strokeWidth="7" /><rect x={x + 9} y={y + 9} width={w - 18} height="10" fill="#fff" opacity=".45" /></g>;
+  return (
+    <AbsoluteFill style={{ background: "#6fc3ff" }}>
+      <svg width="1080" height="1920" style={{ position: "absolute" }}>
+        {[0, 1, 2, 3].map((i) => { const x = (((i * 430 - d * 0.15) % 1720) + 1720) % 1720 - 320, y = 560 + (i % 2) * 210; return <g key={i} fill="#fff"><rect x={x} y={y} width="240" height="50" /><rect x={x + 40} y={y - 40} width="150" height="50" /><rect x={x + 80} y={y - 76} width="70" height="46" /></g>; })}
+        {[0, 1, 2, 3, 4].map((i) => { const x = (((i * 400 - d * 0.35) % 2000) + 2000) % 2000 - 420; return <g key={i} fill={i % 2 ? "#57b86b" : "#4aa65e"}><rect x={x} y={GROUND - 120} width="380" height="130" /><rect x={x + 60} y={GROUND - 210} width="260" height="100" /><rect x={x + 125} y={GROUND - 280} width="130" height="80" /></g>; })}
+        {Array.from({ length: 10 }, (_, i) => { const x = i * 135 - (d % 135); return <React.Fragment key={i}>{[0, 1, 2, 3].map((r) => block(x - (r % 2) * 67, GROUND + r * 113, 135, 113, r ? "#d9824a" : "#7ccf5f"))}</React.Fragment>; })}
+        {list.map((o, i) => {
+          const x = X + gone(o.at) - d, up = GROUND - 760 + Math.sin(t * 6) * 8, wide = 58 * Math.abs(Math.cos(t * 7));
+          return x > -400 && x < 1500 && (
+            <g key={i}>
+              {block(x - 170, GROUND - 150, 340, 150, i % 2 ? "#ff8d6b" : k.accent)}
+              {t < o.at && <g transform={`translate(${x} ${up - 110})`}><ellipse rx={Math.max(8, wide)} ry="58" fill={k.gold} stroke={LINE} strokeWidth="8" /><ellipse rx={Math.max(3, wide * 0.55)} ry="34" fill="none" stroke="#fff" strokeWidth="7" /></g>}
+            </g>
+          );
+        })}
+      </svg>
+      {list.map((o, i) => {
+        const x = X + gone(o.at) - d, words = o.text.split(" "), half = Math.ceil(words.length / 2), lines = o.text.length > 9 && words.length > 1 ? [words.slice(0, half).join(" "), words.slice(half).join(" ")] : [o.text];
+        const px = Math.min(...lines.map((l) => fit(l, 290, lines.length > 1 ? 58 : 84))), rise = t - o.at;
+        return (
+          <React.Fragment key={i}>
+            {x > -400 && x < 1500 && <div style={{ position: "absolute", left: x - 170, top: GROUND - 142, width: 340, height: 142, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center" }}>{lines.map((l) => <div key={l} style={{ ...k.font, fontSize: px, lineHeight: 1.05, color: "#fff", whiteSpace: "nowrap", WebkitTextStroke: `${px * 0.14}px ${LINE}`, paintOrder: "stroke fill" as any }}>{l}</div>)}</div>}
+            {rise > 0 && rise < 0.7 && <div style={{ position: "absolute", left: X + 150, top: GROUND - 860 - rise * 170, opacity: 1 - ramp(t, o.at + 0.4, o.at + 0.7) }}><Big k={k} size={84} color={k.gold} edge={LINE}>+100</Big></div>}
+          </React.Fragment>
+        );
+      })}
+      {done ? <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose && f.pose !== "stand" ? f.pose : "wave"} x={X + 190 * ramp(t, W0, W0 + 0.4)} foot={GROUND - 55 * Math.abs(Math.sin(Math.max(0, party) * 6)) * Math.max(0, 1 - party / 1.6)} size={size} {...alive(s, t, f)} />
+        : <Doll k={k} outfit={s.outfit} face={f.face} pose={jump === undefined ? steps[n % steps.length] : steps[0]} x={X} foot={GROUND - high - (jump === undefined ? (n % 2) * 10 : 0)} size={size} tilt={jump === undefined ? [2, 0, -2, 0][n % 4] : -4} lean={jump === undefined ? 3 : 9 - jump * 14} shadow={jump === undefined} />}
+      <div style={{ position: "absolute", left: 70, top: 210, width: 940, display: "flex", justifyContent: "space-between", alignItems: "center" }}>
+        <div style={{ display: "flex", gap: 8 }}>{[0, 1, 2].map((i) => <svg key={i} width="58" height="52" viewBox="-95 -80 190 170"><path d="M0 78 C-120 0 -88 -78 -40 -72 Q-10 -68 0 -38 Q10 -68 40 -72 C88 -78 120 0 0 78Z" fill="#ff4b5f" stroke={LINE} strokeWidth="16" /></svg>)}</div>
+        <Big k={k} size={58} color="#fff" edge={LINE}>{String(got * 100).padStart(5, "0")}</Big>
+      </div>
+      {done && party > 0.1 && Array.from({ length: 40 }, (_, i) => { const v = Math.max(0, party - 0.1 - (i % 6) * 0.05); return v > 0 && <div key={i} style={{ position: "absolute", left: 540 + Math.cos(i * 2.4) * (200 + (i % 5) * 110) * Math.min(1, v * 2.2), top: 620 - 330 * Math.abs(Math.sin(i * 1.3)) * Math.min(1, v * 2.6) + 330 * v * v, width: 24, height: 24, background: [k.gold, "#fff", k.accent, "#7ff0a0"][i % 4], border: `4px solid ${LINE}` }} />; })}
+      {done ? <Row top={405} move={`scale(${pop(t, W0 + 0.08, 9, 170)}) rotate(-3deg)`}>
+        <div style={{ textAlign: "center" }}>{(s.title.length > 11 && s.title.includes(" ") ? s.title.split(/ (?=\S+$)/) : [s.title]).map((l: string) => <Big key={l} k={k} size={fit(l, 900, 132)} color={k.gold} edge={LINE}>{l}</Big>)}</div></Row> : null}
+      <Captions words={s.words} t={t} k={k} top={300} size={80} />
+    </AbsoluteFill>
+  );
+};
+
+const Change: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), C = s.change as number, foot = 1690, size = 0.83, turned = t >= C + 0.24;
+  const u = Math.max(0, Math.min(1, (t - C) / 0.55)), spin = u > 0 && u < 1 ? Math.cos(u * u * (3 - 2 * u) * 4 * Math.PI) : 1, spread = ramp(t, C + 0.16, C + 0.6, Easing.out(Easing.cubic)) * 1700;
+  const room = (after: boolean) => (
+    <AbsoluteFill style={after ? { background: "radial-gradient(rgba(255,255,255,.55) 11px, transparent 12px) 0 0/90px 90px, #ffc6d9" } : { background: "repeating-linear-gradient(90deg,#b9c6d8 0 88px,#c8d3e2 88px 176px)" }}>
+      <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: after ? "#f3e3cf" : "#8a93a6", borderTop: `9px solid ${LINE}`, boxSizing: "border-box" }} />
+    </AbsoluteFill>
+  );
+  const now = turned ? s.after : s.before;
+  return (
+    <AbsoluteFill>
+      {room(false)}
+      <AbsoluteFill style={{ clipPath: `circle(${spread}px at 540px 1150px)` }}>{room(true)}</AbsoluteFill>
+      <Doll k={k} outfit={now.outfit} face={f.face} pose={u > 0 && u < 1 ? "stand" : f.pose ?? "stand"} x={540} foot={foot - Math.sin(u * Math.PI) * 70} size={size} {...alive(s, t, f)} spin={Math.sign(spin || 1) * Math.max(0.08, Math.abs(spin))} />
+      <svg width="1080" height="1920" style={{ position: "absolute" }}>
+        {t > C && t < C + 1 && Array.from({ length: 22 }, (_, i) => { const v = t - C - (i % 4) * 0.05, a = i * 2.4, r = (240 + (i % 5) * 75) * Math.min(1, v * 3); return v > 0 && <path key={i} transform={`translate(${540 + Math.cos(a) * r} ${1090 + Math.sin(a) * r * 1.35}) scale(${(1.1 + (i % 3) * 0.5) * Math.max(0, 1 - v / 0.95)}) rotate(${v * 200})`} d="M0 -34 L9 -9 L34 0 L9 9 L0 34 L-9 9 L-34 0 L-9 -9Z" fill={i % 3 ? k.gold : "#fff"} stroke={LINE} strokeWidth="4" />; })}
+      </svg>
+      {now.label && <Row top={330} move={`scale(${turned ? pop(t, C + 0.3) : pop(t, s.from + 0.15)}) rotate(-2deg)`}><div style={{ ...k.font, background: turned ? k.accent : "#fff", color: turned ? "#fff" : LINE, border: `8px solid ${LINE}`, borderRadius: 26, padding: "14px 44px", fontSize: fit(now.label, 760, 92), lineHeight: 1.1, whiteSpace: "nowrap" }}>{now.label}</div></Row>}
+      <Captions words={s.words} t={t} k={k} top={222} size={78} />
+    </AbsoluteFill>
+  );
+};
+
+const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, game: Game, change: Change };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();

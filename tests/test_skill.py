@@ -4348,6 +4348,14 @@ class SkillTest(unittest.TestCase):
         info = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))
         self.assertEqual(info["walk"], ["walk1", "step", "walk2", "step"])                 # the step in between is made
         self.assertEqual((info["hands"], info["faces"]), (["wave"], ["calm", "happy"]))    # only the raised hand goes over the hair
+        for left, right in info["eyes"].values():                                         # where the tears come from
+            self.assertTrue(left[0] == right[0] and 200 < left[1] < info["neck"][1])      # (the drawn face has both in its middle)
+        before = (folder / "assets" / "doll-stand.png").read_bytes()
+        run([*go, "stand,wave,walk1,walk2", "--outfit", "work"], cwd=folder)
+        more = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))
+        self.assertEqual((more["poses"], more["outfits"]["work"]["walk"]), (info["poses"], info["walk"]))
+        self.assertTrue((folder / "assets" / "doll-work-stand.png").is_file())
+        self.assertEqual((folder / "assets" / "doll-stand.png").read_bytes(), before)     # the first clothes stay
         load = lambda n: cv2.imread(str(folder / "assets" / f"{n}.png"), cv2.IMREAD_UNCHANGED).astype(int)
         spread = {}
         for pose in info["poses"]:
@@ -4378,7 +4386,8 @@ class SkillTest(unittest.TestCase):
         sys.path.insert(0, str(SCRIPTS))
         import photoreel
         doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm", "happy"], "poses": ["stand", "wave", "hips"],
-                "hands": ["wave"], "walk": ["stand"]}
+                "hands": ["wave"], "walk": ["stand"], "eyes": {"calm": [[300, 360], [450, 360]], "happy": [[300, 360], [450, 360]]},
+                "outfits": {"work": {"poses": ["stand"], "hands": [], "walk": ["stand"]}}}
         assets = {"names": ["other"], "hair": 600, "doll": doll}
         words = [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two three four".split())]
         placed = {"words": words, "from": 0.0, "to": 6.0}
@@ -4391,9 +4400,20 @@ class SkillTest(unittest.TestCase):
         carpet = props(kind="carpet", title="3K", at="three", faces=["happy"])
         self.assertEqual((carpet["titleAt"], carpet["faces"][0]["pose"]), (2.0, "wave"))
         self.assertLess(props(kind="walk", faces=["calm"])["stop"], 2.0)
+        tears = props(kind="tears", cry="two", faces=["calm"])
+        self.assertTrue(tears["cry"] == 1.0 < tears["ring"] < 6.0)
+        self.assertEqual(props(kind="pile", start="three", faces=["calm"])["start"], 2.0)
+        game = props(kind="game", obstacles=[{"text": "A", "say": "two"}, {"text": "B", "say": "three"}], title="WIN", at="four", faces=["calm"])
+        self.assertEqual(([o["at"] for o in game["obstacles"]], game["win"]), ([1.0, 2.0], 3.0))
+        change = props(kind="change", at="three", before={"outfit": "work", "label": "X"}, faces=["calm"])
+        self.assertEqual((change["change"], change["before"]["outfit"], change["after"]["outfit"]), (2.0, "work", ""))
+        self.assertEqual(props(kind="lift", close="three", outfit="work", faces=["calm"])["outfit"], "work")
         for scene, message in (({"kind": "lift", "faces": ["calm"]}, '"close"'), ({"kind": "walk", "faces": ["other"]}, "no photo called"),
                                ({"kind": "walk", "faces": [{"face": "calm", "pose": "dance"}]}, "no pose called"),
-                               ({"kind": "drive", "stop": "STOP", "faces": ["calm"]}, '"brake"')):
+                               ({"kind": "drive", "stop": "STOP", "faces": ["calm"]}, '"brake"'),
+                               ({"kind": "lift", "close": "two", "outfit": "party", "faces": ["calm"]}, "no outfit called"),
+                               ({"kind": "change", "at": "two", "before": {"outfit": "work"}, "faces": [{"face": "calm", "pose": "wave"}]}, "no pose called"),
+                               ({"kind": "change", "at": "two", "faces": ["calm"]}, "different outfits")):
             with self.assertRaises(SystemExit) as c:
                 props(**scene)
             self.assertIn(message, str(c.exception))

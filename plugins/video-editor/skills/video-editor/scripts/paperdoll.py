@@ -2,7 +2,7 @@
 
   <face python> -I paperdoll.py bodies.jpg --faces cut/ --names talking,surprised,worried,smiling,pointing,laughing
                                 --to <remotion project>/public/photoreel [--poses stand,wave,point,walk1,walk2,hips]
-                                [--head 0.31] [--chin 0.07] [--skip pointing] [--face-model face_landmarker.task]
+                                [--head 0.31] [--chin 0.07] [--skip pointing] [--outfit work] [--face-model face_landmarker.task]
 
 bodies.jpg is one picture from an image generator: the same headless body and outfit in several poses, well apart, on a plain background
 (the prompt is in references/photo-reel.md). --poses names them in reading order; "stand" must be there. The faces are the cut-outs that
@@ -12,6 +12,9 @@ Every body comes out the same height with its collar in the same place, and ever
 face goes on any pose. The head keeps the face, the ears and the hair down to about the chin; neck, clothes and hands go. Image generators
 often draw two walking poses that are almost the same, so the step between them (legs together, one foot up) is put together from "stand".
 --head: the width of the face as a part of the body's height. --chin: how far the chin covers the collar (more for a hood).
+
+--outfit adds a second set of clothes to a doll that is already there: run it again with the other bodies' picture and a name for them. The
+scenes can then use "outfit", and the doll can change clothes.
 
 Writes doll.json and the pictures to --to, and paperdoll-check.png to look at. Needs OpenCV, NumPy and MediaPipe (the face environment).
 """
@@ -282,6 +285,7 @@ def main():
     ap.add_argument("--poses", default="stand,wave,point,walk1,walk2,hips")
     ap.add_argument("--head", type=float, default=0.31)
     ap.add_argument("--chin", type=float, default=0.07)
+    ap.add_argument("--outfit", default="", help="a name for a second set of clothes, added to the doll in --to")
     ap.add_argument("--skip", default="", help="names of faces to leave out")
     ap.add_argument("--face-model", default=str(Path.home() / ".video-editor/models/face_landmarker.task"))
     a = ap.parse_args()
@@ -291,6 +295,10 @@ def main():
         sys.exit('--poses needs a different name for each body, and one of them is "stand".')
     if not all(re.fullmatch(r"[\w-]+", n) for n in poses + names):
         sys.exit("A name can have only letters, numbers, - and _.")
+    if a.outfit and not re.fullmatch(r"[a-zA-Z][\w]*", a.outfit):
+        sys.exit("The name of an outfit can have only letters, numbers and _.")
+    if a.outfit and not (Path(a.to) / "doll.json").is_file():
+        sys.exit(f"There is no doll in {a.to} yet: make it first without --outfit.")
     order = lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.stem)]
     files = sorted(Path(a.faces).glob("*.png"), key=order)
     if len(files) != len(names):
@@ -315,19 +323,20 @@ def main():
         else:
             bodies["step"] = step
             walk = [walk[0], "step", walk[1], "step"]
+    tag = a.outfit + "-" if a.outfit else ""
     for p, b in bodies.items():
-        write(out / f"doll-{p}.png", b)
-        write(out / f"doll-{p}-edge.png", outline(b[..., 3]))
+        write(out / f"doll-{tag}{p}.png", b)
+        write(out / f"doll-{tag}{p}-edge.png", outline(b[..., 3]))
         # a raised hand goes over the hair
         hand = b.copy()
         hand[NECK[1] + int(0.3 * TALL):] = 0
         hand[:, NECK[0] - int(0.12 * TALL):] = 0
         raised = (hand[:NECK[1] + int(0.08 * TALL), :, 3] > 128).sum() > 400
         if raised:
-            write(out / f"doll-{p}-hand.png", hand)
+            write(out / f"doll-{tag}{p}-hand.png", hand)
         bodies[p] = (b, hand if raised else None)
 
-    heads = {}
+    heads, eyes = {}, {}
     for name, file in zip(names, files):
         if name in skip:
             continue
@@ -345,6 +354,8 @@ def main():
         if page[0, :, 3].max() > 128:
             print(f"WARN {name}: the hair leaves the picture at the top: use a smaller --head.")
         heads[name] = page
+        eyes[name] = [[round(float(NECK[0] + (points[i][0] - middle) * k), 1), round(float(NECK[1] + a.chin * TALL + (points[i][1] - chin) * k), 1)]
+                      for i in (145, 374)]                          # the lower lids, for the tears
         write(out / f"head-{name}.png", page)
         write(out / f"head-{name}-edge.png", outline(page[..., 3]))
         shade = np.zeros((H, W, 4), np.uint8)
@@ -352,8 +363,13 @@ def main():
         write(out / f"head-{name}-shade.png", shade)
     if not heads:
         sys.exit("No faces left.")
-    info = {"size": [W, H], "neck": list(NECK), "foot": NECK[1] + TALL, "faces": list(heads), "poses": list(bodies),
-            "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk}
+    clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk}
+    if a.outfit:
+        info = json.loads((out / "doll.json").read_text("utf-8"))
+        info.setdefault("outfits", {})[a.outfit] = clothes
+        info["faces"], info["eyes"] = list(heads), eyes
+    else:
+        info = {"size": [W, H], "neck": list(NECK), "foot": NECK[1] + TALL, "faces": list(heads), "eyes": eyes, **clothes}
     (out / "doll.json").write_text(json.dumps(info), "utf-8")
 
     small, shown = (W // 2, H // 2), list(heads)

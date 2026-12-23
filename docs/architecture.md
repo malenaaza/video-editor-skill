@@ -96,7 +96,7 @@ plugins/video-editor/
       sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) and typing.py (key clicks
                            for a typewriter title)
       remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
-      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift and on a red carpet
+      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift, on a red carpet, crying, under a pile of messages, in a video game and changing clothes
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion
       remotion/ProductTag.tsx product name and price lower third for Remotion

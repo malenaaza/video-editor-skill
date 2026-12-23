@@ -44,6 +44,18 @@ With a paper doll (paperdoll.py, run after prepare with the same --to) there are
 "walk": the doll walks in and then acts. "drive": each sign is beside the car at its word (the first ones pass; about 0.8 s apart); at `brake` the car
 stops, with `stop` in a burst. "lift": the doors close from the word `close`; `sign` is over them, `shout` comes from inside. "carpet": it walks
 in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `brake` and the walk's `title` can be left out.
+
+     {"kind": "tears", "says": "...", "cry": "word", "faces": ["talking", {"face": "worried", "say": "word"}]},
+     {"kind": "pile", "says": "...", "start": "word", "items": ["SKILL", "¡YO!", "heart", "envelope"], "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "game", "says": "...", "obstacles": [{"text": "EL GUION", "say": "word"}, {"text": "LA LUZ", "say": "word"}], "title": "¡NIVEL SUPERADO!", "at": "word",
+      "faces": ["smiling", {"face": "laughing", "say": "word"}]},
+     {"kind": "change", "says": "...", "at": "word", "before": {"outfit": "work", "label": "EN LA REUNIÓN"}, "after": {"label": "EN CASA"},
+      "faces": ["talking", {"face": "laughing", "say": "word"}]}
+
+"tears": from `cry` it cries fountains, the water rises and it floats in a rubber ring. "pile": from `start`, messages, hearts and envelopes
+fall on it up to the eyes. "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
+"change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
+doll scene takes "outfit".
 "hold" on any scene adds time after its words. Needs FFmpeg and numpy (prepare: numpy, scipy and Pillow, the cutout environment).
 """
 import argparse
@@ -65,9 +77,11 @@ sys.stdout.reconfigure(encoding="utf-8")
 W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
-HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4}
+HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "game": 1.3,
+        "change": 0.9}
 KINDS = tuple(HOLD)
-DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave"}      # the scenes of the paper doll, and their usual pose
+DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "game": "stand",
+        "change": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -401,9 +415,18 @@ def scene_props(scene, placed, assets, spec, where):
         names = doll["faces"]
     if kind not in ("photos", "freeze"):
         out["faces"] = faces_of(scene, words, names, where, a)
-        for f in out["faces"]:
-            if f.get("pose") and f["pose"] not in doll["poses"]:
-                sys.exit(f'{where}: the doll has no pose called "{f["pose"]}" (there are: {", ".join(doll["poses"])}).')
+    if kind in DOLL:
+        def wearing(name):
+            if name and name not in doll.get("outfits", {}):
+                sys.exit(f'{where}: the doll has no outfit called "{name}": add it with paperdoll.py --outfit {name}.')
+            return doll["outfits"][name] if name else doll
+
+        worn = [scene.get("outfit", "")] if kind != "change" else [(scene.get(q) or {}).get("outfit", "") for q in ("before", "after")]
+        for name in worn:
+            for f in out["faces"]:
+                if f["pose"] not in wearing(name)["poses"]:
+                    sys.exit(f'{where}: the doll has no pose called "{f["pose"]}" (there are: {", ".join(wearing(name)["poses"])}).')
+        out["outfit"] = worn[0]
     if kind == "hook":
         out["title"] = need("title")
         out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
@@ -475,6 +498,38 @@ def scene_props(scene, placed, assets, spec, where):
             print(f'WARN {where}: only {b - out["close"]:.1f} s are left after the doors start to close: raise "hold".')
         sfx += [("whoosh-soft", out["close"] + 0.1, 0.4), ("pop-soft", out["close"] + 0.85, 0.5)]
         sfx += [("pop", out["close"] + 1.04, 0.4)] if out["shout"] else []
+    elif kind == "tears":
+        out["cry"] = round(moment(words, need("cry"), where), 3)
+        if b - out["cry"] < 2.2:
+            print(f'WARN {where}: only {b - out["cry"]:.1f} s are left for the water to rise: raise "hold".')
+        if not all(f["face"] in doll.get("eyes", {}) for f in out["faces"]):
+            sys.exit(f"{where}: this doll was made before the tears existed: run paperdoll.py again.")
+        out["ring"] = round(out["cry"] + 0.62 * (b - 0.35 - out["cry"]), 3)
+        sfx += [("whoosh-soft", out["cry"], 0.4), ("pop", out["ring"], 0.4)]
+    elif kind == "pile":
+        out["start"] = round(said("start", a + 0.3), 3)
+        out["items"] = scene.get("items") or ["heart", "envelope"]
+        if b - out["start"] < 1.8:
+            print(f'WARN {where}: only {b - out["start"]:.1f} s are left for everything to fall: raise "hold" or use an earlier word.')
+        long = [i for i in out["items"] if len(i) > 14]
+        if long:
+            print(f'WARN {where}: "{long[0]}" is long for a falling message: 14 characters or fewer read best.')
+        sfx += [("pop-soft", out["start"] + 0.35 + i * (b - out["start"] - 0.9) / 6, 0.32) for i in range(6)]
+    elif kind == "game":
+        obstacles = need("obstacles")
+        out["title"], out["win"] = need("title"), round(moment(words, need("at"), where), 3)
+        out["obstacles"] = [{"text": o["text"], "at": round(moment(words, o["say"], where), 3)} for o in obstacles]
+        marks = [("the start", a + 0.15)] + [(f'"{o["text"]}"', o["at"]) for o in out["obstacles"]] + [("the end of the level", out["win"] + 0.2)]
+        for (one, s), (two, e) in zip(marks, marks[1:]):
+            if e - s < (0.5 if s == marks[0][1] else 0.98):
+                print(f"WARN {where}: {one} and {two} are {e - s:.1f} s apart, too close for a jump: leave 1 s or more, or use fewer.")
+        sfx += [("pop", o["at"], 0.4) for o in out["obstacles"]] + [("sparkle", out["win"] + 0.1, 0.45), ("pop", out["win"] + 0.12, 0.35)]
+    elif kind == "change":
+        out["change"] = round(moment(words, need("at"), where), 3)
+        out["before"], out["after"] = ({"outfit": worn[i], "label": (scene.get(q) or {}).get("label", "")} for i, q in enumerate(("before", "after")))
+        if worn[0] == worn[1]:
+            sys.exit(f'{where}: "before" and "after" need different outfits.')
+        sfx += [("whoosh", out["change"] - 0.1, 0.45), ("sparkle", out["change"] + 0.25, 0.4)]
     elif kind == "cta":
         lines = need("lines")
         if len(lines) != 3:

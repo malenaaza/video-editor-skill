@@ -2,8 +2,8 @@
 
 Read this when the user wants a fast, funny Reel of themselves without filming, from a few pictures and one voice recording: "make a
 Reel with my 6 photos and my voice". It is about 20 seconds: a hook in huge letters, the pictures dropping in, a freeze with their name, a
-flight round a turning globe, a chat request and a call to action, and, if they like, themselves as a paper doll in a car, a lift or on a red
-carpet (step 4). For a longer talk-over Reel with a sticker for each idea, use
+flight round a turning globe, a chat request and a call to action, and, if they like, themselves as a paper doll in a car, a lift, a video
+game and more (step 4). For a longer talk-over Reel with a sticker for each idea, use
 `references/cutout-presenter.md`.
 
 ## 1. The pictures
@@ -104,6 +104,18 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 | `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes, with a word in a burst |
 | `lift` | Something there is no way out of | The doors close on a worried face, and a shout comes from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
+
+| `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
+| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes |
+| `game` | Two to four steps or tips | It jumps over each one at its word and wins a coin; `title` ends the level at the `at` word |
+| `change` | "Me at work, me at home" | It spins at the `at` word into the other clothes, each with its label |
+
+The words need room: 1 s or more between the obstacles of `game`, and about 2 s after the `cry` word (raise `hold`, the seconds a scene stays
+after the voice, if the script says there is too little).
+
+**Other clothes.** Make a second body sheet with the first as the reference, and run the same command with it and a name:
+`paperdoll.py bodies-work.jpg ... --outfit work`, with the same faces and `--to`. Then write `"outfit": "work"` in any doll scene, or inside
+`before` or `after` in `change`. Without it, the doll wears the first clothes.
 
 Use one or two in a Reel. Take only the idea from another creator's video, never their jokes, set or exact scenes. The flashes on the
 carpet are small and soft on purpose (strong full-screen flashing can hurt people with photosensitive epilepsy): don't make them stronger.
