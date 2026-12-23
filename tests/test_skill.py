@@ -4245,8 +4245,10 @@ class SkillTest(unittest.TestCase):
             n = np.arange(int(a * rate), int(b * rate))
             x[n] = (0.03 if a < 1 else 0.3) * np.sin(2 * np.pi * 220 * n / rate)
         self._wav(folder / "voice.wav", x, rate)
+        # the transcriber hears the first word late and stretches words over the pause after them
+        late = [(w, 0.55 if i == 0 else a, said[i + 1][1] if w in ("Wait,", "freeze", "world.") else b) for i, (w, a, b) in enumerate(said)]
         (folder / "transcript" / "voice.json").write_text(json.dumps({"segments": [{"words": [
-            {"word": " " + w, "start": a, "end": b} for w, a, b in said]}]}), "utf-8")
+            {"word": " " + w, "start": a, "end": b} for w, a, b in late]}]}), "utf-8")
         spec = {"voice": "voice.wav", "name": "ANA", "handle": "@ana", "scenes": [
             {"kind": "hook", "says": "Wait, I didn't film this.", "title": "WAIT!", "until": "I", "cross": "didn't", "faces": ["talking"]},
             {"kind": "photos", "says": "Just three photos, my voice.", "voice": "my voice"},
@@ -4267,6 +4269,7 @@ class SkillTest(unittest.TestCase):
         words = [w for s in props["scenes"] for w in s["words"]]
         self.assertTrue(all(a[2] <= b[1] + 1e-6 for a, b in zip(words, words[1:])))    # in order, never over each other
         hook, freeze = scenes["hook"], scenes["freeze"]
+        self.assertAlmostEqual(hook["words"][0][2] - hook["words"][0][1], 0.4, delta=0.05)          # the whole word, not its end
         self.assertLess(hook["words"][1][1] - hook["words"][0][2], 0.6)                # the 1 s pause is shorter
         self.assertAlmostEqual(hook["until"], hook["words"][1][1], places=2)
         self.assertGreater(freeze["freeze"], freeze["words"][1][2])                    # it stops after the word, not on it

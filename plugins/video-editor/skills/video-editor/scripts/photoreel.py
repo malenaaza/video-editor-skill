@@ -230,6 +230,75 @@ def read_voice(path):
     return np.frombuffer(r.stdout, np.float32).copy()
 
 
+def pauses(voice):
+    """(first sound, last sound, the silences of 0.14 s or more between them), in seconds, from the volume every 10 ms."""
+    step = RATE // 100
+    m = len(voice) // step
+    rms = np.sqrt((voice[:m * step].reshape(m, step) ** 2).mean(axis=1)) if m else np.zeros(1)
+    loud = rms > 0.02 * rms.max()
+    edges = np.flatnonzero(np.diff(np.concatenate([[0], loud.astype(int), [0]])))
+    runs = [[a, b] for a, b in zip(edges[::2], edges[1::2])]
+    joined = []
+    for a, b in runs:
+        if joined and a - joined[-1][1] < 14:                       # a shorter gap is a consonant, not a pause
+            joined[-1][1] = b
+        else:
+            joined.append([a, b])
+    # a breath or a click on its own is not speech
+    spoken = [(a / 100, b / 100) for a, b in joined if b - a >= 6 and rms[a:b].max() > 0.05 * rms.max()]
+    if not spoken:
+        return 0.0, len(voice) / RATE, []
+    return spoken[0][0], spoken[-1][1], [(a[1], b[0]) for a, b in zip(spoken, spoken[1:])]
+
+
+def snap(script, times, voice):
+    """Moves the words' times to where the voice really starts and stops. A transcriber can put a word half a second late, or
+    stretch it over the pause after it, and cutting there would take the start of the word away."""
+    first, last, gaps = pauses(voice)
+    n = len(times)
+    # which pause is after which word: in order, each near its place, and better after a comma or a full stop
+    cost = np.full((len(gaps) + 1, n), np.inf)                      # cost[g][w]: g pauses used up, the last one after a word < w
+    cost[0] = 0
+    back = {}
+    for g, (a, b) in enumerate(gaps, 1):
+        skip = 0.35 + (b - a)
+        for w in range(n):
+            best = (cost[g - 1][w] + skip, None)
+            if w and best[0] > cost[g][w - 1]:
+                best = (cost[g][w - 1], "left")
+            if w:
+                end, start = times[w - 1][1], times[w][0]
+                far = max(0.0, a - max(end, start), min(end, start) - b) + 0.3 * abs((a + b) / 2 - (end + start) / 2)
+                here = cost[g - 1][w - 1] + far + (0 if re.search(r"[.,;:!?…]$", script[w - 1]) else 0.15)
+                if here < best[0]:
+                    best = (here, "pause")
+            cost[g][w], back[g, w] = best
+    found, g, w = {}, len(gaps), n - 1
+    while g and w >= 0:
+        how = back[g, w]
+        if how == "left":
+            w -= 1
+        elif how == "pause":
+            found[w - 1] = gaps[g - 1]
+            g, w = g - 1, w - 1
+        else:
+            g -= 1
+    out, i, begin = [], 0, first
+    for stop in sorted(found) + [n - 1]:
+        finish = found[stop][0] if stop in found else last
+        part = [(min(max(s, begin), finish), min(max(e, begin), finish)) for s, e in times[i:stop + 1]]
+        part[0], part[-1] = (begin, part[0][1]), (part[-1][0], finish)
+        if len(part) == 1:
+            part = [(begin, finish)]
+        if any(e - s < 0.05 for s, e in part):                      # squeezed: share the time out by length
+            size = [max(1, len(bare(x))) for x in script[i:stop + 1]]
+            at = np.concatenate([[0], np.cumsum(size)]) / sum(size) * (finish - begin) + begin
+            part = [(float(a), float(b)) for a, b in zip(at, at[1:])]
+        out += part
+        i, begin = stop + 1, found[stop][1] if stop in found else last
+    return out
+
+
 def even(piece):
     """The phrase at the common volume, with its ends faded."""
     m = len(piece) // 480
@@ -390,11 +459,13 @@ def build(a):
     times, odd = align([w for s in scenes for w in s["words"]], heard)
     for line in odd:
         print(f"WARN {line}: listen to that part.")
+    voice = read_voice(voice_file)
+    times = snap([w for s in scenes for w in s["words"]], times, voice)
     per_scene, n = [], 0
     for s in scenes:
         per_scene.append(times[n:n + len(s["words"])])
         n += len(s["words"])
-    voice, placed = arrange(read_voice(voice_file), scenes, per_scene)
+    voice, placed = arrange(voice, scenes, per_scene)
     props, sfx = [], []
     for i, (s, p) in enumerate(zip(scenes, placed), 1):
         out, sounds = scene_props(s, p, assets, spec, f"Scene {i} ({s['kind']})")

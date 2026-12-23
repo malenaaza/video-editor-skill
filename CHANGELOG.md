@@ -2,6 +2,13 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.31.2
+
+### Fixed
+- **Photo Reel: the first word could lose its start.** The transcriber sometimes puts a word half a second late, or stretches it over
+  the pause after it, and the voice was cut there. `photoreel.py` now moves every word next to a pause to where the voice really starts
+  and stops, so words stay whole and the captions and the freeze land on time. If you made a photo Reel before, build it again.
+
 ## 2026-12-23 · version 2.31.1
 
 ### Changed
