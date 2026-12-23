@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.31.0
+
+### Added
+- **A Reel from six pictures and your voice.** Ask for "make a Reel with my 6 photos and my voice". About 20 seconds, with six
+  kinds of scene: a hook in huge letters with something crossed out, your pictures dropping in with the waves of your voice, a freeze
+  with your name, you flying a small plane round a turning globe, a chat request being typed, and a call to action with confetti.
+  `photoreel.py` makes the stickers with every head the same size, finds each word in the voice, shortens the pauses, evens out the
+  volume of each phrase and adds soft sound effects; the new `PhotoReel` template draws it in your colours and font. The guide
+  (`references/photo-reel.md`) has a prompt to make the six expressions in one go in an image generator. The globe needs three small
+  free packages in the Remotion project (`d3-geo`, `topojson-client`, `world-atlas`).
+
 ## 2026-12-23 · version 2.30.1
 
 ### Removed

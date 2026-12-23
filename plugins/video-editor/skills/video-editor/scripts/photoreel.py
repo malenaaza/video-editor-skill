@@ -1,0 +1,445 @@
+"""A photo Reel (the PhotoReel template): six photos and one voice file become a fast vertical video with six kinds of scene.
+
+  <cutout python> -I photoreel.py prepare --photos faces/ --cut faces/cut/ --names talking,surprised,worried,smiling,pointing,laughing
+                                          --freeze pointing --to <remotion project>/public/photoreel
+  <speech python> -I photoreel.py build spec.json --assets <remotion project>/public/photoreel --out photoreel-props.json
+                                          [--audio audio.m4a] [--voice voice.m4a] [--transcripts transcript]
+
+"prepare" takes the photos and their cut-outs (cutout.py; same file names, in the order of --names) and makes the stickers: heads the
+same size and in the same place, so changing expression doesn't jump, with the white outline drawn in. --freeze is the photo used for the
+freeze: its wall is carried on upwards to fill a vertical picture.
+
+"build" finds each scene's words in the voice, shortens the pauses, evens out the volume of each phrase (generated voices often start
+quiet), and writes the props, the voice and the voice with soft sound effects. The captions show the script's own words.
+
+spec.json:
+
+  {"voice": "voice.mp3", "language": "es", "name": "SOFÍA", "handle": "@sofia", "accent": "#ff4f8b", "font": "fonts/Brand-Black.ttf",
+   "scenes": [
+     {"kind": "hook", "says": "Espera, este vídeo no lo he grabado.", "title": "¡ESPERA!", "until": "este", "cross": "no",
+      "faces": ["surprised", {"face": "talking", "say": "este"}, {"face": "worried", "say": "no"}]},
+     {"kind": "photos", "says": "Son solo seis fotos mías, y mi voz.", "voice": "mi voz"},
+     {"kind": "freeze", "says": "Puedo congelarme y presentarme.", "after": "congelarme"},
+     {"kind": "globe", "says": "Y hasta dar la vuelta al mundo.", "faces": ["smiling", {"face": "laughing", "say": "mundo"}]},
+     {"kind": "chat", "says": "Todo esto lo he hecho escribiéndole a Claude.", "message": "Hazme un Reel con mis 6 fotos y mi voz",
+      "reply": "¡Listo! ✓", "faces": ["talking", {"face": "smiling", "say": "Claude"}]},
+     {"kind": "cta", "says": "Comenta SKILL, y te lo mando.", "lines": ["COMENTA", "SKILL", "y te lo mando"],
+      "faces": ["pointing", {"face": "laughing", "say": "te lo"}]}]}
+
+`says` is the script of the scene, in the order it is spoken; any of the kinds, in any order, more than once if you like. A `say`, `until`,
+`cross`, `voice` or `after` is a word or phrase of that scene. "hook": `title` in huge letters until the word `until`, then an `icon`
+(an emoji; a drawn camera when left out) crossed out at `cross`. "photos": every photo drops in, and the sound waves appear at `voice`.
+"freeze": the picture stops after the word `after`, then `name` and `handle` slam in. "globe": the presenter flies a small plane round a
+turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
+(`"who"`: the name on the window, Claude). "cta": three lines, the middle one big.
+"hold" on any scene adds time after its words. Needs FFmpeg and numpy (prepare: numpy, scipy and Pillow, the cutout environment).
+"""
+import argparse
+import difflib
+import json
+import re
+import subprocess
+import sys
+import unicodedata
+import wave
+from pathlib import Path
+
+import numpy as np
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+sys.stdout.reconfigure(encoding="utf-8")
+
+W, H = 1080, 1920
+CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
+RATE = 48000
+HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3}
+KINDS = tuple(HOLD)
+
+
+# ---- the photos -----------------------------------------------------------------------------------------------------
+
+def sticker(img, line, shadow, drop):
+    """The cut-out with a white outline and a soft shadow drawn in (drawing them on every frame makes the render slow)."""
+    from PIL import Image
+    from scipy import ndimage as nd
+    a = np.asarray(img, np.float32)
+    alpha = a[..., 3] / 255
+    far = nd.distance_transform_edt(alpha < 0.5)
+    edge = np.maximum(np.clip(line + 0.5 - far, 0, 1), alpha)
+    dark = nd.shift(nd.gaussian_filter(edge, shadow), drop, order=1) * 0.32
+    whole = edge + dark * (1 - edge)
+    rgb = (a[..., :3] * alpha[..., None] + 255 * (1 - alpha[..., None])) * edge[..., None]
+    rgb += np.float32([30, 15, 50]) * (dark * (1 - edge))[..., None]
+    out = np.dstack([rgb / np.maximum(whole, 1e-4)[..., None], whole * 255])
+    return Image.fromarray(out.clip(0, 255).astype(np.uint8))
+
+
+def head_of(cut, name):
+    from orbit import measure_head
+    head = measure_head(np.asarray(cut.getchannel("A")) > 127)
+    if head is None:
+        sys.exit(f"{name}: the cut-out is empty.")
+    return head
+
+
+def on_canvas(cut, name):
+    """The cut-out placed so that every head has the same size and place."""
+    from PIL import Image
+    x0, y0, x1, _ = head_of(cut, name)
+    scale = HEAD / (x1 - x0)
+    needed = (CANVAS[1] - HAIR) / (cut.height - y0)                 # the body has to reach the bottom of the picture
+    if needed > scale:
+        if needed > 1.35 * scale:
+            print(f"WARN {name}: it shows little below the chin, so the head is drawn larger than the others; a photo that "
+                  "shows the shoulders works better.")
+        scale = needed
+    big = cut.resize((round(cut.width * scale), round(cut.height * scale)), Image.LANCZOS)
+    page = Image.new("RGBA", CANVAS, (0, 0, 0, 0))
+    page.paste(big, (round(CANVAS[0] / 2 - (x0 + x1) / 2 * scale), round(HAIR - y0 * scale)))
+    return page
+
+
+def freeze_scene(photo, cut, name):
+    """(full picture, cut-out, where the hair starts): the photo as a vertical frame, with its wall carried on upwards."""
+    from PIL import Image
+    from scipy import ndimage as nd
+    k = W / photo.width
+    size = (W, round(photo.height * k))
+    photo, cut = photo.resize(size, Image.LANCZOS), cut.resize(size, Image.LANCZOS)
+    hair = head_of(cut, name)[1]
+    top = max(H - size[1], round(660 - hair))                       # room over the head for the name
+    page, person = Image.new("RGB", (W, H)), Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    if top > 0:
+        a = np.asarray(photo, np.float32)
+        band = a[6:30]
+        if band.std(axis=0).mean() > 14 or np.abs(np.diff(nd.gaussian_filter1d(band.mean(axis=0), 8, axis=0), axis=0)).max() > 4:
+            print(f"WARN {name}: the wall behind isn't plain at the top, so its continuation may show: look at the freeze.")
+        row = nd.gaussian_filter1d(band.mean(axis=0), 120, axis=0, mode="nearest")
+        wall = np.repeat(row[None], H, 0) + np.random.default_rng(1).normal(0, 1.2, (H, W, 1))
+        blend = np.clip((np.arange(H) - top - 6) / 60, 0, 1)[:, None, None]
+        under = np.zeros((H, W, 3), np.float32)
+        rows = min(H - top, size[1])
+        under[top:top + rows] = a[:rows]
+        page = Image.fromarray((wall * (1 - blend) + under * blend).clip(0, 255).astype(np.uint8))
+    else:
+        page.paste(photo, (0, top))
+    person.paste(cut, (0, top))
+    return page, person, hair + top
+
+
+def prepare(a):
+    from PIL import Image, ImageFilter
+    kinds = (".png", ".jpg", ".jpeg", ".webp")
+    order = lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.stem)]
+    photos = sorted((p for p in Path(a.photos).iterdir() if p.suffix.lower() in kinds), key=order)
+    names = [n.strip() for n in a.names.split(",") if n.strip()]
+    if len(names) != len(photos) or len(set(names)) != len(names):
+        sys.exit(f"{len(photos)} photos in {a.photos} and {len(names)} names: give one different name per photo, in order: "
+                 + ", ".join(p.name for p in photos))
+    if not all(re.fullmatch(r"[\w-]+", n) for n in names):
+        sys.exit("A name can have only letters, numbers, - and _.")
+    if not 3 <= len(names) <= 9:
+        sys.exit("Use 3 to 9 photos; six look best.")
+    freeze = a.freeze or ("pointing" if "pointing" in names else names[0])
+    if freeze not in names:
+        sys.exit(f'--freeze "{freeze}" is not one of the names.')
+    out = Path(a.to)
+    out.mkdir(parents=True, exist_ok=True)
+    for photo, name in zip(photos, names):
+        source = Path(a.cut) / (photo.stem + ".png")
+        if not source.exists():
+            sys.exit(f"No cut-out for {photo.name}: {source} (make it with cutout.py).")
+        full, cut = Image.open(photo).convert("RGB"), Image.open(source).convert("RGBA")
+        if full.size != cut.size:
+            sys.exit(f"{source} is not the same size as {photo.name}: cut it out again without trimming it.")
+        # the outermost pixels often keep a line of the sheet's gutter
+        trim = (3, 3, full.width - 3, full.height - 3)
+        full, cut = full.crop(trim), cut.crop(trim)
+        sticker(on_canvas(cut, name), 9, 11, (14, 0)).save(out / f"{name}.png")
+        small = full.copy()
+        small.thumbnail((640, 900), Image.LANCZOS)
+        small.save(out / f"{name}-photo.jpg", quality=93)
+        if name == freeze:
+            page, person, hair = freeze_scene(full, cut, name)
+            page.save(out / "freeze.jpg", quality=94)
+            page.convert("L").filter(ImageFilter.GaussianBlur(16)).point(lambda v: v * 0.55).convert("RGB").save(out / "freeze-dark.jpg", quality=92)
+            sticker(person, 8, 16, (14, 22)).save(out / "freeze-cut.png")
+    (out / "photos.json").write_text(json.dumps({"names": names, "freeze": freeze, "hair": round(hair)}), "utf-8")
+    sheet = Image.new("RGB", (290 * len(names), 310), "#f6aac4")
+    for i, n in enumerate(names):
+        s = Image.open(out / f"{n}.png").resize((290, 310), Image.LANCZOS)
+        sheet.paste(s, (290 * i, 0), s)
+    sheet.save("photoreel-check.png")
+    print(f"Wrote {len(names)} stickers to {out} and photoreel-check.png: look at the hair and the edges with the user.")
+
+
+# ---- the words ------------------------------------------------------------------------------------------------------
+
+def bare(text):
+    text = "".join(c for c in unicodedata.normalize("NFD", text.lower()) if not unicodedata.combining(c))
+    return re.sub(r"[^\w]", "", text)
+
+
+def align(script, heard):
+    """A (start, end) for every word of the script, from the words heard [(word, start, end)]; and what didn't match."""
+    a, b = [bare(w) for w in script], [bare(w) for w, _, _ in heard]
+    times, odd = [None] * len(a), []
+    match = difflib.SequenceMatcher(None, a, b, autojunk=False)
+    if match.ratio() < 0.5:
+        sys.exit("The voice doesn't say the script in the spec. Heard: " + " ".join(w for w, _, _ in heard))
+    for op, i0, i1, j0, j1 in match.get_opcodes():
+        if op == "equal":
+            for i, j in zip(range(i0, i1), range(j0, j1)):
+                times[i] = (heard[j][1], heard[j][2])
+        elif op == "replace":                                       # heard differently ("6" for "seis"): share the time out
+            s, e = heard[j0][1], heard[j1 - 1][2]
+            size = [max(1, len(w)) for w in a[i0:i1]]
+            at = np.concatenate([[0], np.cumsum(size)]) / sum(size) * (e - s) + s
+            for n, i in enumerate(range(i0, i1)):
+                times[i] = (float(at[n]), float(at[n + 1]))
+            odd.append(f'"{" ".join(script[i0:i1])}" was heard as "{" ".join(w for w, _, _ in heard[j0:j1])}"')
+        elif op == "delete":
+            odd.append(f'"{" ".join(script[i0:i1])}" isn\'t heard')
+        else:
+            odd.append(f'"{" ".join(w for w, _, _ in heard[j0:j1])}" is said but isn\'t in the script')
+    for i, t in enumerate(times):
+        if t is None:
+            near = times[i - 1][1] if i else heard[0][1]
+            times[i] = (near, near)
+    return times, odd
+
+
+def moment(words, phrase, where, end=False):
+    """When a phrase of the scene is said. `words` are [word, start, end]."""
+    want = [bare(w) for w in phrase.split() if bare(w)]
+    have = [bare(w[0]) for w in words]
+    for i in range(len(have) - len(want) + 1):
+        if want and have[i:i + len(want)] == want:
+            return words[i + len(want) - 1][2] if end else words[i][1]
+    sys.exit(f'{where}: "{phrase}" is not in its words: {" ".join(w[0] for w in words)}')
+
+
+# ---- the voice ------------------------------------------------------------------------------------------------------
+
+def read_voice(path):
+    r = subprocess.run(["ffmpeg", "-v", "error", "-i", str(path), "-af", "highpass=f=80", "-ar", str(RATE), "-ac", "1", "-f", "f32le", "-"],
+                       capture_output=True)
+    if r.returncode or not r.stdout:
+        sys.exit(f"Can't read the voice {path}.")
+    return np.frombuffer(r.stdout, np.float32).copy()
+
+
+def even(piece):
+    """The phrase at the common volume, with its ends faded."""
+    m = len(piece) // 480
+    if m:
+        rms = np.sqrt((piece[:m * 480].reshape(m, 480) ** 2).mean(axis=1))
+        loud = rms[rms > 0.12 * rms.max()]
+        if len(loud):
+            piece = piece * min(10 ** (16 / 20), 10 ** (-17.5 / 20) / float(np.sqrt((loud ** 2).mean())))
+    fade = min(len(piece) // 3, RATE // 50)
+    if fade:
+        piece = piece.copy()
+        piece[:fade] *= np.linspace(0, 1, fade)
+        piece[-fade:] *= np.linspace(1, 0, fade)
+    return piece
+
+
+def arrange(voice, scenes, times):
+    """Places every phrase: (new voice, per scene its words with new times and its start and end)."""
+    flat = [t for scene in times for t in scene]
+    length = len(voice) / RATE
+    parts, t, done, n = [], 0.12, [], 0
+    for scene, words, spoken in zip(scenes, (s["words"] for s in scenes), times):
+        start = t - 0.12
+        placed, i = [], 0
+        stop = None
+        if scene["kind"] == "freeze":
+            rows = [[w, s, e] for w, (s, e) in zip(words, spoken)]
+            at = moment(rows, scene.get("after") or " ".join(words[:len(words) // 2]), "freeze", end=True)
+            stop = max(k for k, (_, e) in enumerate(spoken) if e <= at + 1e-6)
+        while i < len(words):
+            j = i
+            while j + 1 < len(words) and spoken[j + 1][0] - spoken[j][1] <= 0.3 and j != stop:
+                j += 1
+            before = flat[n + i - 1][1] if n + i else 0.0
+            after = flat[n + j + 1][0] if n + j + 1 < len(flat) else length
+            s = max(0.0, spoken[i][0] - min(0.1, max(0.0, (spoken[i][0] - before) / 2)))
+            e = min(length, spoken[j][1] + min(0.25, max(0.0, (after - spoken[j][1]) / 2 if j < len(words) - 1 or after < length else 0.25)))
+            parts.append((t, voice[int(s * RATE):int(e * RATE)]))
+            for k in range(i, j + 1):
+                placed.append([words[k], round(spoken[k][0] - s + t, 3), round(spoken[k][1] - s + t, 3)])
+            t += e - s
+            if j < len(words) - 1:
+                gap = spoken[j + 1][0] - spoken[j][1]
+                t += 0.55 if j == stop else min(0.12, gap / 3)
+            i = j + 1
+        n += len(words)
+        t += float(scene.get("hold", HOLD[scene["kind"]]))
+        done.append({"words": placed, "from": round(start, 3), "to": round(t, 3)})
+        t += 0.12
+    for a, b in zip(done, done[1:]):
+        a["to"] = b["from"]
+    out = np.zeros(int(done[-1]["to"] * RATE) + 1, np.float32)
+    for at, piece in parts:
+        piece = even(piece)
+        i = int(at * RATE)
+        piece = piece[:len(out) - i]
+        out[i:i + len(piece)] += piece
+    return out, done
+
+
+# ---- the scenes -----------------------------------------------------------------------------------------------------
+
+def faces_of(scene, words, names, where, start):
+    faces = []
+    for f in scene.get("faces") or [names[0]]:
+        f = {"face": f} if isinstance(f, str) else f
+        if f.get("face") not in names:
+            sys.exit(f'{where}: there is no photo called "{f.get("face")}" (there are: {", ".join(names)}).')
+        at = start if "say" not in f else moment(words, f["say"], where) + float(f.get("offset", 0))
+        faces.append({"face": f["face"], "at": round(at, 3)})
+    return sorted(faces, key=lambda f: f["at"])
+
+
+def scene_props(scene, placed, assets, spec, where):
+    """What the template needs for one scene, and its sound effects [(name, time, volume)]."""
+    names, words, a, b, kind = assets["names"], placed["words"], placed["from"], placed["to"], scene["kind"]
+    out = {"kind": kind, "from": a, "to": b, "words": words}
+    sfx = [("whoosh-soft", a, 0.4)] if a else []
+    said = lambda key, default: moment(words, scene[key], where) if scene.get(key) else default
+    need = lambda key: scene.get(key) or sys.exit(f'{where}: it needs "{key}".')
+    if kind not in ("photos", "freeze"):
+        out["faces"] = faces_of(scene, words, names, where, a)
+    if kind == "hook":
+        out["title"] = need("title")
+        out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
+        out["cross"] = round(said("cross", out["until"] + 0.5), 3)
+        out["icon"] = scene.get("icon", "")
+        sfx = [("whoosh", a + 0.12, 0.35), ("pop", out["until"], 0.35), ("whoosh-soft", out["cross"] + 0.12, 0.45)]
+    elif kind == "photos":
+        voice_at = said("voice", None)
+        room = max(0.6, (voice_at or b) - a - 0.5)
+        step = min(0.2, room / len(names))
+        out["drops"] = [{"photo": n, "at": round(a + 0.12 + i * step, 3)} for i, n in enumerate(names)]
+        out["wave"] = voice_at
+        sfx += [("pop-soft", d["at"] + 0.21, 0.38) for d in out["drops"]] + ([("pop-soft", voice_at, 0.4)] if voice_at else [])
+    elif kind == "freeze":
+        need("after")
+        out["freeze"] = round(moment(words, scene["after"], where, end=True) + 0.04, 3)
+        later = [w[1] for w in words if w[1] >= out["freeze"]]
+        out["label"] = round((later[0] if later else out["freeze"] + 0.5) - 0.03, 3)
+        out["name"], out["handle"] = scene.get("name", spec.get("name", "")), scene.get("handle", spec.get("handle", ""))
+        if not out["name"]:
+            sys.exit(f'{where}: it needs the "name" to show.')
+        out["hair"] = assets["hair"]
+        sfx += [("shutter", out["freeze"], 0.75), ("whoosh", out["label"] + 0.08, 0.4), ("pop", out["label"] + 0.45, 0.35),
+                ("whoosh-soft", b - 0.15, 0.4)]
+    elif kind == "globe":
+        if b - a < 3:
+            print(f"WARN {where}: {b - a:.1f} s is short for a turn round the globe: raise \"hold\".")
+        sfx += [("whoosh-soft", words[-1][2] + 0.7, 0.35)]
+    elif kind == "chat":
+        out["message"], out["reply"] = need("message"), scene.get("reply", "")
+        out["who"] = scene.get("who", "Claude")
+        if len(out["message"]) > 60:
+            print(f"WARN {where}: the message has {len(out['message'])} characters; over 60 it doesn't fit in two lines.")
+        out["replyAt"] = round(max(a + 0.35 + 0.03 * len(out["message"]), words[-1][1]), 3)
+        sfx += [("pop-soft", a + 0.08, 0.4)] + ([("pop", out["replyAt"] + 0.04, 0.4)] if out["reply"] else [])
+    elif kind == "cta":
+        lines = need("lines")
+        if len(lines) != 3:
+            sys.exit(f'{where}: "lines" are three: a small one, the big word, and a small one.')
+        size = [len([w for w in l.split() if bare(w)]) for l in lines]
+        shown = []
+        for i, line in enumerate(lines):                            # each line with its words, or shared out over the scene
+            want = [bare(w) for w in line.split() if bare(w)]
+            have = [bare(w[0]) for w in words]
+            hit = next((k for k in range(len(have)) if want and have[k:k + len(want)] == want), None)
+            at = words[hit][1] if hit is not None else words[min(len(words) - 1, sum(size[:i]))][1]
+            shown.append({"text": line, "at": round(max(at, shown[-1]["at"] + 0.1 if shown else a), 3)})
+        out["lines"] = shown
+        sfx += [("pop", shown[1]["at"] + 0.04, 0.45), ("sparkle", shown[2]["at"] + 0.05, 0.4)]
+    return out, sfx
+
+
+def build(a):
+    from stickerreel import mix, words_of
+    spec = json.loads(Path(a.spec).read_text(encoding="utf-8"))
+    work = Path(a.work).resolve()
+    try:
+        assets = json.loads((Path(a.assets) / "photos.json").read_text(encoding="utf-8"))
+    except OSError:
+        sys.exit(f'No photos.json in {a.assets}: run "photoreel.py prepare" first.')
+    scenes = spec.get("scenes") or sys.exit('The spec has no "scenes".')
+    for i, s in enumerate(scenes, 1):
+        if s.get("kind") not in KINDS:
+            sys.exit(f'Scene {i}: "kind" is one of {", ".join(KINDS)}.')
+        s["words"] = [w for w in s.get("says", "").split() if bare(w)]
+        if not s["words"]:
+            sys.exit(f'Scene {i}: "says" is what the voice says in it.')
+    voice_file = work / spec.get("voice", "voice.mp3")
+    if not voice_file.is_file():
+        sys.exit(f"No voice file: {voice_file}")
+    tdir = Path(a.transcripts)
+    tdir.mkdir(parents=True, exist_ok=True)
+    heard = [w for w in words_of(voice_file, work, tdir, spec.get("language")) if bare(w[0])]
+    if not heard:
+        sys.exit("No words were heard in the voice file.")
+    times, odd = align([w for s in scenes for w in s["words"]], heard)
+    for line in odd:
+        print(f"WARN {line}: listen to that part.")
+    per_scene, n = [], 0
+    for s in scenes:
+        per_scene.append(times[n:n + len(s["words"])])
+        n += len(s["words"])
+    voice, placed = arrange(read_voice(voice_file), scenes, per_scene)
+    props, sfx = [], []
+    for i, (s, p) in enumerate(zip(scenes, placed), 1):
+        out, sounds = scene_props(s, p, assets, spec, f"Scene {i} ({s['kind']})")
+        props.append(out)
+        sfx += sounds
+    total = placed[-1]["to"]
+    data = {"scenes": props, "total": total, "accent": spec.get("accent", "#ff4f8b"), "gold": spec.get("second", "#ffc83d"),
+            "ink": spec.get("ink", "#1f1a3d"), "fontFile": spec.get("font", ""), "folder": a.folder}
+    Path(a.out).write_text(json.dumps(data, ensure_ascii=False), encoding="utf-8")
+    placed_wav = Path(a.voice).with_suffix(".placed.wav")
+    with wave.open(str(placed_wav), "wb") as z:
+        z.setnchannels(1)
+        z.setsampwidth(2)
+        z.setframerate(RATE)
+        z.writeframes((voice.clip(-1, 1) * 32767).astype("<i2").tobytes())
+    mix([(placed_wav, 0.0, total)], [] if a.no_effects else sfx, total, a.voice, "" if a.no_effects else a.audio, work)
+    placed_wav.unlink()
+    print(f"{len(props)} scenes, {total:.2f} s" + ("." if a.no_effects else f", {len(sfx)} soft sound effects (more than the usual one or "
+          "two in 10 seconds: say so)."))
+    for p in props:
+        print(f"  {p['from']:5.2f}-{p['to']:5.2f}  {p['kind']:7} {' '.join(w[0] for w in p['words'])}")
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    p = sub.add_parser("prepare")
+    p.add_argument("--photos", required=True, help="the folder with the photos")
+    p.add_argument("--cut", required=True, help="the folder with their cut-outs")
+    p.add_argument("--names", required=True, help="a name for each photo, in order, with commas")
+    p.add_argument("--freeze", help="the photo for the freeze (pointing, or the first)")
+    p.add_argument("--to", required=True, help="a folder inside the Remotion project's public folder")
+    b = sub.add_parser("build")
+    b.add_argument("spec")
+    b.add_argument("--assets", required=True, help="the folder that prepare wrote")
+    b.add_argument("--folder", default="photoreel", help="that folder's path inside public")
+    b.add_argument("--out", default="photoreel-props.json")
+    b.add_argument("--audio", default="audio.m4a", help="voice and sound effects")
+    b.add_argument("--voice", default="voice.m4a", help="the voice alone")
+    b.add_argument("--no-effects", action="store_true", help="only the voice")
+    b.add_argument("--transcripts", default="transcript")
+    b.add_argument("--work", default=".", help="the folder the voice file is relative to")
+    a = ap.parse_args()
+    prepare(a) if a.cmd == "prepare" else build(a)
+
+
+if __name__ == "__main__":
+    main()

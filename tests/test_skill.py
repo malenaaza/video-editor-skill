@@ -4190,6 +4190,108 @@ class SkillTest(unittest.TestCase):
         tall = [{"start": 0.0, "end": 6.0, "text": "una frase larguísima que no cabe en dos líneas de un vídeo vertical"}]
         self.assertTrue(any("two lines" in w for w in captions.readability(tall, 64, 1080, 90)))
 
+    def test_99d2_photo_reel_from_six_pictures_and_one_voice(self):
+        np = self._numpy()
+        try:
+            from PIL import Image, ImageDraw
+            import scipy  # noqa: F401
+        except ImportError:
+            self.skipTest("needs Pillow and scipy")
+        folder = self.dir / "photoreel"
+        for d in ("faces", "cut", "transcript"):
+            (folder / d).mkdir(parents=True, exist_ok=True)
+        # three drawn people of different sizes and places
+        for i, (x, y, r) in enumerate(((300, 260, 110), (340, 300, 90), (280, 240, 120)), 1):
+            cut = Image.new("RGBA", (600, 720), (0, 0, 0, 0))
+            d = ImageDraw.Draw(cut)
+            d.ellipse((x - r, y - 1.3 * r, x + r, y + 1.3 * r), fill=(200, 150, 120, 255))
+            d.rectangle((x - r // 3, y + r, x + r // 3, y + 2 * r), fill=(200, 150, 120, 255))
+            d.rounded_rectangle((x - 2.2 * r, y + 1.7 * r, x + 2.2 * r, 760), 60, fill=(20, 80, 90, 255))
+            photo = Image.new("RGBA", cut.size, (170, 170, 168, 255))
+            photo.alpha_composite(cut)
+            photo.convert("RGB").save(folder / "faces" / f"p{i}.png")
+            cut.save(folder / "cut" / f"p{i}.png")
+        prepare = ["photoreel.py", "prepare", "--photos", "faces", "--cut", "cut", "--to", "assets", "--names"]
+        script(*prepare, "talking,pointing,laughing", cwd=folder)
+        info = json.loads((folder / "assets" / "photos.json").read_text("utf-8"))
+        self.assertEqual((info["names"], info["freeze"]), (["talking", "pointing", "laughing"], "pointing"))
+        tops, widths = [], []
+        for n in info["names"]:
+            a = np.asarray(Image.open(folder / "assets" / f"{n}.png"))
+            self.assertEqual(a.shape, (1240, 1160, 4))
+            skin = (a[..., 3] > 250) & (abs(a[..., 0].astype(int) - 200) < 12) & (abs(a[..., 2].astype(int) - 120) < 12)
+            tops.append(int(np.flatnonzero(skin.any(axis=1))[0]))
+            widths.append(int(skin.sum(axis=1).max()))
+            self.assertGreater(int(a[-1, :, 3].max()), 250)                            # the body reaches the bottom
+        self.assertLess(max(tops) - min(tops), 12, tops)                               # no jump between expressions
+        self.assertLess(max(widths) - min(widths), 30, widths)
+        with Image.open(folder / "assets" / "freeze.jpg") as page:
+            self.assertEqual(page.size, (1080, 1920))
+        self.assertGreaterEqual(info["hair"], 600)                                     # room for the name
+        with self.assertRaises(AssertionError) as c:
+            script(*prepare, "talking,pointing", cwd=folder)
+        self.assertIn("3 photos", str(c.exception))
+
+        # the voice: a quiet first phrase, long pauses, and a number the transcriber writes as a digit
+        said = [("Wait,", 0.2, 0.6), ("I", 1.6, 1.7), ("didn't", 1.75, 2.0), ("film", 2.05, 2.3), ("this.", 2.35, 2.7),
+                ("Just", 4.0, 4.2), ("3", 4.25, 4.5), ("photos,", 4.55, 5.0), ("my", 5.1, 5.3), ("voice.", 5.35, 5.8),
+                ("I", 7.0, 7.1), ("freeze", 7.15, 7.6), ("and", 7.7, 7.9), ("say", 7.95, 8.2), ("hi.", 8.25, 8.6),
+                ("Around", 10.0, 10.4), ("the", 10.45, 10.5), ("world.", 10.55, 11.0),
+                ("Typing", 12.0, 12.4), ("to", 12.45, 12.5), ("clod.", 12.55, 13.0),
+                ("Comment", 14.0, 14.4), ("skill", 14.45, 14.9), ("now.", 15.0, 15.4)]
+        rate = 16000
+        x = np.zeros(16 * rate)
+        for _, a, b in said:
+            n = np.arange(int(a * rate), int(b * rate))
+            x[n] = (0.03 if a < 1 else 0.3) * np.sin(2 * np.pi * 220 * n / rate)
+        self._wav(folder / "voice.wav", x, rate)
+        (folder / "transcript" / "voice.json").write_text(json.dumps({"segments": [{"words": [
+            {"word": " " + w, "start": a, "end": b} for w, a, b in said]}]}), "utf-8")
+        spec = {"voice": "voice.wav", "name": "ANA", "handle": "@ana", "scenes": [
+            {"kind": "hook", "says": "Wait, I didn't film this.", "title": "WAIT!", "until": "I", "cross": "didn't", "faces": ["talking"]},
+            {"kind": "photos", "says": "Just three photos, my voice.", "voice": "my voice"},
+            {"kind": "freeze", "says": "I freeze and say hi.", "after": "freeze"},
+            {"kind": "globe", "says": "Around the world.", "faces": ["laughing"]},
+            {"kind": "chat", "says": "Typing to Claude.", "message": "Make it", "reply": "Done"},
+            {"kind": "cta", "says": "Comment SKILL now.", "lines": ["COMMENT", "SKILL", "now"],
+             "faces": ["pointing", {"face": "laughing", "say": "now"}]}]}
+        (folder / "spec.json").write_text(json.dumps(spec), "utf-8")
+        build = ["--assets", "assets", "--out", "props.json"]
+        out = script("photoreel.py", "build", "spec.json", *build, cwd=folder)
+        self.assertIn('"Claude." was heard as "clod."', out)
+        props = json.loads((folder / "props.json").read_text("utf-8"))
+        scenes = {s["kind"]: s for s in props["scenes"]}
+        self.assertEqual([w[0] for w in scenes["photos"]["words"]], ["Just", "three", "photos,", "my", "voice."])
+        for a, b in zip(props["scenes"], props["scenes"][1:]):
+            self.assertAlmostEqual(a["to"], b["from"], places=2)
+        words = [w for s in props["scenes"] for w in s["words"]]
+        self.assertTrue(all(a[2] <= b[1] + 1e-6 for a, b in zip(words, words[1:])))    # in order, never over each other
+        hook, freeze = scenes["hook"], scenes["freeze"]
+        self.assertLess(hook["words"][1][1] - hook["words"][0][2], 0.6)                # the 1 s pause is shorter
+        self.assertAlmostEqual(hook["until"], hook["words"][1][1], places=2)
+        self.assertGreater(freeze["freeze"], freeze["words"][1][2])                    # it stops after the word, not on it
+        self.assertLess(freeze["freeze"], freeze["words"][2][1] - 0.3)
+        self.assertEqual(scenes["cta"]["lines"][1]["at"], scenes["cta"]["words"][1][1])
+        # every word is heard where the props say, and the quiet phrase came up
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(folder / "voice.m4a"), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],
+                             capture_output=True, check=True).stdout
+        y = np.frombuffer(raw, np.float32)
+        level = [float(np.sqrt((y[int((a + 0.03) * rate):int((b - 0.03) * rate)] ** 2).mean())) for _, a, b in words if b - a > 0.15]
+        self.assertGreater(min(level), 0.35 * max(level), level)
+        self.assertAlmostEqual(probe_audio(folder / "audio.m4a")[2], props["total"], delta=0.2)
+        # what can't work is refused in plain words
+        for change, message in (({"after": "nothing"}, "is not in its words"), ({"kind": "dance"}, '"kind" is one of')):
+            bad = json.loads(json.dumps(spec))
+            bad["scenes"][2].update(change)
+            (folder / "bad.json").write_text(json.dumps(bad), "utf-8")
+            with self.assertRaises(AssertionError) as c:
+                script("photoreel.py", "build", "bad.json", *build, cwd=folder)
+            self.assertIn(message, str(c.exception))
+        # the template draws every kind of scene the script knows
+        tsx = (SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for kind in scenes:
+            self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
+
     def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
         folder = self.dir / "quickcuts_phone"
         folder.mkdir(exist_ok=True)

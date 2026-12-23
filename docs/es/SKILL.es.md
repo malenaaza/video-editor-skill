@@ -38,6 +38,7 @@ Este archivo contiene lo que necesita cualquier edición. Los detalles de los pa
 | El usuario pide un storyboard o un plan que aprobar, se está haciendo un vídeo nuevo, o existe un `build/storyboard.json` antes de una exportación final | `references/storyboard.md` |
 | Un vídeo sin nadie en cámara: voz en off, texto y gráficos | `references/faceless.md` |
 | Salir tú como presentadora recortada (pegatina) a partir de fotos (`cutout.py`, `stickerreel.py`) | `references/cutout-presenter.md` |
+| Un Reel rápido con seis fotos tuyas y tu voz (`photoreel.py`) | `references/photo-reel.md` |
 | Un vídeo sin voz, con muchas tomas cortas ("Get Ready With Me"), cada una recortada a 3 s (`quickcuts.py`) | `references/voiceless.md` |
 | Los valores por defecto de zooms y aspecto de una marca aún no están guardados | `references/brand-defaults.md` |
 | Una ficha de marca, o se cambia un ajuste de una marca que ya tiene ficha | `references/brand-sheet.md` |

@@ -145,14 +145,14 @@ def story():
     toc.levelStyles = [toc1]
     s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
           box(L("New in version ", "Novedades de la versión ") + VERSION, [
-              L("<b>Things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
+              L("A <b>Reel from six pictures and your voice</b> · <b>things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
                 "<b>faster</b>, the same to the pixel · "
                 "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
                 "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
-                "<b>Cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
+                "Un <b>Reel con seis imágenes tuyas y tu voz</b> · <b>cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
@@ -907,6 +907,15 @@ def story():
                 "rara, el final, un sonido que falta. Di <b>\"eso es todo\"</b> cuando termines y Claude lo rehace una sola vez."),
               L("<b>The cover</b> can be made in the same style, and the caption file comes with the video.",
                 "<b>La portada</b> se puede hacer con el mismo estilo, y el archivo con el texto de la publicación viene con el vídeo.")]),
+          P(L("C. A Reel from six pictures and your voice", "C. Un Reel con seis imágenes tuyas y tu voz"), h2),
+          P(L("A fast Reel of about 20 seconds: a hook in huge letters, your pictures dropping in, a freeze with your name, you flying round a "
+              "globe in a small plane, a chat that types and a call to action, in your colours and font. Say <b>\"make a Reel with my 6 "
+              "photos and my voice\"</b>. You approve the script, give Claude one audio file with all of it, and see stills before the "
+              "final video. If you only have one or two photos, ask Claude for the prompt that makes the six expressions.",
+              "Un Reel rápido de unos 20 segundos: un gancho en letras enormes, tus imágenes cayendo una a una, un congelado con tu nombre, "
+              "tú dando la vuelta a un globo en avioneta, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente. Di "
+              "<b>\"haz un Reel con mis 6 fotos y mi voz\"</b>. Apruebas el guion, le das a Claude un solo audio con todo y ves imágenes de "
+              "muestra antes del vídeo final. Si solo tienes una o dos fotos, pídele a Claude el prompt que crea las seis expresiones.")),
           box(L("Good to know", "Conviene saber"), [
               L("Claude cannot listen to the video. It checks the picture, the length and the sound levels, and tells you it has not heard the "
                 "voice: please play it once before posting.",
