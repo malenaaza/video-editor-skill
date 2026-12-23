@@ -3549,6 +3549,60 @@ class SkillTest(unittest.TestCase):
             self.assertNotEqual(bad.returncode, 0)
             self.assertIn(said, bad.stderr)
 
+    def test_90b2_floating_screens_change_places_and_keep_the_face_clear(self):
+        try:
+            import numpy as np
+            from PIL import Image, ImageDraw
+        except ImportError:
+            self.skipTest("needs numpy and Pillow")
+        folder = self.dir / "screens"
+        folder.mkdir(exist_ok=True)
+        w, h = 270, 480
+        for name, back, body in (("shot", (128, 128, 128), (60, 60, 160)), ("mask", (255,) * 3, (0,) * 3)):
+            img = Image.new("RGB", (w, h), back)
+            d = ImageDraw.Draw(img)
+            d.ellipse((95, 170, 175, 280), fill=body)
+            d.rounded_rectangle((50, 285, 220, 550), radius=40, fill=body)
+            img.save(folder / f"{name}.png")
+        for name, color in (("red", (255, 0, 0)), ("green", (0, 255, 0))):
+            Image.new("RGB", (160, 100), color).save(folder / f"{name}.png")
+        ff = lambda *a: run(["ffmpeg", "-v", "error", "-y", *a], cwd=folder)
+        ff("-loop", "1", "-framerate", "30", "-t", "6", "-i", "shot.png", "-f", "lavfi", "-i", "sine=d=6", "-c:v", "libx264",
+           "-crf", "10", "-pix_fmt", "yuv420p", "-c:a", "aac", "retouched.mp4")
+        ff("-loop", "1", "-framerate", "30", "-t", "6", "-i", "mask.png", "-vf", "format=gray", "-c:v", "ffv1", "bgmask.mkv")
+        (folder / "captions.json").write_text(json.dumps([{"start": 1.6, "end": 2.2, "text": "subtítulos",
+                                                          "words": [[1.6, 2.2, "subtítulos"]]}]), "utf-8")
+        out = script("screens.py", "red.png@0.5", "green.png@1.6", "--until-at", "4.6", cwd=folder)
+        self.assertNotIn("WARN", out)
+        self.assertIn("1 change(s) of place", out)
+        self.assertTrue((folder / "screens-check.png").exists())
+        ff("-i", "retouched.mp4", "-i", "bgmask.mkv", "-i", "screens-back.mov", "-i", "screens-front.mov", filter_flag(),
+           "screens.txt", "-map", "[v]", "-map", "0:a?", "-c:v", "libx264", "-crf", "10", "-c:a", "copy", "screens.mp4")
+        raw = subprocess.run(["ffmpeg", "-v", "error", "-i", "screens.mp4", "-vf", "scale=in_color_matrix=bt709", "-f", "rawvideo", "-pix_fmt", "rgb24", "-"],
+                             cwd=folder, capture_output=True, check=True).stdout
+        f = np.frombuffer(raw, np.uint8).reshape(-1, h, w, 3).astype(int)
+        self.assertEqual(len(f), 180)
+        seen = [(f[..., c] > 150) & (f[..., 1 - c] < 90) for c in (0, 1)]              # red, green
+        self.assertFalse((seen[0] | seen[1])[:15].any() or (seen[0] | seen[1])[156:].any())
+        self.assertFalse((seen[0] | seen[1])[:, 190:255, 112:158].any())               # never over the eyes or the mouth
+        side = lambda s, n: np.flatnonzero(s[n].any(axis=0)).mean()
+        self.assertLess(side(seen[0], 80), 90)                                         # they change sides, and sizes
+        self.assertGreater(side(seen[0], 132), 180)
+        self.assertGreater(side(seen[1], 80), 180)
+        self.assertLess(side(seen[1], 132), 90)
+        self.assertGreater(seen[0][80].sum(), 1.4 * seen[0][132].sum())
+        self.assertTrue(seen[0][85:130, 280:].any())                                   # in front of the chest on the way
+        r, g, _ = f[80, int(np.flatnonzero(seen[0][80].any(axis=1)).mean()), int(side(seen[0], 80))]
+        self.assertTrue(200 < r < 250 and 10 < g < 60, (r, g))                         # a little of the wall shows through
+        out = script("screens.py", "red.png@0.5", "green.png@subtítulos", "--until-at", "4.6", "--behind", cwd=folder)
+        self.assertIn("0.50, 1.60, 4.60", out)                                         # the word says when
+        for args, said in ((["red.png"], "say when it comes out"), (["none.png@1"], "is not a file"),
+                           (["red.png@1", "--head", "10,60,260,400"], "no room")):
+            bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "screens.py"), *args, "--until-at", "4.6"],
+                                 cwd=folder, capture_output=True, text=True, encoding="utf-8")
+            self.assertNotEqual(bad.returncode, 0)
+            self.assertIn(said, bad.stderr)
+
     def make_take(self, folder, name, color, seconds, snap=None, cover=None, move=(0, 0), light=1.0, rate="30000/1001"):
         """A drawn take: shelves behind a figure in `color`, a voice-like tone, a snap at `snap`, the lens covered."""
         import numpy as np

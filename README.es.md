@@ -43,6 +43,7 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 - Una lista de correcciones de palabras que se guarda una vez y se aplica a todos los vídeos: los nombres de marcas, productos y palabras extranjeras que un transcriptor siempre escribe mal se corrigen en tus subtítulos (y, con Whisper, se le pasan al transcriptor como pista)
 - Letras grandes detrás de ti (el efecto de "texto detrás del sujeto"): una palabra gancho o un título en el fondo, con tu figura delante, que aparece cuando lo dices
 - Nuevo: cosas que giran a tu alrededor (el efecto órbita): productos, logos, emojis o palabras pasan por delante de tu pecho y luego por detrás de tu cabeza, sin cruzarse con tu cara; en los vídeos con tu recorte, también puedes girar tú alrededor de un globo terráqueo
+- Nuevo: pantallas flotantes: tus capturas y vídeos salen volando de tu portátil en las palabras que dices, flotan medio transparentes junto a tu cabeza, cambian de sitio y de tamaño por delante de ti, y vuelven a entrar
 - Nuevo: tu look, tu ropa o tu producto cambia con un chasquido de dedos (o al tapar el objetivo): dos tomas unidas en el fotograma exacto, con el fondo alineado y la luz igualada si la cámara se movió un poco
 - Nuevo: abre con el resultado y rebobina hasta el principio como una cinta antigua, para que se vea adónde va el vídeo
 - Nuevo: congelar y destacar: el vídeo se para en un gesto, la habitación se oscurece y tu figura recortada resalta con tu nombre, o un producto y su precio, como en la presentación de una película

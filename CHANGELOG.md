@@ -2,6 +2,12 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.38.0
+
+### Added
+- **Floating screens** (`screens.py`): in a video you film, one to four of your screenshots or videos fly out of the laptop on the words you say,
+  float half see-through beside your head, change places in front of you, growing or shrinking, and go back in. Your eyes and mouth stay clear.
+
 ## 2026-12-23 · version 2.37.1
 
 ### Added

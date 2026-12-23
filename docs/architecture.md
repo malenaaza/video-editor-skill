@@ -54,6 +54,7 @@ plugins/video-editor/
       mono.py              turns a part of the video black and white, fading back to colour
       behindtext.py        big letters behind the speaker, who stays in front of them (uses the background-blur mask)
       orbit.py             products, logos, emojis or words circling the speaker, in front and then behind (same mask)
+      screens.py           screens out of the laptop, floating beside the head and changing places (same mask)
       snapchange.py        joins takes on a finger snap or a covered lens, with the background lined up and the light evened out
       rewind.py            opens the video on its result and rewinds to the start, moving the voice and transcript with it
       freeze.py            freezes the video on a gesture: dark room, the speaker as a cut-out, a name or a product and its price
