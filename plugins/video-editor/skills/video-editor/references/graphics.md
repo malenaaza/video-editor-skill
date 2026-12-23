@@ -265,8 +265,8 @@ and checked the same way (`blurmask_hands.py` when a product is held).
    the items come in is enough (`references/sound.md`).
 
 Tested on a drawn figure, not yet on real footage: check the hair and the shoulders closely the first time. For a cut-out
-presenter Reel (the presenter circling a globe, or stickers circling them), use the `orbit` item instead
-(`references/cutout-presenter.md`).
+presenter Reel (the **photo-reels** skill; the presenter circling a globe, or stickers circling them), use the `orbit` item instead
+(its `references/cutout-presenter.md`).
 
 ## Product pop-in from B-roll
 

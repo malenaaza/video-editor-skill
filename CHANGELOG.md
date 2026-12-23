@@ -2,6 +2,16 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.34.0
+
+### Changed
+- **Two skills in one install.** `video-editor` is for videos you film (and voiceovers with no one on camera). The new `photo-reels` is for
+  videos you don't film: the Reel from your pictures and voice, the paper doll and the cut-out sticker presenter. Claude picks the right one
+  from what you ask, and a photo Reel no longer loads all the talking-head instructions first. The install commands, your settings and "update
+  my skill" stay the same, and nothing was removed.
+  A copy installed the old way gets the second skill from the updater: if you make photo Reels, say "update my skill" once more after this
+  update. A linked clone needs a second link, to `plugins/video-editor/skills/photo-reels`.
+
 ## 2026-12-23 · version 2.33.0
 
 ### Added

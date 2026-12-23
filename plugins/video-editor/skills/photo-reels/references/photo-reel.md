@@ -27,8 +27,8 @@ Put the pictures in `faces/`, numbered in the order of the names below. If the g
 first (the first line; `2x3` is 2 columns and 3 rows, so a wide sheet of six is `3x2`). Then cut them out without trimming, so both files keep the same size:
 
 ```
-<cutout python> -I <skill>/scripts/cutout.py sheet.jpg --split 2x3 --split-only --out faces/
-<cutout python> -I <skill>/scripts/cutout.py faces/*.png --out cut/
+<cutout python> -I <editor>/scripts/cutout.py sheet.jpg --split 2x3 --split-only --out faces/
+<cutout python> -I <editor>/scripts/cutout.py faces/*.png --out cut/
 ```
 
 Then make the stickers. Heads come out the same size and in the same place, so a change of expression doesn't jump:
@@ -55,7 +55,7 @@ approved before any voice is made. The kinds of scene can go in another order, r
 
 - **It must be true.** Pictures made with AI are "six pictures of me" or "six AI pictures of me", not "six photos I took". Say "comment and I'll
   send it" only if they will.
-- **One voice file** with the whole script: recorded on their phone, or generated with their own voice (`references/faceless.md`). Paste the
+- **One voice file** with the whole script: recorded on their phone, or generated with their own voice (`<editor>/references/faceless.md`). Paste the
   script with an empty line between the lines, so there is a pause to cut on. The pauses and the volume of each phrase are evened out for you.
 
 ## 3. Build
@@ -66,7 +66,7 @@ approved before any voice is made. The kinds of scene can go in another order, r
    `audio.m4a` (voice and soft sound effects) and `voice.m4a`. A `WARN` names words that were heard differently: check them. The captions show the
    script's spelling, so brand names are right.
 3. Once per Remotion project: `npm i d3-geo topojson-client world-atlas` (the globe; ask first), copy `scripts/remotion/PhotoReel.tsx`
-   and `brandFont.ts` into `src/`, and register `PhotoReelComposition` in `src/Root.tsx`.
+   and `<editor>/scripts/remotion/brandFont.ts` into `src/`, and register `PhotoReelComposition` in `src/Root.tsx`.
 4. **Show stills first**, one or two per scene: `npx remotion still src/index.ts PhotoReel still.png --frame=N --props=photoreel-props.json`.
    Check that no text touches the face and that accents and capitals are right.
 5. Render, then join the sound:
@@ -122,7 +122,7 @@ carpet are small and soft on purpose (strong full-screen flashing can hurt peopl
 
 ## 5. Check
 
-As for every export: `checkexport.py`, frames of every scene, and a new transcription of the finished file. If a word is heard differently
+As for every export: `<editor>/scripts/checkexport.py`, frames of every scene, and a new transcription of the finished file. If a word is heard differently
 there but not in the voice alone, a sound effect covers it: move the scene's `hold`, or use `--no-effects`. Say that you haven't heard it.
 
 ## 6. Before posting

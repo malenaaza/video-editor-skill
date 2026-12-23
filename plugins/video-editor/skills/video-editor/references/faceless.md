@@ -41,5 +41,5 @@ AI video clips are in
 ## When the user wants to appear in it
 
 A cut-out presenter (the user's face as a sticker over paper backgrounds, a sticker or card for each idea) is made from
-photos or images of them, not filmed: `references/cutout-presenter.md`.
-For a fast 20-second Reel from six pictures and one voice file (hook, freeze, globe, chat, call to action): `references/photo-reel.md`.
+photos or images of them, not filmed, and so are the fast Reel from six pictures and a voice, and the paper doll. All three are the
+**photo-reels** skill, in this same plugin: use it (`<skill>/../photo-reels/SKILL.md`).

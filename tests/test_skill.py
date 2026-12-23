@@ -20,6 +20,8 @@ from pathlib import Path
 REPO = Path(__file__).resolve().parent.parent
 ROOT = REPO / "plugins" / "video-editor" / "skills" / "video-editor"
 SCRIPTS = ROOT / "scripts"
+PHOTO = ROOT.parent / "photo-reels"                         # the sister skill: Reels from photos
+PHOTO_SCRIPTS = PHOTO / "scripts"
 FPS = 30
 
 WORDS = [(" Hola", 0.5, 1.0), (" amigas,", 1.0, 1.5),      # first take, removed in cuts.json
@@ -37,7 +39,8 @@ def run(cmd, cwd=None):
 
 
 def script(name, *args, cwd):
-    return run([sys.executable, "-I", SCRIPTS / name, *args], cwd=cwd)
+    home = SCRIPTS if (SCRIPTS / name).exists() else PHOTO_SCRIPTS
+    return run([sys.executable, "-I", home / name, *args], cwd=cwd)
 
 
 def filter_flag():
@@ -514,7 +517,7 @@ class SkillTest(unittest.TestCase):
         archive = self.dir / "release.zip"
         with zipfile.ZipFile(archive, "w") as z:
             z.writestr("video-editor-skill-main/CHANGELOG.md", "# Changelog\n\n## newest\n- something new\n")
-            for path in ROOT.rglob("*"):
+            for path in ROOT.parent.rglob("*"):
                 if path.is_file() and "__pycache__" not in path.parts and path.name != "my-setup.md":
                     rel = path.relative_to(REPO).as_posix()
                     data = (version + "\n").encode() if path.name == "VERSION" else path.read_bytes()
@@ -565,6 +568,22 @@ class SkillTest(unittest.TestCase):
         old_home, old_skill = self._installed_copy("upd3", version="1.0.0")
         self.assertIn("An update is available", self._update(old_skill, old_home, "--check").stdout)
         self.assertEqual((old_skill / "VERSION").read_text("utf-8").strip(), "1.0.0")  # --check changes nothing
+
+    def test_36b_an_old_copy_gets_the_sister_skill_too(self):
+        home, skill = self._installed_copy("upd-sister", version="1.0.0")
+        sister = home / "photo-reels"
+        self.assertIn("was added next to it", self._update(skill, home).stdout)
+        self.assertTrue((sister / "scripts" / "photoreel.py").is_file())
+        shutil.rmtree(sister)                                       # updated by a version from before the split: nothing newer, one missing
+        self.assertIn("was added next to it", self._update(skill, home).stdout)
+        (sister / "SKILL.md").write_text("changed by hand\n", "utf-8")
+        self.assertIn("was updated next to it", self._update(skill, home).stdout)
+        kept = [b for b in (home / "backups").iterdir() if b.name.startswith("photo-reels")]
+        self.assertEqual((kept[0] / "SKILL.md").read_text("utf-8"), "changed by hand\n")               # nothing lost
+        out = script("update_skill.py", "--remove-old-copy", "--old-copy", skill, "--backup-dir", home / "backups",
+                     "--settings-dir", home / "settings", cwd=self.dir)
+        self.assertIn("photo-reels too", out)
+        self.assertFalse(sister.exists() or skill.exists())
 
     def test_37_weekly_check_is_quiet_unless_there_is_news(self):
         home, skill = self._installed_copy("upd5", version="1.0.0")
@@ -3836,6 +3855,34 @@ class SkillTest(unittest.TestCase):
             if path != "my-setup.md":
                 self.assertTrue((ROOT / path).exists(), path)
 
+    def test_33b_the_two_skills_fit_together(self):
+        text = (PHOTO / "SKILL.md").read_text("utf-8")
+        docs = text + "".join(p.read_text("utf-8") for p in (PHOTO / "references").glob("*.md"))
+        for home, name in ((PHOTO, "skill"), (ROOT, "editor")):                         # every file a guide names is where it says
+            found = set(re.findall(rf"<{name}>/((?:scripts|references)/[\w/.-]+\.\w+|[\w-]+\.md)", docs))
+            self.assertTrue(found)
+            for path in found:
+                self.assertTrue((home / path).is_file(), f"<{name}>/{path}")
+        for path in set(re.findall(r"(?<![>/])\b((?:scripts|references)/[\w/.-]+\.\w+)", docs)):
+            self.assertTrue((PHOTO / path).is_file(), f"{path}: write <editor>/ when it belongs to video-editor")
+        for ref in (PHOTO / "references").glob("*.md"):
+            self.assertIn(f"references/{ref.name}", text)
+        # each one sends the user to the other for what it doesn't do
+        self.assertIn("video-editor skill", text.split("---")[1])
+        editor = (ROOT / "SKILL.md").read_text("utf-8")
+        self.assertIn("photo-reels", editor.split("---")[1])
+        self.assertIn("photo-reels", editor.split("### Build order", 1)[0].split("## How this skill", 1)[1])
+        tree = (REPO / "docs" / "architecture.md").read_text("utf-8")
+        for f in PHOTO.rglob("*"):
+            if f.is_file() and "__pycache__" not in f.parts:
+                self.assertIn(f.name, tree)
+        # alone, it says what is missing instead of failing halfway
+        alone = self.dir / "alone" / "photo-reels"
+        shutil.copytree(PHOTO, alone, ignore=shutil.ignore_patterns("__pycache__"))
+        done = subprocess.run([sys.executable, "-I", str(alone / "scripts" / "stickerreel.py"), "build", "x.json"], capture_output=True, text=True)
+        self.assertNotEqual(done.returncode, 0)
+        self.assertIn("video-editor skill isn't next to", done.stderr)
+
     def test_34_batch_guide_is_linked_and_keeps_shared_files_safe(self):
         skill = (ROOT / "SKILL.md").read_text("utf-8")
         batch = (ROOT / "references" / "batch.md").read_text("utf-8")
@@ -4292,7 +4339,7 @@ class SkillTest(unittest.TestCase):
                 script("photoreel.py", "build", "bad.json", *build, cwd=folder)
             self.assertIn(message, str(c.exception))
         # the template draws every kind of scene the script knows
-        tsx = (SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        tsx = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
         for kind in scenes:
             self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
 
@@ -4330,7 +4377,7 @@ class SkillTest(unittest.TestCase):
             faces[name] = (x, y, r)
         (folder / "run.py").write_text(
             "import sys, numpy as np\n"
-            f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
+            f"sys.path.insert(0, {str(PHOTO_SCRIPTS)!r})\n"
             "import paperdoll as d\n"
             f"faces = iter({[faces['1'], faces['2']]!r})\n"
             "def find(picture, model):\n"                      # MediaPipe isn't needed for the test: the face is an ellipse
@@ -4383,7 +4430,7 @@ class SkillTest(unittest.TestCase):
 
     def test_99d4_paper_doll_scenes_follow_the_words(self):
         self._numpy()
-        sys.path.insert(0, str(SCRIPTS))
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
         import photoreel
         doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm", "happy"], "poses": ["stand", "wave", "hips"],
                 "hands": ["wave"], "walk": ["stand"], "eyes": {"calm": [[300, 360], [450, 360]], "happy": [[300, 360], [450, 360]]},
@@ -4421,7 +4468,7 @@ class SkillTest(unittest.TestCase):
         with self.assertRaises(SystemExit) as c:
             props(kind="walk", faces=["calm"])
         self.assertIn("paperdoll.py", str(c.exception))
-        tsx = (SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        tsx = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
         for kind in photoreel.KINDS:
             self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
 
@@ -4493,11 +4540,11 @@ class SkillTest(unittest.TestCase):
         # a sticker tied to a word nobody says is refused, naming the words
         spec["scenes"][0]["items"][1]["say"] = "nunca"
         (folder / "bad.json").write_text(json.dumps(spec), "utf-8")
-        bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "stickerreel.py"), "build", "bad.json", "--out", "bad-props.json"],
+        bad = subprocess.run([sys.executable, "-I", str(PHOTO_SCRIPTS / "stickerreel.py"), "build", "bad.json", "--out", "bad-props.json"],
                              cwd=folder, capture_output=True, text=True, encoding="utf-8")
         self.assertNotEqual(bad.returncode, 0)
         self.assertIn("nunca", bad.stderr + bad.stdout)
-        tsx = (SCRIPTS / "remotion" / "StickerReel.tsx").read_text("utf-8")
+        tsx = (PHOTO_SCRIPTS / "remotion" / "StickerReel.tsx").read_text("utf-8")
         # an orbit: built with its sound, and refused when it can't be drawn
         orbit = {"kind": "orbit", "at": 0.2, "around": {"emoji": "x"}, "things": [{"image": "img/car.png", "turns": True}]}
         for change, scene, said in (({}, 1, None), ({"things": []}, 1, "at least one"), ({"around": "face"}, 1, 'no "face"'),
@@ -4505,7 +4552,7 @@ class SkillTest(unittest.TestCase):
             spec["scenes"][0]["items"], spec["scenes"][1]["items"] = [], []
             spec["scenes"][scene]["items"] = [{**orbit, **change}]
             (folder / "orbit.json").write_text(json.dumps(spec), "utf-8")
-            done = subprocess.run([sys.executable, "-I", str(SCRIPTS / "stickerreel.py"), "build", "orbit.json", "--out",
+            done = subprocess.run([sys.executable, "-I", str(PHOTO_SCRIPTS / "stickerreel.py"), "build", "orbit.json", "--out",
                                    "orbit-props.json", "--audio", ""], cwd=folder, capture_output=True, text=True, encoding="utf-8")
             if said:
                 self.assertIn(said, done.stderr)
@@ -4519,7 +4566,7 @@ class SkillTest(unittest.TestCase):
         faceless = (ROOT / "references" / "faceless.md").read_text("utf-8")
         self.assertIn("about 4 seconds", faceless)                                     # short voice lines
         self.assertIn("soft sound effects from the first", faceless)
-        self.assertIn("cutout-presenter.md", (ROOT / "SKILL.md").read_text("utf-8"))
+        self.assertIn("cutout-presenter.md", (PHOTO / "SKILL.md").read_text("utf-8"))
         try:
             from PIL import Image
         except ImportError:
