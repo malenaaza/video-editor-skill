@@ -507,14 +507,17 @@ def scene_props(scene, placed, assets, spec, where):
         if near:
             print(f'WARN {where}: the sign "{near[0]}" is still there when the car brakes, under "{out["stop"]}": give it an earlier word, '
                   'or leave "stop" out.')
+        sfx = [(f"car:{max(0.3, end - a):.2f}", a, 0.2)]            # the engine, until it brakes
         if out["brake"] is not None:
-            sfx += [("whoosh", out["brake"], 0.45)] + ([("pop", out["brake"] + 0.12, 0.4)] if out["stop"] else [])
+            sfx += [("screech:0.55", out["brake"], 0.22)] + ([("pop", out["brake"] + 0.12, 0.4)] if out["stop"] else [])
     elif kind == "lift":
         out["close"] = round(moment(words, need("close"), where), 3)
         out["sign"], out["shout"] = scene.get("sign", ""), scene.get("shout", "")
         if b - out["close"] < 1.6:
             print(f'WARN {where}: only {b - out["close"]:.1f} s are left after the doors start to close: raise "hold".')
-        sfx += [("whoosh-soft", out["close"] + 0.1, 0.4), ("pop-soft", out["close"] + 0.85, 0.5)]
+        shut = out["close"] + 0.85                                  # as in PhotoReel.tsx: the doors slide, meet, and shake
+        sfx += [("ding:1.00", max(a, out["close"] - 0.2), 0.16), ("doors:0.85", out["close"], 0.4)]
+        sfx += [(f"descent:{b - shut:.2f}", shut, 0.24)] if b - shut >= 0.5 else []
         sfx += [("pop", out["close"] + 1.04, 0.4)] if out["shout"] else []
     elif kind == "tears":
         out["cry"] = round(moment(words, need("cry"), where), 3)

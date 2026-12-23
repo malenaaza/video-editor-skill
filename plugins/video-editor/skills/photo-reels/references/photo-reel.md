@@ -101,8 +101,8 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 | Scene | The line | What happens |
 |---|---|---|
 | `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose |
-| `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes, with a word in a burst |
-| `lift` | Something there is no way out of | The doors close on a worried face, and a shout comes from inside |
+| `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes with a screech, and a word in a burst |
+| `lift` | Something there is no way out of | The doors close on a worried face with a ding and a thud; a shout and knocks come from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
 | `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
 | `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes |

@@ -4503,8 +4503,11 @@ class SkillTest(unittest.TestCase):
         names = lambda **scene: [q[0] for q in photoreel.scene_props({"says": "one two three four", "faces": ["calm"], **scene}, placed, assets, {}, "Scene 1")[1]]
         self.assertIn("lasers:6.00", names(kind="lasers", outfit="spy", stop="three"))
         self.assertIn("ticking:2.90", names(kind="countdown", cut="four"))                                  # it stops when the wire is cut
+        driving = photoreel.scene_props({"kind": "drive", "says": "one two three four", "signs": ["A"], "brake": "four", "faces": ["calm"]}, placed, assets, {}, "Scene 1")[1]
+        self.assertEqual([q[:2] for q in driving], [("car:3.00", 0.0), ("screech:0.55", 3.0)])               # the engine stops when it brakes
+        self.assertLess({"ding:1.00", "doors:0.85", "descent:3.15"}, set(names(kind="lift", close="three", shout="HELP")))    # shut at 2.85 of 6
         self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
-        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6)):
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0)):
             script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
             self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
