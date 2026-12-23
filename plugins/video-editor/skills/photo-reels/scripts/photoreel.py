@@ -570,7 +570,7 @@ def scene_props(scene, placed, assets, spec, where):
         out["title"] = scene.get("title", "")
         if out["stop"] - a < 0.9:
             print(f'WARN {where}: only {out["stop"] - a:.1f} s to come down between the lasers: use a later word for "stop".')
-        sfx += [("whoosh-soft", a + 0.3, 0.35), ("pop-soft", out["stop"], 0.5)] + ([("pop", out["stop"] + 0.4, 0.35)] if out["title"] else [])
+        sfx = [(f"lasers:{b - a:.2f}", a, 0.13), ("whoosh-soft", a + 0.3, 0.35), ("pop-soft", out["stop"], 0.5)] + ([("pop", out["stop"] + 0.4, 0.35)] if out["title"] else [])
     elif kind == "mask":
         out["pull"], out["under"] = round(moment(words, need("pull"), where), 3), need("under")
         if out["under"] not in names:
@@ -578,7 +578,7 @@ def scene_props(scene, placed, assets, spec, where):
         out["title"] = scene.get("title", "")
         if b - out["pull"] < 1.5:
             print(f'WARN {where}: only {b - out["pull"]:.1f} s are left after the mask starts to come off: raise "hold".')
-        sfx += [("whoosh", out["pull"] + 0.42, 0.45), ("sparkle", out["pull"] + 0.6, 0.4)] + ([("pop", out["pull"] + 0.75, 0.35)] if out["title"] else [])
+        sfx += [("rubber:0.42", out["pull"], 0.4), ("whoosh", out["pull"] + 0.6, 0.3), ("sparkle", out["pull"] + 0.6, 0.4)] + ([("pop", out["pull"] + 0.75, 0.35)] if out["title"] else [])
     elif kind == "countdown":
         out["cut"] = round(moment(words, need("cut"), where), 3)
         out["wires"], out["seconds"], out["win"] = scene.get("wires") or ["", ""], int(scene.get("seconds", 10)), scene.get("win", "")
@@ -586,7 +586,8 @@ def scene_props(scene, placed, assets, spec, where):
             sys.exit(f'{where}: "wires" are two labels: the one that is cut, and the other.')
         if not 2 <= out["seconds"] <= 59:
             sys.exit(f'{where}: "seconds" goes from 2 to 59.')
-        sfx += [("pop-soft", a + 0.3 + i * (out["cut"] - a - 0.3) / 4, 0.3) for i in range(4)] + [("shutter", out["cut"], 0.45), ("sparkle", out["cut"] + 0.35, 0.4)]
+        ticks = max(0.3, out["cut"] - a - 0.1)
+        sfx += [(f"ticking:{ticks:.2f}", a + 0.1, 0.3), ("shutter", out["cut"], 0.45), ("sparkle", out["cut"] + 0.35, 0.4)]
     elif kind == "fuse":
         out["title"], out["at"] = need("title"), round(moment(words, need("at"), where), 3)
         if out["at"] - a < 0.8:

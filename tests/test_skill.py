@@ -4487,7 +4487,7 @@ class SkillTest(unittest.TestCase):
         self.assertEqual((fly["slip"], fly["grab"], [f["pose"] for f in fly["faces"]]), (1.0, 2.3, ["hang", "hang"]))
         sounds = photoreel.scene_props({"kind": "helicopter", "says": "one two three four", "outfit": "spy", "faces": ["calm"]}, placed, assets, {}, "Scene 1")[1]
         self.assertEqual(sounds, [("helicopter:6.00", 0.0, 0.26)])                                         # the rotor lasts the scene
-        script("sfx/helicopter.py", "--seconds", "3", "--out", "rotor.wav", cwd=self.dir)
+        script("sfx/action.py", "helicopter", "--seconds", "3", "--out", "rotor.wav", cwd=self.dir)
         self.assertAlmostEqual(probe_audio(self.dir / "rotor.wav")[2], 3.0, places=2)
         import numpy as np
         with wave.open(str(self.dir / "rotor.wav")) as w:
@@ -4496,10 +4496,17 @@ class SkillTest(unittest.TestCase):
         self.assertIn(int(np.argmax(beat)), (11, 22))                                                       # 11 chops a second
         sounds = photoreel.scene_props({"kind": "fuse", "says": "one two three four", "title": "T", "at": "three", "faces": ["other"]}, placed, assets, {}, "Scene 1")[1]
         self.assertEqual(sounds[0], ("fuse:2.00", 0.0, 0.36))                                               # it burns until the word
-        script("sfx/fuse.py", "--seconds", "2", "--out", "fuse.wav", cwd=self.dir)
+        script("sfx/action.py", "fuse", "--seconds", "2", "--out", "fuse.wav", cwd=self.dir)
         with wave.open(str(self.dir / "fuse.wav")) as w:
             loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float)).reshape(-1, 480).mean(axis=1)
         self.assertEqual(int(np.argmax(np.diff(loud) > 3000)) + 1, 200)                                      # and the boom is on it
+        names = lambda **scene: [q[0] for q in photoreel.scene_props({"says": "one two three four", "faces": ["calm"], **scene}, placed, assets, {}, "Scene 1")[1]]
+        self.assertIn("lasers:6.00", names(kind="lasers", outfit="spy", stop="three"))
+        self.assertIn("ticking:2.90", names(kind="countdown", cut="four"))                                  # it stops when the wire is cut
+        self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6)):
+            script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
+            self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
         self.assertEqual((lasers["stop"], lasers["faces"][0]["pose"]), (2.0, "star"))
         count = props(kind="countdown", cut="four", wires=["A", "B"], faces=["calm"])

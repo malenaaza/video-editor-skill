@@ -254,11 +254,11 @@ def mix(files, sfx, total, voice_out, audio_out, work):
             wavs[name], peaks[name] = p, 0.0
         elif ":" in name:                                           # "helicopter:5.5", "fuse:2.1": made as long as the scene needs
             maker, seconds = name.split(":")
-            made = importlib.util.spec_from_file_location("skill_" + maker, SFX / f"{maker}.py")
+            made = importlib.util.spec_from_file_location("skill_action", SFX / "action.py")
             module = importlib.util.module_from_spec(made)
             made.loader.exec_module(module)
             p = Path(work) / f"{maker}-{len(wavs)}.wav"
-            module.write(p, float(seconds))
+            module.write(p, maker, float(seconds))
             wavs[name], peaks[name] = p, 0.0
         else:
             wavs[name] = SFX / f"{name}.wav"
