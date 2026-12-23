@@ -4618,9 +4618,9 @@ class SkillTest(unittest.TestCase):
         self.assertIn('it.kind === "orbit"', tsx)
         for kind in ("emoji", "tape", "pill", "cross", "checklist", "chat", "phone", "button"):
             self.assertIn(f'case "{kind}"', tsx)
-        faceless = (ROOT / "references" / "faceless.md").read_text("utf-8")
-        self.assertIn("about 4 seconds", faceless)                                     # short voice lines
-        self.assertIn("soft sound effects from the first", faceless)
+        voice = (PHOTO / "references" / "voice.md").read_text("utf-8")
+        self.assertIn("about 4 seconds", voice)                                     # short voice lines
+        self.assertIn("soft sound effects from the first", voice)
         self.assertIn("cutout-presenter.md", (PHOTO / "SKILL.md").read_text("utf-8"))
         try:
             from PIL import Image

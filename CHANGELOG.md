@@ -13,6 +13,10 @@ What each update of the video-editor skill brings. Newest first.
 - `paperdoll.py` takes poses that hang by their hands (`hang`, `slip`): the arms are made longer, so the hands show above the hair. It also
   finds the collar when the arms are up in long sleeves or gloves of the same colour. The prompt for the action outfit is in the guide.
 
+### Removed
+- **Videos with no one on camera** (a voiceover over text and graphics): it was only a short guide, less finished than the rest. Its advice on
+  voices is now in the `photo-reels` skill. Graphics for explainers, voiceless "Get Ready With Me" videos and photo Reels work as before.
+
 ## 2026-12-23 · version 2.34.0
 
 ### Changed

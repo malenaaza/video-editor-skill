@@ -21,7 +21,7 @@ plugins/video-editor/
   .claude-plugin/icon.png        the plugin's icon in the directory listing
   skills/photo-reels/      Reels from pictures of the user and their voice; it uses the shared scripts of video-editor, next to it
     SKILL.md               the instructions Claude follows for these Reels
-    references/            the fast photo Reel and the paper doll (photo-reel.md), the cut-out sticker presenter (cutout-presenter.md)
+    references/            the fast photo Reel and the paper doll (photo-reel.md), the cut-out sticker presenter (cutout-presenter.md), the voice (voice.md)
     scripts/
       stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
       photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
@@ -34,7 +34,7 @@ plugins/video-editor/
                            Log footage, sound, retouch and blur, graphics, covers, brand sheet, batches of several videos,
                            scripts, cameras, a brand's look defaults (brand-defaults.md), white balance, black and white
                            and push in (look.md), the snap change, the rewind opening, the freeze and the clones (transitions.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
-                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), videos with no one on camera (faceless.md), voiceless videos of short takes (voiceless.md), notes on a stretch of a video (review.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
+                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), voiceless videos of short takes (voiceless.md), notes on a stretch of a video (review.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
     project-template.md    becomes project.md in each video's folder, so an edit can continue later
     support.json           where reports go: the GitHub page and, if set, an email address
     setup-template.md      becomes ~/.video-editor/my-setup.md on first use (your hardware, brands, choices)

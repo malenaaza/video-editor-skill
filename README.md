@@ -14,13 +14,13 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 
 
 
-A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: from a script with your voice, or from a few pictures of you.
+A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: Reels from a few pictures of you and your voice.
 
 It installs **two skills**, and Claude picks the right one from what you ask:
 
 | Skill | For | Say something like |
 |---|---|---|
-| `video-editor` | Videos you film, and voiceovers with no one on camera | "edit this video for Reels" |
+| `video-editor` | Videos you film | "edit this video for Reels" |
 | `photo-reels` | Reels made from pictures of you and your voice | "make a Reel with my 6 photos and my voice", "make me a paper doll" |
 
 You stay the director: it asks before it decides anything that's a judgment call.
@@ -69,9 +69,8 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - You in a spy film: hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, pulling off a rubber mask with another of your faces under it, or a burning fuse that explodes into your title
 - You as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
 
-### Videos with no one on camera
+### Videos with no voice
 
-- Videos with no one on camera: from a script you approve, with your voice (recorded or cloned) or one you choose, animated text, graphics and pictures timed to the voice
 - Videos with no voice, made of many short takes ("Get Ready With Me"): each take is cut down to 3 seconds at most, keeping the moment with the most movement, and the video opens with the last take (the finished look) as the hook
 
 ### Graphics for explainers and AI videos

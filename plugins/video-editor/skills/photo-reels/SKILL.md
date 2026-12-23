@@ -18,8 +18,9 @@ Read the file before starting, not from memory: each one holds tested values, pr
 | A fast Reel of about 20 seconds from about 6 pictures and one voice file: a hook in huge letters, pictures dropping in, a freeze with their name, a flight round a globe, a chat, a call to action | `references/photo-reel.md` |
 | Themselves as a paper doll, their real face on a small drawn body, in any of its scenes | `references/photo-reel.md`, step 4 |
 | A longer talk-over Reel where their cut-out moves between paper backgrounds, with a sticker or card for each idea | `references/cutout-presenter.md` |
+| For any of them, before the voice is recorded or generated | `references/voice.md` |
 
-If they only say "a Reel with my photos", suggest the first, and one or two doll scenes that fit what they want to say. A filmed video, or a video with only a voiceover, is the video-editor skill: read `<editor>/SKILL.md` and go on there.
+If they only say "a Reel with my photos", suggest the first, and one or two doll scenes that fit what they want to say. A filmed video is the video-editor skill: read `<editor>/SKILL.md` and go on there.
 
 ## Before starting
 

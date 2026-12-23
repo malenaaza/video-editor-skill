@@ -3,7 +3,7 @@
 Read this when the user wants to appear in a video without filming: their face (from photos, or AI images made from
 their photos) cut out as a sticker, moving between paper-style scenes, with a sticker or card for each idea. It is the
 "scrapbook" look of many talk-over Reels. Take the format only (cut-out presenter, a sticker per idea, a progress or
-checklist card); never copy another creator's words, stickers, logo or footage. Start from `<editor>/references/faceless.md`
+checklist card); never copy another creator's words, stickers, logo or footage. Start from `references/voice.md`
 (script, voice, approval) and come back here for the pictures and the build.
 
 A fast 20-second Reel from six pictures and one voice file has its own template, also with the presenter as a paper doll (big real head, small drawn body): `references/photo-reel.md`.
@@ -40,7 +40,7 @@ what is left on the edge. Copy them into the Remotion project's `public/img/me/`
 
 ## 3. Script, voice and effects
 
-As in `<editor>/references/faceless.md`: the script table approved first, the voice in short lines (about 4 seconds each,
+As in `references/voice.md`: the script table approved first, the voice in short lines (about 4 seconds each,
 split a long one), 3 takes of the first and last line. Plan one **sticker or card for each idea**, shown when the voice
 says it: an emoji sticker (✂️ ⏰ 💬 ✅), a tape label, a pill, a checklist card ticking as each item is said, a chat
 window typing the request, a phone with the draft and OK / change buttons, a red cross over what is dropped, an orbit

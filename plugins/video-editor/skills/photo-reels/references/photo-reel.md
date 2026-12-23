@@ -55,7 +55,7 @@ approved before any voice is made. The kinds of scene can go in another order, r
 
 - **It must be true.** Pictures made with AI are "six pictures of me" or "six AI pictures of me", not "six photos I took". Say "comment and I'll
   send it" only if they will.
-- **One voice file** with the whole script: recorded on their phone, or generated with their own voice (`<editor>/references/faceless.md`). Paste the
+- **One voice file** with the whole script: recorded on their phone, or generated with their own voice (`references/voice.md`). Paste the
   script with an empty line between the lines, so there is a pause to cut on. The pauses and the volume of each phrase are evened out for you.
 
 ## 3. Build

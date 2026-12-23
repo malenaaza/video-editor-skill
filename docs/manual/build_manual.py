@@ -171,14 +171,14 @@ def story():
           P(L("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
               "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
               "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
-              "(caption, hashtags and cover). It also makes videos you don't film: from a script with your voice, or from "
-              "a few pictures of you. It installs two skills, <b>video-editor</b> (videos you film, and voiceovers) and <b>photo-reels</b> (Reels "
+              "(caption, hashtags and cover). It also makes videos you don't film: Reels from "
+              "a few pictures of you and your voice. It installs two skills, <b>video-editor</b> (videos you film) and <b>photo-reels</b> (Reels "
               "from pictures of you), and Claude picks the right one from what you ask.",
               "Video Editor es un plugin para Claude Code. Le das una grabación en la que hablas a cámara y le dices para qué es el "
               "vídeo. Quita las repeticiones de toma, las pausas y las muletillas, añade subtítulos y gráficos con el estilo de tu "
               "marca, limpia el sonido, suaviza la piel si quieres, y te entrega el vídeo terminado más un paquete listo para "
-              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: a partir de un guion con tu voz, o de unas "
-              "pocas fotos tuyas. Instala dos skills, <b>video-editor</b> (vídeos que grabas, y voz en off) y <b>photo-reels</b> (Reels con fotos "
+              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: Reels a partir de unas "
+              "pocas fotos tuyas y tu voz. Instala dos skills, <b>video-editor</b> (vídeos que grabas) y <b>photo-reels</b> (Reels con fotos "
               "tuyas), y Claude elige la adecuada según lo que pidas.")),
           P(L("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
               "until you have seen the plan, and your original file is never touched.",
@@ -866,25 +866,10 @@ def story():
     # ------------------------------------------------------------------ 13 (videos you don't film)
     s += [CondPageBreak(150 * mm), P(L("13. Videos you don't film", "13. Vídeos que no grabas"), h1),
           P(L("Not every video needs you in front of a camera. Claude can make them from a script, and you approve the script "
-              "before anything is recorded. Part A is the video-editor skill; B and C are the photo-reels skill.",
+              "before anything is recorded. This is the photo-reels skill.",
               "No todos los vídeos necesitan que te pongas delante de la cámara. Claude puede hacerlos a partir de un guion, y "
-              "tú apruebas el guion antes de grabar nada. La parte A es la skill video-editor; la B y la C, la skill photo-reels.")),
-          P(L("A. A video with no one on camera", "A. Un vídeo sin nadie en cámara"), h2),
-          *B([L("Say what you want: <b>\"make a video about ... with no one on camera\"</b>. Claude asks what the video is presenting (your "
-                "skill, your service or a tip) and what the viewer should do at the end.",
-                "Di lo que quieres: <b>\"haz un vídeo sobre ... sin nadie en cámara\"</b>. Claude pregunta qué presenta el vídeo (tu "
-                "skill, tu servicio o un consejo) y qué debe hacer quien lo ve al final."),
-              L("You get a <b>script table</b>: for each scene, what is said and what is on screen. You change it until it is right.",
-                "Recibes una <b>tabla de guion</b>: para cada escena, lo que se dice y lo que se ve en pantalla. La cambias hasta que sea tuya."),
-              L("The voice is yours (recorded or cloned) or one you choose. Claude records it in <b>short lines of about 4 seconds</b>: "
-                "a long list in one go sounds like gasping. If a line sounds strange, it makes <b>three different takes</b> and you pick.",
-                "La voz es la tuya (grabada o clonada) o una que elijas. Claude la graba en <b>líneas cortas de unos 4 segundos</b>: "
-                "una lista larga de una vez suena como si te faltara el aire. Si una línea suena rara, hace <b>tres tomas distintas</b> y eliges."),
-              L("Text, graphics and pictures appear on the word they belong to, with <b>soft sound effects</b> from the first draft. "
-                "Say so if it feels too busy and Claude keeps only the main ones.",
-                "El texto, los gráficos y las imágenes aparecen en la palabra a la que pertenecen, con <b>efectos de sonido suaves</b> desde "
-                "el primer borrador. Si es demasiado, díselo y Claude deja solo los principales.")]),
-          P(L("B. You as a cut-out sticker presenter", "B. Tú como presentadora recortada, tipo pegatina"), h2),
+              "tú apruebas el guion antes de grabar nada. Es la skill photo-reels.")),
+          P(L("A. You as a cut-out sticker presenter", "A. Tú como presentadora recortada, tipo pegatina"), h2),
           P(L("This is the paper-scrapbook look: your face cut out with a white outline, moving between colourful backgrounds, with a "
               "sticker or card for each idea (an emoji, a label, a checklist that ticks as you say each item, a chat window that types). "
               "You appear, but you never film.",
@@ -909,7 +894,7 @@ def story():
                 "rara, el final, un sonido que falta. Di <b>\"eso es todo\"</b> cuando termines y Claude lo rehace una sola vez."),
               L("<b>The cover</b> can be made in the same style, and the caption file comes with the video.",
                 "<b>La portada</b> se puede hacer con el mismo estilo, y el archivo con el texto de la publicación viene con el vídeo.")]),
-          P(L("C. A Reel from six pictures and your voice", "C. Un Reel con seis imágenes tuyas y tu voz"), h2),
+          P(L("B. A Reel from six pictures and your voice", "B. Un Reel con seis imágenes tuyas y tu voz"), h2),
           P(L("A fast Reel of about 20 seconds: a hook in huge letters, your pictures dropping in, a freeze with your name, you flying round a "
               "globe in a small plane, a chat that types and a call to action, in your colours and font. Say <b>\"make a Reel with my 6 "
               "photos and my voice\"</b>. You approve the script, give Claude one audio file with all of it, and see stills before the "
@@ -950,7 +935,7 @@ def story():
     s += grid([[L("To", "Para"), L("Say", "Di")],
                [L("Start an edit", "Empezar una edición"), L("edit this video for Reels and TikTok: (file or link)", "edita este vídeo para Reels y TikTok: (archivo o enlace)")],
                [L("See the options", "Ver las opciones"), L("what can you do?", "¿qué puedes hacer?")],
-               [L("Make a video without filming", "Hacer un vídeo sin grabar"), L("make a video about ... with no one on camera; make a Reel with my 6 photos and my voice; make me a paper doll (chapter 13)", "haz un vídeo sobre ... sin nadie en cámara; haz un Reel con mis 6 fotos y mi voz; hazme en muñeca de papel (capítulo 13)")],
+               [L("Make a video without filming", "Hacer un vídeo sin grabar"), L("make a Reel with my 6 photos and my voice; make me a paper doll (chapter 13)", "haz un Reel con mis 6 fotos y mi voz; hazme en muñeca de papel (capítulo 13)")],
                [L("See the plan", "Ver el plan"), L("show me the storyboard", "enséñame el storyboard")],
                [L("Approve and change scenes", "Aprobar y cambiar escenas"), L("OK 1, 2; change 3: shorter", "OK 1, 2; cambia la 3: más corta")],
                [L("Skip the approval check", "Saltar la comprobación de aprobación"), L("export anyway", "exporta igualmente")],

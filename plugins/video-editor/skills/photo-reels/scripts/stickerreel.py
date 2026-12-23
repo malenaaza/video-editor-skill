@@ -16,7 +16,7 @@ spec.json (times are seconds; every picture path is inside the Remotion project'
            "items": [{"kind": "button", "text": "Follow", "doneText": "Following", "doneIn": 1.5, "x": 330, "y": 880}]}}
 
 A scene has one voice file per line (`lines`; several files in one scene are separated by `sub_gap`, scenes by `gap`).
-Keep each line to about 4 seconds: a long generated line sounds like gasping (references/faceless.md of video-editor). Each item shows
+Keep each line to about 4 seconds: a long generated line sounds like gasping (references/voice.md). Each item shows
 at `at` (seconds from the start of its scene) or when a word is said: `say` is a pattern searched in the words of its
 scene (`"last": true` takes the last match, `"offset"` adds seconds). A checklist row, `{"text": ..., "say": ...}`,
 works the same way. Item kinds are in StickerReel.tsx: emoji, tape, pill, text, cross, checklist, chat, phone, button, orbit.
