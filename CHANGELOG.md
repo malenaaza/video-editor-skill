@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.33.0
+
+### Added
+- **Four more scenes for the paper doll:** it cries fountains until the room floods and it floats in a rubber ring (`tears`); comments, hearts
+  and envelopes fall on it up to the eyes (`pile`); it jumps over your points in a video game, wins coins and passes the level (`game`);
+  and it spins into other clothes (`change`).
+- **More than one set of clothes:** `paperdoll.py --outfit work` adds a second body picture to a doll you already have, and any doll scene can
+  wear it.
+  If you made a doll with 2.32.0, run `paperdoll.py` again (the tears need to know where the eyes are) and copy the new `PhotoReel.tsx` into
+  your Remotion project.
+
 ## 2026-12-23 · version 2.32.0
 
 ### Added
