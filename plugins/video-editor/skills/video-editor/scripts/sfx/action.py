@@ -1,4 +1,4 @@
-"""The sounds of the action scenes, each as long as its scene needs. All made here from noise and tones, so they are free to use.
+"""The sounds of the action scenes, the car and the lift, each as long as its scene needs. All made here from noise and tones, so they are free to use.
 
   python -I action.py helicopter --seconds 5.5 [--out helicopter.wav]
 
@@ -7,9 +7,14 @@
   lasers       the hum of the beams for that long
   ticking      a clock that ticks faster and faster for that long, and stops
   rubber       a mask stretching for that long, then the snap as it lets go (0.6 s more)
+  car          the engine for that long: it pulls away, then drives on
+  screech      the tyres braking for that long
+  ding         a lift's bell, ringing for that long
+  doors        lift doors sliding for that long, then the thud as they meet (0.4 s more)
+  descent      the lift going down for that long, with knocks from inside
 
 Most of each sound is above 150 Hz, because phone speakers play nothing lower. Mix them at about 0.1 to 0.4 under a voice. photoreel.py adds
-them to its action scenes by itself. Needs NumPy.
+them to its scenes by itself. Needs NumPy.
 """
 import argparse
 import sys
@@ -19,7 +24,7 @@ import numpy as np
 
 sys.stdout.reconfigure(encoding="utf-8")
 BLADES = 11.0                       # chops a second
-BOOM, SNAP = 1.5, 0.6               # seconds
+BOOM, SNAP, THUD = 1.5, 0.6, 0.4               # seconds
 
 
 def band(noise, low, high, rate):
@@ -115,7 +120,78 @@ def rubber(seconds, rate=48000):
     return np.concatenate([squeak, snap / np.abs(snap).max()]) * 0.9
 
 
-SOUNDS = {"helicopter": helicopter, "fuse": fuse, "lasers": lasers, "ticking": ticking, "rubber": rubber}
+def car(seconds, rate=48000):
+    """A small, friendly engine: it pulls away in the first second, then purrs along with a little road noise."""
+    n = int(seconds * rate)
+    t, rng = np.arange(n) / rate, np.random.default_rng(13)
+    fire = 58 + 34 * (1 - np.exp(-t / 0.45)) + 2.5 * np.sin(2 * np.pi * 0.7 * t)                   # the cylinders firing, a second
+    turn = 2 * np.pi * np.cumsum(fire) / rate
+    out = sum(level * np.sin(k * turn + k * k) for k, level in ((1, 0.35), (2, 0.5), (3, 0.42), (4, 0.3), (6, 0.16), (8, 0.08)))
+    out = np.tanh(1.2 * out) * (0.86 + 0.14 * np.sin(turn / 2))                                    # every other one is a bit stronger
+    out += 0.1 * band(rng.standard_normal(n), 200, 1400, rate) * (0.7 + 0.3 * np.sin(turn))
+    out *= np.interp(t, [0, min(0.25, seconds / 3), max(seconds - 0.12, seconds / 2), seconds], [0, 1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def screech(seconds, rate=48000):
+    """Tyres: a few squeals close together that drop as the car stops."""
+    n = int(seconds * rate)
+    u, rng = np.arange(n) / n, np.random.default_rng(17)
+    shake = np.interp(np.arange(n), np.linspace(0, n, max(4, int(seconds * 90))), rng.uniform(-1, 1, max(4, int(seconds * 90))))
+    out = np.zeros(n)
+    for tone, level in ((880, 0.5), (1130, 0.42), (1420, 0.26), (2260, 0.1)):
+        out += level * np.sin(2 * np.pi * np.cumsum(tone * (1 - 0.22 * u ** 2) * (1 + 0.012 * shake)) / rate)
+    out = np.tanh(1.5 * out) * (0.8 + 0.2 * shake) + 0.22 * band(rng.standard_normal(n), 700, 3500, rate)
+    out *= np.interp(u, [0, 0.06, 0.55, 1], [0, 1, 0.75, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def ding(seconds, rate=48000):
+    """One clear bell."""
+    t = np.arange(int(seconds * rate)) / rate
+    out = sum(level * np.sin(2 * np.pi * 1046.5 * part * t) * np.exp(-t / ring) for part, level, ring in ((1, 0.6, 0.38), (2.0, 0.25, 0.2), (2.76, 0.2, 0.12), (5.4, 0.08, 0.04)))
+    out *= np.minimum(t / 0.002, 1) * np.interp(t, [0, seconds * 0.8, seconds], [1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def thud(length, tone, rate, rng):
+    """Something heavy that hits metal; `tone` is how deep."""
+    u = np.arange(length) / rate
+    out = 0.8 * np.sin(2 * np.pi * (tone * u + 2.2 * (1 - np.exp(-u / 0.02)))) * np.exp(-u / 0.07)
+    out += 0.3 * band(rng.standard_normal(length), 180, 1600, rate) * np.exp(-u / 0.03)
+    out += 0.16 * np.sin(2 * np.pi * tone * 5.3 * u) * np.exp(-u / 0.05)
+    return out * np.minimum(u / 0.001, 1) * np.minimum((length - np.arange(length)) / (0.02 * rate), 1)
+
+
+def doors(seconds, rate=48000):
+    """Metal doors rolling: they catch for a moment past the middle, as in the picture, then shut."""
+    n, rng = int(seconds * rate), np.random.default_rng(21)
+    u = np.arange(n) / n
+    speed = np.interp(u, [0, 0.12, 0.5, 0.6, 0.73, 1], [0, 1, 0.7, 0.25, 0.35, 1.1])
+    turn = 2 * np.pi * np.cumsum(20 + 26 * speed) / rate
+    roll = (0.3 * band(rng.standard_normal(n), 220, 1900, rate) * (0.7 + 0.3 * np.sin(turn)) + 0.12 * np.sin(6 * turn)) * speed
+    out = np.concatenate([0.5 * roll, thud(int(THUD * rate), 105, rate, rng)])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def descent(seconds, rate=48000):
+    """The motor taking the lift down, and somebody knocking: two or three knocks, about once a second, when the doors shake."""
+    n, rng = int(seconds * rate), np.random.default_rng(23)
+    t = np.arange(n) / rate
+    turn = 2 * np.pi * np.cumsum(118 - 14 * np.minimum(t / max(seconds, 1), 1)) / rate
+    out = 0.1 * np.sin(turn) + 0.09 * np.sin(2 * turn + 1) + 0.05 * np.sin(3 * turn + 2) + 0.03 * band(rng.standard_normal(n), 200, 900, rate)
+    out *= np.interp(t, [0, min(0.3, seconds / 3), max(seconds - 0.25, seconds / 2), seconds], [0, 1, 1, 0])
+    size = int(0.16 * rate)
+    for at in np.arange(0.08, seconds - 0.4, 2 * np.pi / 7):                                       # the doors shake at this pace
+        for k in range(3 if at > 0.5 else 2):
+            i = int((at + 0.13 * k) * rate)
+            if i + size < n:
+                out[i:i + size] += rng.uniform(0.5, 0.75) * thud(size, 170, rate, rng)
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+SOUNDS = {"helicopter": helicopter, "fuse": fuse, "lasers": lasers, "ticking": ticking, "rubber": rubber,
+          "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent}
 
 
 def write(path, name, seconds):

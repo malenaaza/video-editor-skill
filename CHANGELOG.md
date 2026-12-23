@@ -2,6 +2,13 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.35.1
+
+### Changed
+- **The car in the photo Reel sounds like a car:** a soft engine under the voice while it drives, and a tyre screech when it brakes, in place of
+  the general whoosh.
+- **So does the lift:** a ding, the doors rolling shut with a thud, then the motor going down with knocks from inside.
+
 ## 2026-12-23 · version 2.35.0
 
 ### Added
