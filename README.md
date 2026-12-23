@@ -14,7 +14,16 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 
 
 
-A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: from a script with your voice, or with you as a cut-out sticker presenter made from a few photos. You stay the director: it asks before it decides anything that's a judgment call.
+A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: from a script with your voice, or from a few pictures of you.
+
+It installs **two skills**, and Claude picks the right one from what you ask:
+
+| Skill | For | Say something like |
+|---|---|---|
+| `video-editor` | Videos you film, and voiceovers with no one on camera | "edit this video for Reels" |
+| `photo-reels` | Reels made from pictures of you and your voice | "make a Reel with my 6 photos and my voice", "make me a paper doll" |
+
+You stay the director: it asks before it decides anything that's a judgment call.
 
 ## What it does
 
@@ -35,8 +44,6 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - A list of word corrections that's saved once and applied to every video: brand names, products and foreign words that a transcriber always misspells are fixed in your captions (and, with Whisper, given to the transcriber as a hint)
 - Big letters behind you (the "text behind subject" effect): a hook word or a title in the background, with you in front of it, fading in as you say it
 - New: things circling you (the orbit effect): products, logos, emojis or words go round you, in front of your chest and then behind your head, without crossing your face; in cut-out videos, you can circle a globe too
-- New: a 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
-- New: you as a paper doll, with your real face, big, on a small drawn body: it walks in and waves, drives past signs with your points and brakes, gets shut in a lift, walks a red carpet, cries until it floats, disappears under your comments, jumps over your tips in a video game, or changes clothes in a spin
 - New: your look, outfit or product changes on a finger snap (or when you cover the lens): two takes joined on the exact frame, with the background lined up and the light evened out if the camera moved a little
 - New: open on the result, then rewind to the start like an old tape, so people see where the video is going
 - New: freeze and pop-out: the video stops on a gesture, the room goes dark and you stand out as a cut-out with your name, or a product and its price, like the introduction of a film
@@ -55,9 +62,15 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 
 - For YouTube: Shorts cut from your horizontal video that follow you like a camera operator, ranked by how strong their opening is and checked for starts mid-thought and endings before the point (in 4:5 or square when a vertical crop would cut something off), screen recordings with smooth zooms onto the action (and a screen-above-you layout for Shorts), chapters for the description, and thumbnails with your face and a few big words
 
+### Reels from your photos (the `photo-reels` skill)
+
+- A 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
+- You as a paper doll, with your real face, big, on a small drawn body: it walks in and waves, drives past signs with your points and brakes, gets shut in a lift, walks a red carpet, cries until it floats, disappears under your comments, jumps over your tips in a video game, or changes clothes in a spin
+- You as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
+
 ### Videos with no one on camera
 
-- Videos with no one on camera: from a script you approve, with your voice (recorded or cloned) or one you choose, animated text, graphics and pictures timed to the voice; or you as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
+- Videos with no one on camera: from a script you approve, with your voice (recorded or cloned) or one you choose, animated text, graphics and pictures timed to the voice
 - Videos with no voice, made of many short takes ("Get Ready With Me"): each take is cut down to 3 seconds at most, keeping the moment with the most movement, and the video opens with the last take (the finished look) as the hook
 
 ### Graphics for explainers and AI videos
@@ -114,7 +127,7 @@ The skill is a Claude Code plugin. In Claude Code, type these two commands (or p
 /plugin install video-editor@malenaaza
 ```
 
-Restart Claude Code, then ask for an edit ("edit this video for Reels: ..."). The first time, it checks your computer and asks a
+That installs both skills. Restart Claude Code, then ask for an edit ("edit this video for Reels: ..."). The first time, it checks your computer and asks a
 few setup questions.
 
 **Already installed it the old way** (a `video-editor` folder copied into `~/.claude/skills/`)? Say "update my video-editor skill" (or *actualiza mi skill*). Claude brings that copy up to date and then moves you to the plugin: it installs the plugin, makes a backup of the old folder and removes it, so Claude doesn't find the skill twice. Your settings in `~/.video-editor/` stay as they are.
@@ -128,7 +141,7 @@ Plugin updates come through Claude Code's plugin system. Type `/plugin`, open **
 - **Your settings are safe.** They live in `~/.video-editor/my-setup.md`, outside the skill, and an update never touches them. Each video's own settings (`retouch.json`) are in that video's folder.
 - **Please don't edit the skill's own files.** Preferences go in your settings, and Claude saves them there when you ask for a change ("less blur", "always put my logo here").
 - **Want your own version of the skill?** Make a copy of the repository on GitHub (a "fork") and add your copy as the marketplace instead.
-- **Without the plugin system:** you can still copy the folder `plugins/video-editor/skills/video-editor` into `~/.claude/skills/` and say "update my video-editor skill" to update it. A developer's clone linked there is updated with `git pull`.
+- **Without the plugin system:** you can still copy the two folders in `plugins/video-editor/skills` into `~/.claude/skills/` and say "update my video-editor skill" to update it. A developer's clone linked there is updated with `git pull`.
 
 ### What it installs on first use
 

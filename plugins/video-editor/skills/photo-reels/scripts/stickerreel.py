@@ -16,7 +16,7 @@ spec.json (times are seconds; every picture path is inside the Remotion project'
            "items": [{"kind": "button", "text": "Follow", "doneText": "Following", "doneIn": 1.5, "x": 330, "y": 880}]}}
 
 A scene has one voice file per line (`lines`; several files in one scene are separated by `sub_gap`, scenes by `gap`).
-Keep each line to about 4 seconds: a long generated line sounds like gasping (references/faceless.md). Each item shows
+Keep each line to about 4 seconds: a long generated line sounds like gasping (references/faceless.md of video-editor). Each item shows
 at `at` (seconds from the start of its scene) or when a word is said: `say` is a pattern searched in the words of its
 scene (`"last": true` takes the last match, `"offset"` adds seconds). A checklist row, `{"text": ..., "say": ...}`,
 works the same way. Item kinds are in StickerReel.tsx: emoji, tape, pill, text, cross, checklist, chat, phone, button, orbit.
@@ -52,7 +52,10 @@ from pathlib import Path
 sys.stdout.reconfigure(encoding="utf-8")
 
 HERE = Path(__file__).resolve().parent
-SFX = HERE / "sfx"
+EDITOR = HERE.parents[1] / "video-editor" / "scripts"      # the skill next to this one, in the same plugin: shared tools
+if not EDITOR.is_dir():
+    sys.exit("The video-editor skill isn't next to photo-reels: install both with the plugin (video-editor@malenaaza).")
+SFX = EDITOR / "sfx"
 DEFAULT_SFX = {"emoji": ("pop-soft", 0.5), "tape": ("pop-soft", 0.45), "pill": ("pop-soft", 0.45), "text": ("pop-soft", 0.4),
                "phone": ("pop-soft", 0.5), "button": ("pop", 0.45), "checklist": ("pop-soft", 0.5),
                "cross": ("whoosh-soft", 0.4), "chat": ("pop-soft", 0.5), "orbit": ("whoosh-soft", 0.4)}
@@ -71,7 +74,7 @@ def words_of(path, work, tdir, language):
     """Word times of one voice file, from its transcript (made with transcribe.py when it isn't there yet)."""
     js = Path(tdir) / (Path(path).stem + ".json")
     if not js.exists():
-        cmd = [sys.executable, "-I", str(HERE / "transcribe.py"), str(path), str(tdir)]
+        cmd = [sys.executable, "-I", str(EDITOR / "transcribe.py"), str(path), str(tdir)]
         if language:
             cmd += ["--language", language]
         subprocess.run(cmd, check=True, stdout=subprocess.DEVNULL, cwd=work)

@@ -13,7 +13,8 @@ What it does, in this order:
  4. Moves a `my-setup.md` that an older version kept inside the skill folder to ~/.video-editor/
     (only if there isn't one there already), so the user's settings are never inside a folder that gets replaced.
  5. Replaces the skill with the latest version. If anything fails halfway, the old one is put back.
- 6. Prints a report: the versions, which files had been changed by hand (it can tell once the skill was
+ 6. Puts the photo-reels skill (its sister, which uses its tools) next to it, or brings it up to date, with a backup.
+ 7. Prints a report: the versions, which files had been changed by hand (it can tell once the skill was
     installed by this script; before that it can't), where the backup is, and the top of the changelog.
 
 Installed as a plugin, it never replaces files: plugin updates come through Claude's plugin system, and it says so.
@@ -45,6 +46,7 @@ PLUGIN_INSTALL = ("claude plugin marketplace add malenaaza/video-editor-skill",
                   "claude plugin install video-editor@malenaaza")
 PLUGIN_UPDATES = ("Installed as a plugin: updates come through Claude's plugin system. In Claude Code: /plugin, then "
                   "Marketplaces, malenaaza, Update (or turn on auto-update there). Nothing was changed.")
+SISTER = "photo-reels"             # the skill for videos made from photos: it lives next to this one and uses its scripts
 MANIFEST = ".installed-manifest.json"
 SKIP_NAMES = {"__pycache__", MANIFEST, "my-setup.md"}
 
@@ -94,6 +96,35 @@ def move_to_plugin_hint():
             "  4. restart Claude Code")
 
 
+def update_sister(new_dir, skill_dir, backup_dir):
+    """Installs or replaces the photo-reels copy next to an old-way copy of this skill. A linked one is left alone."""
+    source, target = Path(new_dir).parent / SISTER, Path(skill_dir).parent / SISTER
+    if not (source / "SKILL.md").exists() or (target.exists() and linked_to_repository(target)):
+        return
+    there = target.exists()
+    if there:
+        if hash_tree(source) == hash_tree(target):
+            return
+        backup = Path(backup_dir) / f"{SISTER}-{time.strftime('%Y%m%d-%H%M%S')}"
+        backup.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copytree(target, backup, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    staging, old = target.with_name(SISTER + ".new"), target.with_name(SISTER + ".old")
+    for leftover in (staging, old):
+        if leftover.exists():
+            shutil.rmtree(leftover)
+    shutil.copytree(source, staging, ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+    if there:
+        os.rename(target, old)
+    try:
+        os.rename(staging, target)
+    except OSError:
+        if there:
+            os.rename(old, target)  # put the old one back
+        raise
+    shutil.rmtree(old, ignore_errors=True)
+    print(f"The {SISTER} skill (Reels from photos, the paper doll) was {'updated' if there else 'added'} next to it: {target}")
+
+
 def remove_old_copy(old, backup_dir, settings_dir):
     old = Path(old)
     if not old.exists():
@@ -115,6 +146,11 @@ def remove_old_copy(old, backup_dir, settings_dir):
         shutil.copy(legacy, settings)
         print(f"Your settings (my-setup.md) were moved to {settings.parent}.")
     shutil.rmtree(old)
+    sister = old.parent / SISTER
+    if (sister / "SKILL.md").exists() and not linked_to_repository(sister):
+        shutil.copytree(sister, backup.with_name(backup.name + "-" + SISTER), ignore=shutil.ignore_patterns("__pycache__", "*.pyc"))
+        shutil.rmtree(sister)
+        print(f"Removed the old copy at {sister} too (backed up).")
     print(f"Removed the old copy at {old}. Backup: {backup}\nRestart Claude Code so it only finds the plugin.")
 
 
@@ -250,7 +286,8 @@ def main():
                      "Nothing was changed.")
         latest = read_version(new_dir)
         if not a.force and installed is not None and latest is not None and not is_newer(latest, installed):
-            print(f"You are up to date (version {installed}). Nothing was changed.")
+            print(f"You are up to date (version {installed}). This skill was not changed.")
+            update_sister(new_dir, skill_dir, a.backup_dir)          # missing after the update that split the skill in two
             return
 
         # what the user changed by hand: only known if this script installed the current version
@@ -291,6 +328,7 @@ def main():
 
         print(f"Updated the video-editor skill: {installed or 'an older version'} -> {latest}.")
         print(f"Backup of the old version: {backup}")
+        update_sister(new_dir, skill_dir, a.backup_dir)
         if moved_settings:
             print(f"Your settings (my-setup.md) were moved to {settings_dir}, outside the skill folder.")
         if changed is None:

@@ -19,13 +19,22 @@ docs/es/SKILL.es.md                 Spanish (Spain) translation of SKILL.md, to 
 plugins/video-editor/
   .claude-plugin/plugin.json      the plugin: name, version, description
   .claude-plugin/icon.png        the plugin's icon in the directory listing
+  skills/photo-reels/      Reels from pictures of the user and their voice; it uses the shared scripts of video-editor, next to it
+    SKILL.md               the instructions Claude follows for these Reels
+    references/            the fast photo Reel and the paper doll (photo-reel.md), the cut-out sticker presenter (cutout-presenter.md)
+    scripts/
+      stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
+      photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
+      paperdoll.py         puts the presenter's real face on a small drawn body in several poses, and makes the missing step of its walk, for the photo Reel
+      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift, on a red carpet, crying, under a pile of messages, in a video game and changing clothes
+      remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
   skills/video-editor/
     SKILL.md               the instructions Claude follows on every edit
     references/            details Claude reads only when a video needs them: setup, fillers,
                            Log footage, sound, retouch and blur, graphics, covers, brand sheet, batches of several videos,
                            scripts, cameras, a brand's look defaults (brand-defaults.md), white balance, black and white
                            and push in (look.md), the snap change, the rewind opening, the freeze and the clones (transitions.md), Shorts, screen recordings, chapters and thumbnails (youtube.md),
-                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), videos with no one on camera (faceless.md), a cut-out sticker presenter made from photos (cutout-presenter.md), a fast Reel from six pictures and a voice (photo-reel.md), voiceless videos of short takes (voiceless.md), notes on a stretch of a video (review.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
+                           hashtags (posting.md), logging problems and reporting them (feedback.md), the storyboard you approve (storyboard.md), videos with no one on camera (faceless.md), voiceless videos of short takes (voiceless.md), notes on a stretch of a video (review.md), editing like a reference video (reference-style.md), redoing only what changed and previewing one stretch (render-cache.md)
     project-template.md    becomes project.md in each video's folder, so an edit can continue later
     support.json           where reports go: the GitHub page and, if set, an email address
     setup-template.md      becomes ~/.video-editor/my-setup.md on first use (your hardware, brands, choices)
@@ -62,9 +71,6 @@ plugins/video-editor/
       review.py            notes on a stretch of a video (change, cut, keep, question): lists them with what is there, and checks that only what was marked got changed
       moments.py           puts titles, tags, emojis, product pop-ins, zooms and sound effects on the words they belong to, on whole frames
       cutout.py            cuts a person out of a picture (rembg), with the edge cleaned, and splits a sheet of several pictures, for the cut-out presenter Reel
-      stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
-      photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
-      paperdoll.py         puts the presenter's real face on a small drawn body in several poses, and makes the missing step of its walk, for the photo Reel
       quickcuts.py         cuts each take of a voiceless video ("Get Ready With Me") to 3 seconds at most, opens it with the last take, and joins them
       pace.py              measures how fast a video moves (picture changes, longest still stretch, words a second) and compares your edit with a reference
       storyboard.py        the storyboard table and page, your approval scene by scene, and the check before the final export
@@ -95,8 +101,6 @@ plugins/video-editor/
                            settings.py reads each video's retouch.json
       sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) and typing.py (key clicks
                            for a typewriter title)
-      remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
-      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift, on a red carpet, crying, under a pile of messages, in a video game and changing clothes
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion
       remotion/ProductTag.tsx product name and price lower third for Remotion

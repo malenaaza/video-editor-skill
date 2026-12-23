@@ -71,7 +71,7 @@ enough. Never guess a price.
    label with the user, then run it without `--check`. The label goes beside the head, under the chin, or over the head when the
    face fills the picture; `--side` chooses.
 4. **Rough hair or a missing hand?** `freeze.py still retouched.mp4 --at <the second it printed>` writes the frame;
-   cut it out with `scripts/cutout.py` (`references/cutout-presenter.md`, 2) without trimming it, and add `--cutout <file>`.
+   cut it out with `<cutout python> -I <skill>/scripts/cutout.py <still> --out cut/` (`references/setup.md`, Installing) without trimming it, and add `--cutout <file>`.
 5. Go on with `freeze.mp4` and the `-fz` voice and transcript. **What comes after the freeze is later** by the "shift" in
    `freeze.json`; what comes before it isn't. The camera shutter and the pop are already in the sound (`--sound none` leaves
    them out). No captions during the freeze.

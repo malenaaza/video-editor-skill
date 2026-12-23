@@ -15,7 +15,8 @@ Two kinds of session use this repo. Keep them apart so they never overwrite each
    computer pushes to `local/<topic>`. Never push to a branch another session owns. Changes meet in a pull request, not by
    pushing to the same branch.
 3. **The installed skill is the repository, not a copy.** On the owner's development computer `~/.claude/skills/video-editor`
-   should be a link to `plugins/video-editor/skills/video-editor` in a clone of this repository (don't also install the
+   should be a link to `plugins/video-editor/skills/video-editor` in a clone of this repository, and `~/.claude/skills/photo-reels`
+   a link to the `photo-reels` folder next to it (don't also install the
    plugin there, or Claude finds the skill twice), so changes show up in `git status` and are never lost
    or overwritten. If it is a plain copy, say so and offer to replace it with a link.
 4. **Commit small and push often**, so work is never only on one machine.

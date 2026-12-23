@@ -70,7 +70,11 @@ from pathlib import Path
 
 import numpy as np
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+HERE = Path(__file__).resolve().parent
+EDITOR = HERE.parents[1] / "video-editor" / "scripts"      # the skill next to this one, in the same plugin: shared tools
+if not EDITOR.is_dir():
+    sys.exit("The video-editor skill isn't next to photo-reels: install both with the plugin (video-editor@malenaaza).")
+sys.path[:0] = [str(HERE), str(EDITOR)]
 
 sys.stdout.reconfigure(encoding="utf-8")
 

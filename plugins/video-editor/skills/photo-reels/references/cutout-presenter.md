@@ -3,7 +3,7 @@
 Read this when the user wants to appear in a video without filming: their face (from photos, or AI images made from
 their photos) cut out as a sticker, moving between paper-style scenes, with a sticker or card for each idea. It is the
 "scrapbook" look of many talk-over Reels. Take the format only (cut-out presenter, a sticker per idea, a progress or
-checklist card); never copy another creator's words, stickers, logo or footage. Start from `references/faceless.md`
+checklist card); never copy another creator's words, stickers, logo or footage. Start from `<editor>/references/faceless.md`
 (script, voice, approval) and come back here for the pictures and the build.
 
 A fast 20-second Reel from six pictures and one voice file has its own template, also with the presenter as a paper doll (big real head, small drawn body): `references/photo-reel.md`.
@@ -20,17 +20,17 @@ A fast 20-second Reel from six pictures and one voice file has its own template,
   plain light grey background, soft even light. Expression: [talking with open mouth]. Natural skin with visible pores,
   no filter."* Check each against their real photos and keep only the ones that clearly look like them. If they
   come on one sheet (a generator often returns six expressions in one picture), split it with
-  `cutout.py sheet.jpg --split 2x3 --split-only --out faces/` and look at the pictures before cutting them out.
+  `<editor>/scripts/cutout.py sheet.jpg --split 2x3 --split-only --out faces/` and look at the pictures before cutting them out.
 - Put them in the project folder (never in the repository): a person's photos are personal data.
 
 ## 2. Cut them out
 
-`<skill>/scripts/cutout.py` (`references/setup.md`, Cutout Python: rembg and pillow in `~/.video-editor/cutout`). Ask
+`<editor>/scripts/cutout.py` (`<editor>/references/setup.md`, Cutout Python: rembg and pillow in `~/.video-editor/cutout`). Ask
 before installing: rembg downloads a model of about 180 MB from GitHub the first time, and runs on this computer only.
 Save the path in `my-setup.md`.
 
 ```
-<cutout python> -I <skill>/scripts/cutout.py face1.png face2.png --out cut/
+<cutout python> -I <editor>/scripts/cutout.py face1.png face2.png --out cut/
 ```
 
 It cleans the edge: small blocks and crumbs in the hair, ragged ends of long hair and the tint of the old background go,
@@ -40,7 +40,7 @@ what is left on the edge. Copy them into the Remotion project's `public/img/me/`
 
 ## 3. Script, voice and effects
 
-As in `references/faceless.md`: the script table approved first, the voice in short lines (about 4 seconds each,
+As in `<editor>/references/faceless.md`: the script table approved first, the voice in short lines (about 4 seconds each,
 split a long one), 3 takes of the first and last line. Plan one **sticker or card for each idea**, shown when the voice
 says it: an emoji sticker (✂️ ⏰ 💬 ✅), a tape label, a pill, a checklist card ticking as each item is said, a chat
 window typing the request, a phone with the draft and OK / change buttons, a red cross over what is dropped, an orbit
@@ -59,7 +59,7 @@ more. Two ways:
 - **Things circle the presenter:** three or four stickers go behind their head and pass in front below the chin. If one
   touches the mouth on the still, raise the number in `y` (lower on screen) or make `faceWidth` smaller.
 
-(For filmed talking-head videos the orbit is `scripts/orbit.py`, `references/graphics.md`.)
+(For filmed talking-head videos the orbit is `<editor>/scripts/orbit.py`, `<editor>/references/graphics.md`.)
 
 ## 4. Build
 
@@ -73,7 +73,7 @@ more. Two ways:
 4. Mux with the audio, tagging the colours: `ffmpeg -i out/reel.mp4 -i audio.m4a -filter_complex
    "[0:v]format=yuv420p,setparams=color_primaries=bt709:color_trc=bt709:colorspace=bt709[v]" -map "[v]" -map 1:a
    -c:v libx264 -preset slow -crf 16 -pix_fmt yuv420p -c:a copy -movflags +faststart reel.mp4`.
-5. Check as for every export (`checkexport.py`, frames of every scene, `safezones.py`) and say you haven't heard it.
+5. Check as for every export (`<editor>/scripts/checkexport.py`, frames of every scene, `<editor>/scripts/safezones.py`) and say you haven't heard it.
    The sound effects are more than the usual one or two in 10 seconds: say so and offer to keep only the main ones.
 
 A **cover** in the same look is one more still of the same template (the presenter, the title in big serif letters, a

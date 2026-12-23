@@ -37,6 +37,8 @@ Nobody creates folders by hand: Claude makes them. Setup asks where to keep work
 
 ## Updating the skill
 
+The plugin brings two skills, **video-editor** and **photo-reels** (Reels from photos, the paper doll). They have one version number and are updated together, both ways below. If `photo-reels` isn't next to `<skill>` (a plain copy updated by a version from before the split), run `update_skill.py` once more: it adds it.
+
 **Installed as a plugin** (the usual way now): updates come through Claude Code's plugin system, not this updater. If the user asks to update, tell them: `/plugin`, then **Marketplaces**, **malenaaza**, update (or turn on auto-update there once), then start a new session. `update_skill.py` says the same and changes nothing.
 
 **Installed the old way** (a copy in `~/.claude/skills/video-editor`): the updater below brings it up to date and then prints the move to the plugin. With the user's OK: run `claude plugin marketplace add malenaaza/video-editor-skill` and `claude plugin install video-editor@malenaaza`, then `python -I <skill>/scripts/update_skill.py --remove-old-copy` (a backup of the old folder goes to `~/.video-editor/backups/`), then ask them to restart Claude Code. Plugin first, old copy second, so the skill is never missing. Their settings stay where they are.
@@ -54,7 +56,7 @@ The first only says whether a newer version exists (the `VERSION` file). The sec
 - Tell the user, in plain words and their language, the new version and what's new, from the changelog it prints. Don't paste the changelog.
 - If it lists files the user had changed by hand, say that the update replaced them, and that their versions are in the backup folder it names. Offer to put a change back if they want it.
 - If it says it can't tell whether files were changed (the skill wasn't installed by this updater before), say so once.
-- If it says the skill is linked to a Git clone, nothing was changed: that setup (the skill's developer, with `~/.claude/skills/video-editor` a link or junction into a clone) is updated with `git pull` in the clone it names, on `main`, then a new session. Tell the user that command and stop. `--check` and `--weekly` say the same when a newer version exists.
+- If it says the skill is linked to a Git clone, nothing was changed: that setup (the skill's developer, with `~/.claude/skills/video-editor` and `~/.claude/skills/photo-reels` links or junctions into a clone) is updated with `git pull` in the clone it names, on `main`, then a new session. Tell the user that command and stop. `--check` and `--weekly` say the same when a newer version exists.
 - If it can't reach the internet, say so and that nothing was changed.
 - Tell the user to start a new session so the new instructions are read.
 

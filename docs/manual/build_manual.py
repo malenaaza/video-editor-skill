@@ -145,14 +145,14 @@ def story():
     toc.levelStyles = [toc1]
     s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
           box(L("New in version ", "Novedades de la versión ") + VERSION, [
-              L("<b>You as a paper doll</b>, your real face on a small drawn body, walking, driving, in a lift or on a red carpet · a <b>Reel from six pictures and your voice</b> · <b>things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
+              L("<b>Two skills in one install</b>, for videos you film and Reels from your photos · <b>you as a paper doll</b>, your real face on a small drawn body, walking, driving, in a lift or on a red carpet · a <b>Reel from six pictures and your voice</b> · <b>things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
                 "<b>faster</b>, the same to the pixel · "
                 "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
                 "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
-                "<b>Tú en muñeca de papel</b>, tu cara real sobre un cuerpo pequeño dibujado, andando, conduciendo, en un ascensor o en una alfombra roja · un <b>Reel con seis imágenes tuyas y tu voz</b> · <b>cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
+                "<b>Dos skills en una instalación</b>, para vídeos que grabas y Reels con tus fotos · <b>tú en muñeca de papel</b>, tu cara real sobre un cuerpo pequeño dibujado, andando, conduciendo, en un ascensor o en una alfombra roja · un <b>Reel con seis imágenes tuyas y tu voz</b> · <b>cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
@@ -171,13 +171,15 @@ def story():
           P(L("Video Editor is a plugin for Claude Code. You give it a recording of yourself talking to the camera and say what the "
               "video is for. It cuts out the retakes, pauses and filler words, adds captions and graphics in your brand's style, "
               "cleans the sound, softens skin if you want that, and gives you a finished video plus a ready-to-post pack "
-              "(caption, hashtags and cover). It also makes videos you don't film: from a script with your voice, or with you as a "
-              "cut-out sticker presenter made from a few photos.",
+              "(caption, hashtags and cover). It also makes videos you don't film: from a script with your voice, or from "
+              "a few pictures of you. It installs two skills, <b>video-editor</b> (videos you film, and voiceovers) and <b>photo-reels</b> (Reels "
+              "from pictures of you), and Claude picks the right one from what you ask.",
               "Video Editor es un plugin para Claude Code. Le das una grabación en la que hablas a cámara y le dices para qué es el "
               "vídeo. Quita las repeticiones de toma, las pausas y las muletillas, añade subtítulos y gráficos con el estilo de tu "
               "marca, limpia el sonido, suaviza la piel si quieres, y te entrega el vídeo terminado más un paquete listo para "
-              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: a partir de un guion con tu voz, o contigo como "
-              "presentadora recortada, tipo pegatina, hecha con unas pocas fotos.")),
+              "publicar (texto, hashtags y portada). También hace vídeos que no grabas: a partir de un guion con tu voz, o de unas "
+              "pocas fotos tuyas. Instala dos skills, <b>video-editor</b> (vídeos que grabas, y voz en off) y <b>photo-reels</b> (Reels con fotos "
+              "tuyas), y Claude elige la adecuada según lo que pidas.")),
           P(L("<b>You are the director.</b> Claude makes the cuts and the suggestions; you make the final call. Nothing is exported "
               "until you have seen the plan, and your original file is never touched.",
               "<b>Tú diriges.</b> Claude hace los cortes y las sugerencias; la decisión final es tuya. No se exporta nada hasta que "
@@ -863,10 +865,10 @@ def story():
 
     # ------------------------------------------------------------------ 13 (videos you don't film)
     s += [CondPageBreak(150 * mm), P(L("13. Videos you don't film", "13. Vídeos que no grabas"), h1),
-          P(L("Not every video needs you in front of a camera. Claude can make two kinds from a script, and you approve the script "
-              "before anything is recorded.",
-              "No todos los vídeos necesitan que te pongas delante de la cámara. Claude puede hacer dos tipos a partir de un guion, y "
-              "tú apruebas el guion antes de grabar nada.")),
+          P(L("Not every video needs you in front of a camera. Claude can make them from a script, and you approve the script "
+              "before anything is recorded. Part A is the video-editor skill; B and C are the photo-reels skill.",
+              "No todos los vídeos necesitan que te pongas delante de la cámara. Claude puede hacerlos a partir de un guion, y "
+              "tú apruebas el guion antes de grabar nada. La parte A es la skill video-editor; la B y la C, la skill photo-reels.")),
           P(L("A. A video with no one on camera", "A. Un vídeo sin nadie en cámara"), h2),
           *B([L("Say what you want: <b>\"make a video about ... with no one on camera\"</b>. Claude asks what the video is presenting (your "
                 "skill, your service or a tip) and what the viewer should do at the end.",
@@ -942,7 +944,7 @@ def story():
     s += grid([[L("To", "Para"), L("Say", "Di")],
                [L("Start an edit", "Empezar una edición"), L("edit this video for Reels and TikTok: (file or link)", "edita este vídeo para Reels y TikTok: (archivo o enlace)")],
                [L("See the options", "Ver las opciones"), L("what can you do?", "¿qué puedes hacer?")],
-               [L("Make a video without filming", "Hacer un vídeo sin grabar"), L("make a video about ... with no one on camera, or with me as a cut-out sticker presenter (chapter 13)", "haz un vídeo sobre ... sin nadie en cámara, o conmigo como presentadora recortada tipo pegatina (capítulo 13)")],
+               [L("Make a video without filming", "Hacer un vídeo sin grabar"), L("make a video about ... with no one on camera; make a Reel with my 6 photos and my voice; make me a paper doll (chapter 13)", "haz un vídeo sobre ... sin nadie en cámara; haz un Reel con mis 6 fotos y mi voz; hazme en muñeca de papel (capítulo 13)")],
                [L("See the plan", "Ver el plan"), L("show me the storyboard", "enséñame el storyboard")],
                [L("Approve and change scenes", "Aprobar y cambiar escenas"), L("OK 1, 2; change 3: shorter", "OK 1, 2; cambia la 3: más corta")],
                [L("Skip the approval check", "Saltar la comprobación de aprobación"), L("export anyway", "exporta igualmente")],

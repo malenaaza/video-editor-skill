@@ -11,7 +11,16 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 <img width="1080" height="960" alt="cover-before-after" src="https://github.com/user-attachments/assets/63d6c838-5fdb-4293-abb4-8a602d206b84" />
 
 
-Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: a partir de un guion con tu voz, o contigo como presentadora recortada, tipo pegatina, hecha con unas pocas fotos. Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
+Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: a partir de un guion con tu voz, o de unas pocas fotos tuyas.
+
+Instala **dos skills**, y Claude elige la adecuada según lo que pidas:
+
+| Skill | Para | Di algo como |
+|---|---|---|
+| `video-editor` | Vídeos que grabas, y voz en off sin nadie en cámara | "edita este vídeo para Reels" |
+| `photo-reels` | Reels hechos con fotos tuyas y tu voz | "haz un Reel con mis 6 fotos y mi voz", "hazme en muñeca de papel" |
+
+Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
 
 > Esta página es una traducción al castellano de España de la parte del [README](README.md) que más se lee. La lista completa de archivos está solo en inglés, en [docs/architecture.md](docs/architecture.md). Claude te habla en el idioma en el que le escribas; no hace falta que cambies nada para usar la skill en español.
 
@@ -34,8 +43,6 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 - Una lista de correcciones de palabras que se guarda una vez y se aplica a todos los vídeos: los nombres de marcas, productos y palabras extranjeras que un transcriptor siempre escribe mal se corrigen en tus subtítulos (y, con Whisper, se le pasan al transcriptor como pista)
 - Letras grandes detrás de ti (el efecto de "texto detrás del sujeto"): una palabra gancho o un título en el fondo, con tu figura delante, que aparece cuando lo dices
 - Nuevo: cosas que giran a tu alrededor (el efecto órbita): productos, logos, emojis o palabras pasan por delante de tu pecho y luego por detrás de tu cabeza, sin cruzarse con tu cara; en los vídeos con tu recorte, también puedes girar tú alrededor de un globo terráqueo
-- Nuevo: un Reel de 20 segundos con seis imágenes tuyas y tu voz: un gancho en letras enormes, un congelado con tu nombre, tú en una avioneta alrededor de un globo que gira, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente
-- Nuevo: tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado: entra andando y saluda, conduce entre carteles con tus ideas y frena, se queda encerrada en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus consejos en un videojuego o cambia de ropa girando
 - Nuevo: tu look, tu ropa o tu producto cambia con un chasquido de dedos (o al tapar el objetivo): dos tomas unidas en el fotograma exacto, con el fondo alineado y la luz igualada si la cámara se movió un poco
 - Nuevo: abre con el resultado y rebobina hasta el principio como una cinta antigua, para que se vea adónde va el vídeo
 - Nuevo: congelar y destacar: el vídeo se para en un gesto, la habitación se oscurece y tu figura recortada resalta con tu nombre, o un producto y su precio, como en la presentación de una película
@@ -54,9 +61,15 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 - Para YouTube: Shorts sacados de tu vídeo horizontal que te siguen como un operador de cámara, ordenados según lo fuerte que sea su arranque y revisados para que no empiecen a mitad de idea ni acaben antes de llegar al punto (en 4:5 o cuadrado cuando un recorte vertical cortaría algo), grabaciones de pantalla con zooms suaves sobre la acción (y una composición con la pantalla encima de ti para Shorts), capítulos para la descripción y miniaturas con tu cara y unas pocas palabras grandes
 
+### Reels con tus fotos (la skill `photo-reels`)
+
+- Un Reel de 20 segundos con seis imágenes tuyas y tu voz: un gancho en letras enormes, un congelado con tu nombre, tú en una avioneta alrededor de un globo que gira, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente
+- Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado: entra andando y saluda, conduce entre carteles con tus ideas y frena, se queda encerrada en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus consejos en un videojuego o cambia de ropa girando
+- Tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
+
 ### Vídeos sin nadie en cámara
 
-- Vídeos sin nadie en cámara: a partir de un guion que apruebas, con tu voz (grabada o clonada) o una que elijas, texto animado, gráficos e imágenes al ritmo de la voz; o tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
+- Vídeos sin nadie en cámara: a partir de un guion que apruebas, con tu voz (grabada o clonada) o una que elijas, texto animado, gráficos e imágenes al ritmo de la voz
 - Vídeos sin voz, hechos de muchas tomas cortas ("Get Ready With Me"): cada toma se recorta a 3 segundos como máximo, quedándose con el momento de más movimiento, y el vídeo abre con la última toma (el look terminado) como gancho
 
 ### Gráficos para explicaciones y vídeos de IA
@@ -113,7 +126,7 @@ La skill es un plugin de Claude Code. En Claude Code, escribe estos dos comandos
 /plugin install video-editor@malenaaza
 ```
 
-Reinicia Claude Code y pide una edición ("edita este vídeo para Reels: ..."). La primera vez comprueba tu ordenador y te hace unas pocas preguntas de configuración.
+Con eso se instalan las dos skills. Reinicia Claude Code y pide una edición ("edita este vídeo para Reels: ..."). La primera vez comprueba tu ordenador y te hace unas pocas preguntas de configuración.
 
 **¿Ya la instalaste de la forma antigua** (una carpeta `video-editor` copiada en `~/.claude/skills/`)? Di "actualiza mi skill de video-editor" (o *update my video-editor skill*). Claude actualiza esa copia y luego te pasa al plugin: instala el plugin, hace una copia de seguridad de la carpeta antigua y la quita, para que Claude no encuentre la skill dos veces. Tus ajustes en `~/.video-editor/` se quedan como están.
 
@@ -126,7 +139,7 @@ Las actualizaciones del plugin llegan por el sistema de plugins de Claude Code. 
 - **Tus ajustes están a salvo.** Viven en `~/.video-editor/my-setup.md`, fuera de la skill, y una actualización nunca los toca. Los ajustes de cada vídeo (`retouch.json`) están en la carpeta de ese vídeo.
 - **Por favor, no edites los archivos de la propia skill.** Las preferencias van en tus ajustes, y Claude las guarda ahí cuando le pides un cambio ("menos desenfoque", "pon siempre mi logo aquí").
 - **¿Quieres tu propia versión de la skill?** Haz una copia del repositorio en GitHub (un "fork") y añade tu copia como marketplace.
-- **Sin el sistema de plugins:** aún puedes copiar la carpeta `plugins/video-editor/skills/video-editor` en `~/.claude/skills/` y decir "actualiza mi skill de video-editor" para actualizarla. Un clon de desarrollador enlazado ahí se actualiza con `git pull`.
+- **Sin el sistema de plugins:** aún puedes copiar las dos carpetas de `plugins/video-editor/skills` en `~/.claude/skills/` y decir "actualiza mi skill de video-editor" para actualizarla. Un clon de desarrollador enlazado ahí se actualiza con `git pull`.
 
 ### Qué instala en el primer uso
 
