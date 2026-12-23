@@ -31,7 +31,7 @@ spec.json:
 (an emoji; a drawn camera when left out) crossed out at `cross`. "photos": every photo drops in, and the sound waves appear at `voice`.
 "freeze": the picture stops after the word `after`, then `name` and `handle` slam in. "globe": the presenter flies a small plane round a
 turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
-(`"who"`: the name on the window, Claude). "cta": three lines, the middle one big.
+(`"who"`: the name on the window, Claude). "cta": three lines, the middle one big, and a `handle` over them if you give it one.
 
 With a paper doll (paperdoll.py, run after prepare with the same --to) there are four more kinds; in their `faces`, "pose" picks the body:
 
@@ -487,7 +487,7 @@ def scene_props(scene, placed, assets, spec, where):
             hit = next((k for k in range(len(have)) if want and have[k:k + len(want)] == want), None)
             at = words[hit][1] if hit is not None else words[min(len(words) - 1, sum(size[:i]))][1]
             shown.append({"text": line, "at": round(max(at, shown[-1]["at"] + 0.1 if shown else a), 3)})
-        out["lines"] = shown
+        out["lines"], out["handle"] = shown, scene.get("handle", "")
         sfx += [("pop", shown[1]["at"] + 0.04, 0.45), ("sparkle", shown[2]["at"] + 0.05, 0.4)]
     return out, sfx
 

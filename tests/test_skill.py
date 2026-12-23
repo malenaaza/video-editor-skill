@@ -4255,7 +4255,7 @@ class SkillTest(unittest.TestCase):
             {"kind": "freeze", "says": "I freeze and say hi.", "after": "freeze"},
             {"kind": "globe", "says": "Around the world.", "faces": ["laughing"]},
             {"kind": "chat", "says": "Typing to Claude.", "message": "Make it", "reply": "Done"},
-            {"kind": "cta", "says": "Comment SKILL now.", "lines": ["COMMENT", "SKILL", "now"],
+            {"kind": "cta", "says": "Comment SKILL now.", "lines": ["COMMENT", "SKILL", "now"], "handle": "@ana",
              "faces": ["pointing", {"face": "laughing", "say": "now"}]}]}
         (folder / "spec.json").write_text(json.dumps(spec), "utf-8")
         build = ["--assets", "assets", "--out", "props.json"]
@@ -4274,6 +4274,7 @@ class SkillTest(unittest.TestCase):
         self.assertAlmostEqual(hook["until"], hook["words"][1][1], places=2)
         self.assertGreater(freeze["freeze"], freeze["words"][1][2])                    # it stops after the word, not on it
         self.assertLess(freeze["freeze"], freeze["words"][2][1] - 0.3)
+        self.assertEqual(scenes["cta"]["handle"], "@ana")
         self.assertEqual(scenes["cta"]["lines"][1]["at"], scenes["cta"]["words"][1][1])
         # every word is heard where the props say, and the quiet phrase came up
         raw = subprocess.run(["ffmpeg", "-v", "error", "-i", str(folder / "voice.m4a"), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"],

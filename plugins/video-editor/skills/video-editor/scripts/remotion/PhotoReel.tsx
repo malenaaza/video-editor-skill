@@ -277,15 +277,16 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
         const x = 540 + Math.cos(i * 2.4) * (260 + (i % 5) * 110) * Math.min(1, v * 2.2), y = 560 - 420 * Math.abs(Math.sin(i * 1.3)) * Math.min(1, v * 2.6) + 230 * v * v + 90 * v;
         return v > 0 && <div key={i} style={{ position: "absolute", left: x, top: y, width: 20, height: 32, borderRadius: 5, background: [k.gold, "#fff", "#7ce0ff", "#8c5bff"][i % 4], transform: `rotate(${i * 40 + v * 260}deg) scaleX(${Math.cos(v * 8 + i)})` }} />;
       })}
-      <Row top={262} move={`scale(${pop(t, one.at - 0.05)})`}><Big k={k} size={fit(one.text, 900, 104)} color="#fff" edge={NIGHT}>{one.text}</Big></Row>
-      <Row top={398}>
+      <Row top={s.handle ? 300 : 262} move={`scale(${pop(t, one.at - 0.05)})`}><Big k={k} size={fit(one.text, 900, 104)} color="#fff" edge={NIGHT}>{one.text}</Big></Row>
+      <Row top={s.handle ? 424 : 398}>
         <div style={{ position: "relative", background: "#fff", borderRadius: 60, padding: "26px 70px 30px", boxShadow: "0 24px 44px rgba(80,0,40,.35)", transform: `scale(${pop(t, two.at - 0.04, 9, 170) * beat}) rotate(-3deg)` }}>
           <Big k={k} size={fit(two.text, 740, 198)} color={k.accent} edge="transparent">{two.text}</Big>
           <svg width="90" height="70" style={{ position: "absolute", left: 120, bottom: -56 }}><path d="M0 0 L84 0 L16 66Z" fill="#fff" /></svg>
         </div>
       </Row>
-      <Row top={745} move={`scale(${pop(t, three.at - 0.05)})`}><Big k={k} size={fit(three.text, 900, 96)} color={k.gold} edge={NIGHT}>{three.text}</Big></Row>
+      <Row top={s.handle ? 762 : 745} move={`scale(${pop(t, three.at - 0.05)})`}><Big k={k} size={fit(three.text, 900, 96)} color={k.gold} edge={NIGHT}>{three.text}</Big></Row>
       <Presenter s={s} t={t} k={k} hair={905} />
+      {s.handle && <Row top={207} move={`scale(${pop(t, three.at + 0.35)})`}><div style={{ ...k.font, background: "#fff", color: k.ink, fontSize: fit(s.handle, 700, 46), lineHeight: 1.1, padding: "10px 40px", borderRadius: 60, boxShadow: "0 10px 24px rgba(80,0,40,.35)" }}>{s.handle}</div></Row>}
     </AbsoluteFill>
   );
 };
