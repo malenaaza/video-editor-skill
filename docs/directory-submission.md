@@ -11,9 +11,7 @@ A draft of everything the submission form at https://claude.ai/directory/manage 
 form. It needs a paid claude.ai plan (Pro, Max or Ultra), and the repository must be public when the listing goes
 live (it already is).
 
-Submit **only `plugins/video-editor`**. `plugins/puppet-video` stays in this repository's own marketplace: it makes
-voices with a text-to-speech model (Piper), and the directory policy doesn't allow plugins that use AI models to
-generate audio, video or images.
+Submit `plugins/video-editor`, the only plugin in this repository.
 
 ## Before you submit
 
@@ -98,8 +96,7 @@ locally analyse rather than generate: speech-to-text for the cut list and captio
 masks for skin softening and background blur (MediaPipe), and noise suppression (RNNoise, DeepFilterNet).
 Skin softening and "light beautify" are blur and brightness filters inside a face mask, with no reshaping or makeup.
 For scripts with AI clips, it writes text prompts the user can paste into an external generator of their choice;
-the plugin doesn't call any generator. The animated puppet videos with synthetic voices were split into a separate
-plugin, which is not part of this submission.
+the plugin doesn't call any generator.
 
 ## Compliance
 

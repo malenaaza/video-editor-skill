@@ -100,8 +100,6 @@ Show this menu at the end of first setup (Rule 0), and whenever the user asks wh
 
 End with one line: "Ask for any of these by name, or I'll suggest what fits each video."
 
-**Puppet videos** (animated characters that say a script) are a separate plugin. If that skill isn't available: `/plugin install puppet-video@malenaaza`, then restart Claude Code.
-
 List only what this file has instructions for; a new feature goes in this menu too.
 
 **Offer a batch once, at the start.** At the start of the first edit in a session, before the Rule 1 questions, ask in one line unless the request already says how many videos there are: "Is this the only video, or do you have more waiting? I can edit several together, two at a time, and you'd approve each one before the final export." If there are more, read `references/batch.md`. If it's only this one, or they say no, edit one video at a time and don't ask again in this session. If the user later mentions another video, offer it again once.

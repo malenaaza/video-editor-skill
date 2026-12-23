@@ -56,7 +56,6 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 - Vídeos sin nadie en cámara: a partir de un guion que apruebas, con tu voz (grabada o clonada) o una que elijas, texto animado, gráficos e imágenes al ritmo de la voz; o tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
 - Vídeos sin voz, hechos de muchas tomas cortas ("Get Ready With Me"): cada toma se recorta a 3 segundos como máximo, quedándose con el momento de más movimiento, y el vídeo abre con la última toma (el look terminado) como gancho
-- Vídeos con marionetas (un plugin aparte, `puppet-video`), sin nadie a cámara: uno o dos personajes adultos ilustrados o un robot (dibujados con código, todos originales, con los colores de tu marca y los tonos de piel y pelo que elijas) dicen tu guion con una voz gratuita creada en tu ordenador, con castellano de España e inglés británico incluidos, con bocas que coinciden con cada sonido, parpadeo, expresiones, subtítulos con las palabras exactas del guion y una traducción opcional debajo de cada frase para estudiantes de idiomas
 
 ### Gráficos para explicaciones y vídeos de IA
 
@@ -112,13 +111,7 @@ La skill es un plugin de Claude Code. En Claude Code, escribe estos dos comandos
 /plugin install video-editor@malenaaza
 ```
 
-Eso instala **video-editor**, para editar los vídeos que grabas. Para los **vídeos de marionetas** (personajes animados que dicen un guion, sin nadie a cámara), instala también el segundo plugin; usa el editor de vídeo para los subtítulos y la exportación:
-
-```
-/plugin install puppet-video@malenaaza
-```
-
-Reinicia Claude Code y pide una edición ("edita este vídeo para Reels: ...") o un vídeo con marionetas ("haz un vídeo con marionetas en el que Lola pide un café en inglés"). La primera vez comprueba tu ordenador y te hace unas pocas preguntas de configuración; el primer vídeo con marionetas también instala sus herramientas de voz y de sincronización labial.
+Reinicia Claude Code y pide una edición ("edita este vídeo para Reels: ..."). La primera vez comprueba tu ordenador y te hace unas pocas preguntas de configuración.
 
 **¿Ya la instalaste de la forma antigua** (una carpeta `video-editor` copiada en `~/.claude/skills/`)? Di "actualiza mi skill de video-editor" (o *update my video-editor skill*). Claude actualiza esa copia y luego te pasa al plugin: instala el plugin, hace una copia de seguridad de la carpeta antigua y la quita, para que Claude no encuentre la skill dos veces. Tus ajustes en `~/.video-editor/` se quedan como están.
 
@@ -131,7 +124,7 @@ Las actualizaciones del plugin llegan por el sistema de plugins de Claude Code. 
 - **Tus ajustes están a salvo.** Viven en `~/.video-editor/my-setup.md`, fuera de la skill, y una actualización nunca los toca. Los ajustes de cada vídeo (`retouch.json`) están en la carpeta de ese vídeo.
 - **Por favor, no edites los archivos de la propia skill.** Las preferencias van en tus ajustes, y Claude las guarda ahí cuando le pides un cambio ("menos desenfoque", "pon siempre mi logo aquí").
 - **¿Quieres tu propia versión de la skill?** Haz una copia del repositorio en GitHub (un "fork") y añade tu copia como marketplace.
-- **Sin el sistema de plugins:** aún puedes copiar la carpeta `plugins/video-editor/skills/video-editor` en `~/.claude/skills/` y decir "actualiza mi skill de video-editor" para actualizarla. Para los vídeos con marionetas, copia también ahí `plugins/puppet-video/skills/puppet-video`, al lado (usa los scripts del editor de vídeo). Un clon de desarrollador enlazado ahí se actualiza con `git pull`.
+- **Sin el sistema de plugins:** aún puedes copiar la carpeta `plugins/video-editor/skills/video-editor` en `~/.claude/skills/` y decir "actualiza mi skill de video-editor" para actualizarla. Un clon de desarrollador enlazado ahí se actualiza con `git pull`.
 
 ### Qué instala en el primer uso
 
@@ -142,7 +135,6 @@ En el primer uso te guía para instalar lo que falte:
 - Para el retoque, el desenfoque y la comprobación de la boca: `mediapipe` y `opencv-python`, más los modelos de cara y de manos de MediaPipe de Google
 - Opcional: Node 20+ para los gráficos de Remotion, rembg para recortar productos en las portadas, y un modelo RNNoise (o `deep-filter` de DeepFilterNet) para quitar ruido
 - Si grabas en Log: la LUT oficial del fabricante de tu cámara, que descargas tú
-- Para los vídeos con marionetas: Piper (`piper-tts`, las voces) y sus archivos de voz, y Rhubarb Lip Sync (las formas de la boca)
 
 ## Qué está probado
 

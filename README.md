@@ -57,7 +57,6 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 
 - Videos with no one on camera: from a script you approve, with your voice (recorded or cloned) or one you choose, animated text, graphics and pictures timed to the voice; or you as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
 - Videos with no voice, made of many short takes ("Get Ready With Me"): each take is cut down to 3 seconds at most, keeping the moment with the most movement, and the video opens with the last take (the finished look) as the hook
-- Puppet videos (a separate plugin, `puppet-video`), with no one on camera: one or two illustrated adult characters or a robot (drawn in code, all original, with your brand's colours and the skin tones and hair you choose) say your script with a free voice made on your computer, Spanish from Spain and British English included, with mouths that match every sound, blinking, expressions, captions in the script's exact words, and an optional translation under each line for language students
 
 ### Graphics for explainers and AI videos
 
@@ -113,16 +112,8 @@ The skill is a Claude Code plugin. In Claude Code, type these two commands (or p
 /plugin install video-editor@malenaaza
 ```
 
-That installs **video-editor**, for editing the videos you film. For **puppet videos** (animated characters that say
-a script, with no one on camera), also install the second plugin; it uses the video editor for captions and export:
-
-```
-/plugin install puppet-video@malenaaza
-```
-
-Restart Claude Code, then ask for an edit ("edit this video for Reels: ...") or a puppet video ("make a puppet video
-where Lola orders a coffee in English"). The first time, it checks your computer and asks a few setup questions; the
-first puppet video also installs its voice and lip-sync tools.
+Restart Claude Code, then ask for an edit ("edit this video for Reels: ..."). The first time, it checks your computer and asks a
+few setup questions.
 
 **Already installed it the old way** (a `video-editor` folder copied into `~/.claude/skills/`)? Say "update my video-editor skill" (or *actualiza mi skill*). Claude brings that copy up to date and then moves you to the plugin: it installs the plugin, makes a backup of the old folder and removes it, so Claude doesn't find the skill twice. Your settings in `~/.video-editor/` stay as they are.
 
@@ -135,7 +126,7 @@ Plugin updates come through Claude Code's plugin system. Type `/plugin`, open **
 - **Your settings are safe.** They live in `~/.video-editor/my-setup.md`, outside the skill, and an update never touches them. Each video's own settings (`retouch.json`) are in that video's folder.
 - **Please don't edit the skill's own files.** Preferences go in your settings, and Claude saves them there when you ask for a change ("less blur", "always put my logo here").
 - **Want your own version of the skill?** Make a copy of the repository on GitHub (a "fork") and add your copy as the marketplace instead.
-- **Without the plugin system:** you can still copy the folder `plugins/video-editor/skills/video-editor` into `~/.claude/skills/` and say "update my video-editor skill" to update it. For puppet videos, copy `plugins/puppet-video/skills/puppet-video` there too, next to it (it uses the video editor's scripts). A developer's clone linked there is updated with `git pull`.
+- **Without the plugin system:** you can still copy the folder `plugins/video-editor/skills/video-editor` into `~/.claude/skills/` and say "update my video-editor skill" to update it. A developer's clone linked there is updated with `git pull`.
 
 ### What it installs on first use
 
@@ -146,7 +137,6 @@ On first use it walks you through installing what's missing:
 - For retouch, blur and the mouth check: `mediapipe` and `opencv-python`, plus Google's MediaPipe face and hand models
 - Optional: Node 20+ for Remotion graphics, rembg for product cutouts on covers, and an RNNoise model (or DeepFilterNet's `deep-filter`) for noise removal
 - If you shoot Log: your camera maker's official LUT, which you download yourself
-- For puppet videos: Piper (`piper-tts`, the voices) and its voice files, and Rhubarb Lip Sync (the mouth shapes)
 
 
 
@@ -158,7 +148,7 @@ The skin mask's colour thresholds were tuned on light-to-medium skin. The skill 
 
 ## Files
 
-The full directory tree, with one line on what every script, template and guide does, is in [docs/architecture.md](docs/architecture.md). The main parts: `plugins/video-editor/skills/video-editor/` (the skill: `SKILL.md`, `references/`, `scripts/`), `plugins/puppet-video/` (the second plugin), `tests/test_skill.py`, `docs/` (the manuals) and `CHANGELOG.md`.
+The full directory tree, with one line on what every script, template and guide does, is in [docs/architecture.md](docs/architecture.md). The main parts: `plugins/video-editor/skills/video-editor/` (the skill: `SKILL.md`, `references/`, `scripts/`), `tests/test_skill.py`, `docs/` (the manuals) and `CHANGELOG.md`.
 
 ## Found a bug, or have an idea?
 
@@ -176,6 +166,6 @@ python tests/test_skill.py
 
 ## Licenses
 
-The skill, scripts and sound effects are under the MIT License (see `LICENSE`). Tools it uses have their own licenses: FFmpeg (LGPL/GPL), OpenAI Whisper (MIT), faster-whisper (MIT), MediaPipe and its models (Apache 2.0), yt-dlp (Unlicense), Piper (GPL, run as a separate program; each Piper voice has its own license, listed in the puppet skill's `references/puppet.md`), Rhubarb Lip Sync (MIT). Remotion is free for individuals and companies of up to 3 people; larger companies need a paid license. Camera LUTs belong to their makers and aren't included.
+The skill, scripts and sound effects are under the MIT License (see `LICENSE`). Tools it uses have their own licenses: FFmpeg (LGPL/GPL), OpenAI Whisper (MIT), faster-whisper (MIT), MediaPipe and its models (Apache 2.0), yt-dlp (Unlicense). Remotion is free for individuals and companies of up to 3 people; larger companies need a paid license. Camera LUTs belong to their makers and aren't included.
 
 Only edit and download videos you own or have the right to use.

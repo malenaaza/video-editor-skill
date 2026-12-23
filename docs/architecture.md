@@ -124,14 +124,6 @@ plugins/video-editor/
       cover/face_box.py    finds the face so the products go around it
       voice/clean_voice.py measures background noise, removes it and polishes the voice
       voice/leveljoin.py   joins clips and levels them to a loudness target, for quiet voices with clicks
-plugins/puppet-video/       the second plugin, puppet-video (needs video-editor)
-  .claude-plugin/plugin.json  its name, version and description
-  skills/puppet-video/     animated puppet videos from a script
-    SKILL.md               the steps Claude follows for a puppet video
-    references/puppet.md   the dialogue format, the voices and their licenses, installs, writing tips
-    scripts/dialogue.py    makes the voice of every turn (Piper) and the mouth shapes (Rhubarb), and the timing
-    scripts/captionwords.py  caption words exactly as written in the script, timed to the voice
-    scripts/remotion/Puppet.tsx  the characters and the animation
 ```
 
 `my-setup.md` holds your personal details. It's saved in `~/.video-editor/`, outside the skill folder, so it isn't in any copy of the skill you share.
