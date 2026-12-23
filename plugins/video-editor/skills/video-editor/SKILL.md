@@ -234,7 +234,7 @@ When the user wants to borrow the style of creators they admire, borrow the form
 
 Overlay transparent logos in RGB (`format=rgba` on both inputs, then `overlay=x:y:format=rgb`), or a faint box shows around the logo. Then convert to `format=yuv420p` before the `ass` filter, or captions come out washed out.
 
-Keep the source frame rate and do cuts with a re-encode so they land exactly.
+Keep the source frame rate and do cuts with a re-encode so they land exactly. Phones and screen recorders save a variable rate: `cutplan.py` cuts on a steady one and names it; use that rate from then on.
 
 Burn captions from an `.ass` file. Run FFmpeg from the folder that holds it and use a relative filename (`-vf ass=captions.ass:fontsdir=fonts`), because Windows paths break that filter. Copy the brand's font files into that `fonts` folder. A wrong font name silently falls back to Arial, so check the `fontselect` lines with `-v verbose`. On vertical video, TikTok, Reels and Shorts cover the bottom, a column on the right and a strip at the top with their buttons and text: check every vertical export with `python -I <skill>/scripts/safezones.py <export> --ass captions.ass [--box "<name>:x,y,w,h"]` (add a box for the title, product tags and handle), look at `safezones.png`, and move anything it warns about.
 
@@ -278,7 +278,7 @@ Show before/after frames from the user's own video before a full render of any o
 - **Mirrored video:** front-camera clips can be flipped. If logos or text read backwards, use `hflip`.
 - **Rotation:** check `ffprobe` rotation data before calling a clip horizontal.
 - **Audio sample rate:** read it with `ffprobe` before cutting by sample number; it may not be 48 kHz. Tell the user if it's low, because the voice may sound dull.
-- **Audio that starts late:** check each stream's `start_time` with `ffprobe`. Some phone and camera-app files start the audio a little after the video (0.056 s in one iPhone recording). A wav extracted from the file starts at 0, so cut times measured on it are early for the picture by that amount: add the audio's start time when cutting the video, or the lips drift out of sync. `cutplan.py` does this for cuts made through `plan.json`; do it by hand for any cut made another way.
+- **Audio that starts late:** check each stream's `start_time` with `ffprobe`. Some phone and camera-app files start the audio a little after the video (0.056 s in one iPhone recording). A wav extracted from it starts at 0, so times measured on it are early for the picture by that amount. `cutplan.py` corrects this; for a cut made another way, add the audio's start time by hand, or the lips drift.
 - **Cut on the frame grid:** round every kept segment to whole video frames, and cut the audio at exactly those frame times. Otherwise each join rounds differently and picture and sound drift apart over many cuts. `cutplan.py` does this. Check that the finished video and voice have the same duration.
 - **Whisper can miss words:** a sentence may start later than its timestamps show. The re-check on the finished video (Rule 3) finds this, and `silencedetect` or a waveform shows the exact cut point.
 - **Muxing:** don't use `-shortest` when joining finished video and audio of the same length; it can drop the last frames. Check that `nb_frames` matches the expected count.

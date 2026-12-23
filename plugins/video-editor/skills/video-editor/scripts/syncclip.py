@@ -136,8 +136,13 @@ def probe(path):
     video = next((s for s in data["streams"] if s.get("codec_type") == "video"), {})
     sound = next((s for s in data["streams"] if s.get("codec_type") == "audio"), {})
     fps = Fraction(video.get("r_frame_rate", "25/1")) if video.get("r_frame_rate", "0/0") != "0/0" else Fraction(25)
+    zero = float(data.get("format", {}).get("start_time", 0) or 0)      # FFmpeg counts from here (.MTS files: 1 or 2 s)
+
+    def start(stream):
+        return max(float(stream.get("start_time", zero) or 0) - zero, 0.0)
+
     return {"width": video.get("width"), "height": video.get("height"), "fps": fps,
-            "video_start": float(video.get("start_time", 0) or 0), "audio_start": float(sound.get("start_time", 0) or 0),
+            "video_start": start(video), "audio_start": start(sound),
             "duration": float(data.get("format", {}).get("duration", 0) or 0)}
 
 

@@ -13,7 +13,7 @@ the skill, where an update never touches them. captions.py applies the list to e
 
 The list is also a vocabulary: with Whisper, transcribe.py hands the right spellings to the model as a hint
 (--initial_prompt), so it often writes them correctly the first time. Parakeet ignores hints, so there the list only
-corrects afterwards. Matching ignores case, accents and punctuation and can span several words, as --fix does.
+corrects afterwards. A pair can change only the capitals ("chatgpt" -> "ChatGPT"). Matching ignores case, accents and punctuation and can span several words, as --fix does.
 Standard library only.
 """
 import argparse
@@ -62,8 +62,8 @@ def add(heard, right, path=PATH):
     heard, right = heard.strip(), right.strip()
     if not heard or not right:
         raise ValueError("Both the word as written and the right word are needed.")
-    if heard.lower() == right.lower():
-        raise ValueError(f'"{heard}" and "{right}" are the same word, apart from the case.')
+    if heard == right:
+        raise ValueError(f'"{heard}" is already written that way: nothing to fix.')
     fixes = read(path)
     existing = next((k for k in fixes if k.lower() == heard.lower()), None)
     old = fixes.pop(existing) if existing else None

@@ -23,10 +23,15 @@ with room noise was never seen (48 pauses of 0.2 to 0.6 s were left in a 4:45 cu
 there as --detector silencedetect. Quiet words are never cut as pauses: a word that lies entirely
 inside a quiet stretch (a whisper, a trailing "y ya está") is kept with a margin of 0.03 s.
 
-All times in plan.json are true source times: the transcript's clock plus the audio
-stream's start time (some phones start the audio a little after the picture). Every kept
+All times in plan.json are true source times: the transcript's clock plus the moment the audio
+starts in the file (some phones start the audio a little after the picture). Every kept
 piece starts and ends on a whole video frame, and the audio is cut at the same instants,
 so picture and sound can't drift apart over many cuts.
+
+Variable frame rate (phones and screen recorders: the time between frames changes with the light and
+the load): frame numbers don't say when a frame is shown, so the filter first puts the picture on a
+steady frame grid ("fps" in plan.json) and only then picks frames. Before that, the picture of one
+such recording ran up to 0.9 s off its sound after the cut. A steady recording passes unchanged.
 """
 import argparse
 import json
@@ -44,27 +49,64 @@ def run(cmd):
     return subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace", check=True)
 
 
+STANDARD_RATES = [Fraction(24000, 1001), Fraction(24), Fraction(25), Fraction(30000, 1001), Fraction(30), Fraction(48),
+                  Fraction(50), Fraction(60000, 1001), Fraction(60)]
+
+
+def steady_rate(average, nominal):
+    """The constant frame rate to cut on. `average` is frames / length, `nominal` the rate the file says it has; they
+    are the same in a steady recording. In a variable one the average is an odd number (29.92, 19.7), so the nominal
+    rate is used, or the next standard rate up when the nominal one is only the file's clock (90000, 600...)."""
+    def rate(text):
+        try:
+            value = Fraction(text)
+        except (TypeError, ValueError, ZeroDivisionError):
+            return None
+        return value if value > 0 else None
+
+    average, nominal = rate(average), rate(nominal)
+    if average is None or nominal is None:
+        return average or nominal or Fraction(25)
+    if average == nominal or abs(average - nominal) <= nominal * Fraction(2, 100):
+        return nominal
+    near = min(STANDARD_RATES, key=lambda r: abs(r - average))
+    if abs(near - average) <= near / 100 and abs(nominal / near - round(nominal / near)) < 0.01:
+        return near                                 # 30 in a file that says 60, 25 in one that says 50
+    if nominal <= 60:
+        return nominal
+    return next((r for r in STANDARD_RATES if r >= average * Fraction(99, 100)), Fraction(round(average)))
+
+
 def probe(video):
     out = run(["ffprobe", "-v", "error", "-show_entries",
-               "stream=codec_type,r_frame_rate,avg_frame_rate,start_time,sample_rate:format=duration",
+               "stream=codec_type,r_frame_rate,avg_frame_rate,start_time,sample_rate,duration:format=duration,start_time",
                "-of", "json", video]).stdout
     info = json.loads(out)
     v = next((s for s in info["streams"] if s["codec_type"] == "video"), None)
     au = next((s for s in info["streams"] if s["codec_type"] == "audio"), None)
     if v is None or au is None:
         sys.exit("The source needs one video and one audio stream.")
-    rate = v.get("avg_frame_rate") or v["r_frame_rate"]
-    if rate in ("0/0", "0"):
-        rate = v["r_frame_rate"]
+    fps = steady_rate(v.get("avg_frame_rate"), v.get("r_frame_rate"))
 
-    def start(s):
+    def number(value, default=None):
         try:
-            return float(s.get("start_time", 0))
+            return float(value)
         except (TypeError, ValueError):
-            return 0.0
+            return default
 
-    return {"fps": rate, "duration": float(info["format"]["duration"]),
-            "audio_offset": round(start(au) - start(v), 4), "sample_rate": int(au.get("sample_rate", 48000))}
+    # FFmpeg counts time from the moment the file's first stream starts, so both starts are measured from there.
+    zero = number(info["format"].get("start_time"), 0.0)
+    video_start = max(number(v.get("start_time"), zero) - zero, 0.0)
+    audio_start = max(number(au.get("start_time"), zero) - zero, 0.0)
+    try:
+        average = Fraction(v.get("avg_frame_rate") or 0)
+    except (ValueError, ZeroDivisionError):
+        average = Fraction(0)
+    length = number(v.get("duration"))
+    return {"fps": str(fps), "duration": float(info["format"]["duration"]),
+            "average_fps": float(average) or float(fps),
+            "video_end": None if length is None else video_start + length,
+            "audio_offset": round(audio_start, 4), "sample_rate": int(au.get("sample_rate", 48000))}
 
 
 def loudness(video):
@@ -75,7 +117,7 @@ def loudness(video):
 
 def silences(video, noise_db, min_len, duration):
     err = run(["ffmpeg", "-nostdin", "-hide_banner", "-i", video, "-vn", "-af",
-               f"highpass=f=70,silencedetect=noise={noise_db}dB:d={min_len}", "-f", "null", "-"]).stderr
+               f"asetpts=PTS-STARTPTS,highpass=f=70,silencedetect=noise={noise_db}dB:d={min_len}", "-f", "null", "-"]).stderr
     out, start = [], None
     for line in err.splitlines():
         m = re.search(r"silence_start: (-?[\d.]+)", line)
@@ -169,6 +211,9 @@ def build(a):
             lufs = loudness(a.source)
             noise = -48 if lufs is not None and lufs <= -30 else -38
         sil = silences(a.source, noise, a.min_silence, info["duration"])
+    # Both detectors measure the sound alone, from 0: move the pauses to the file's clock, like the words. Without this
+    # a recording whose sound starts late lost the end of every word before a pause.
+    sil = [[s + offset, min(e + offset, info["duration"])] for s, e in sil]
 
     # Where the video ends: a tail after the last kept word. A trailing word fades out slowly
     # and Whisper ends it early, so take the later of Whisper's end and where the sound stops.
@@ -180,7 +225,7 @@ def build(a):
         if s >= kept_words[-1][0] and s <= last_end + 1.0:
             last_end = max(last_end, s)
             break
-    end = min(last_end + a.tail, info["duration"])
+    end = min(last_end + a.tail, info["duration"], info["video_end"] or info["duration"])
 
     pause_cuts = []
     for s, e in sil:
@@ -192,7 +237,7 @@ def build(a):
             cs, ce = s + a.keep_pause * 0.4, e - a.keep_pause * 0.6
         else:
             cs, ce = s + a.pad_after, e - a.pad_before
-        if s <= 0.001:
+        if s <= max(offset, 0.0) + 0.001:
             cs = 0.0  # lead-in before the first word
         if ce - cs < a.min_cut or overlaps(cs, ce, protect):
             continue
@@ -231,7 +276,10 @@ def build(a):
     json.dump(plan, open(a.out, "w", encoding="utf-8"), ensure_ascii=False, indent=1)
 
     fpsf = float(fps)
-    print(f"Source: {info['duration']:.2f} s at {fpsf:.3f} fps. Audio starts {offset:+.3f} s against the picture.")
+    print(f"Source: {info['duration']:.2f} s at {fpsf:.3f} fps. Audio starts at {offset:.3f} s in the file.")
+    if abs(info["average_fps"] - fpsf) > fpsf * 0.002:
+        print(f"Variable frame rate (about {info['average_fps']:.2f} on average): the cut is made at a steady "
+              f"{fpsf:.3f} fps, so the picture stays with the sound. Use {fps} as the frame rate from here on.")
     if a.detector == "rms":
         print(f"Quiet means under {noise:.1f} dB ({a.rms_below:g} dB below the voice's peaks): {len(sil)} stretches.")
     elif lufs is not None:
@@ -297,12 +345,15 @@ def write_filter(a):
     terms = [f"between(n\\,{f0}\\,{f1 - 1})" for f0, f1 in frames]
     rest = f",setpts=PTS/{speed},fps={fps}" if speed != 1 else ""
     chunks = [terms[i:i + CHUNK] for i in range(0, len(terms), CHUNK)]
+    # The steady grid first: after it, frame n is the picture shown at n / fps, even in a variable frame rate file or
+    # one whose picture starts after its sound.
+    grid = f"fps={fps}:start_time=0,"
     if len(chunks) == 1:
-        lines = [f"[0:v]select='{'+'.join(terms)}',setpts=N/({fps})/TB{rest}[v];"]
+        lines = [f"[0:v]{grid}select='{'+'.join(terms)}',setpts=N/({fps})/TB{rest}[v];"]
     else:
         # FFmpeg can't parse one select with about 128 terms ("Cannot allocate memory"), so the
         # pieces go through several selects of CHUNK terms each, which are joined in order.
-        lines = ["[0:v]split=%d%s;" % (len(chunks), "".join(f"[x{i}]" for i in range(len(chunks))))]
+        lines = ["[0:v]%ssplit=%d%s;" % (grid, len(chunks), "".join(f"[x{i}]" for i in range(len(chunks))))]
         for i, chunk in enumerate(chunks):
             lines.append(f"[x{i}]select='{'+'.join(chunk)}',setpts=N/({fps})/TB[p{i}];")
         lines.append("".join(f"[p{i}]" for i in range(len(chunks)))

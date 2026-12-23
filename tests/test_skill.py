@@ -1436,10 +1436,17 @@ class SkillTest(unittest.TestCase):
         self.assertIsNone(wordfixes.add("sefora", "Sephora", str(saved)))
         self.assertEqual(wordfixes.add("Cupillon", "Goupillon", str(saved)), "goupillon")  # replaced, case ignored
         self.assertEqual(sorted(wordfixes.read(str(saved)).values()), ["Goupillon", "Sephora"])
-        for bad in (("", "x"), ("x", ""), ("Hola", "hola")):                             # nothing to fix: refused
+        for bad in (("", "x"), ("x", ""), ("Hola", "Hola")):                             # nothing to fix: refused
             with self.assertRaises(ValueError):
                 wordfixes.add(*bad, path=str(saved))
         self.assertEqual(saved.read_text("utf-8").count("cupillon") + saved.read_text("utf-8").count("Cupillon"), 1)
+        capitals = self.dir / "capitals.json"                                            # only the capitals are wrong
+        wordfixes.add("chatgpt", "ChatGPT", str(capitals))
+        (self.dir / "gpt.json").write_text(json.dumps({"segments": [{"words": [
+            {"word": " Uso", "start": 0.1, "end": 0.4}, {"word": " chatgpt,", "start": 0.4, "end": 1.2}]}]}), "utf-8")
+        script("captions.py", "gpt.json", "--on-cut", "--length", "2", "--font", "Arial", "--personal-fixes", capitals,
+               "--out", "gpt.ass", cwd=self.dir)
+        self.assertIn("Uso ChatGPT,", (self.dir / "gpt.ass").read_text("utf-8-sig"))
         # the video's own pair wins over the saved one
         merged = wordfixes.load({"sefora": "SEPHORA"}, str(saved))
         self.assertEqual(merged["sefora"], "SEPHORA")
@@ -1743,6 +1750,110 @@ class SkillTest(unittest.TestCase):
         self.assertTrue((folder / "final-report.txt").exists())
         again = script("editreport.py", "src.mp4", "final.mp4", cwd=folder)  # never overwrites a report
         self.assertIn("final-report-v2.txt", again)
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import editreport as er
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        kinds = lambda note: (bool(er.RETAKE.search(note)), bool(er.FILLER.search(note)))
+        for note in ("script: false start of line 3", "script: other take of line 2", "segunda toma"):
+            self.assertEqual(kinds(note), (True, False), note)
+        for note in ("um", "ehhh", "hmm", "held hum", "muletilla"):
+            self.assertEqual(kinds(note), (False, True), note)
+        for note in ("noise behind the desk", "human error", "talks about Valencia", "a mistake"):   # not a filler
+            self.assertEqual(kinds(note), (False, False), note)
+
+    # ---- recordings with an uneven clock ---------------------------------------------------------
+
+    def test_43b_cut_keeps_picture_and_sound_together_on_any_clock(self):
+        """Phones: a variable frame rate, sound that starts after the picture or before it; cameras: a .ts/.MTS file that
+        doesn't start at 0. The picture's brightness tells its own time, so the cut can be measured."""
+        np = self._numpy()
+        work = self.dir / "clocks"
+        work.mkdir(exist_ok=True)
+        tones = [(1, 2), (3, 4), (6, 8)]
+        gate = "+".join(f"between(t,{a},{b})" for a, b in tones)
+        x264 = ["-c:v", "libx264", "-crf", "4", "-pix_fmt", "yuv420p"]
+        ff = lambda *a: run(["ffmpeg", "-v", "error", "-y", *a], cwd=work)
+        ff("-f", "lavfi", "-i", "color=black:s=64x64:r=30:d=10,format=gray,geq=lum='20+20*T',format=yuv420p", "-f", "lavfi",
+           "-i", f"aevalsrc='0.4*sin(2*PI*440*t)*({gate})':s=48000:d=10", *x264, "-c:a", "pcm_s16le", "steady.mkv")
+        ff("-i", "steady.mkv", "-vf", "select='gt(t,5)+not(mod(n,3))'", "-fps_mode", "vfr", *x264, "-c:a", "copy",
+           "variable.mov")
+        ff("-i", "steady.mkv", "-af", "atrim=start=0.2", "-c:v", "copy", "-c:a", "pcm_s16le", "sound-late.mkv")
+        ff("-i", "steady.mkv", "-vf", "trim=start=0.2", "-fps_mode", "passthrough", *x264, "-c:a", "copy",
+           "picture-late.mkv")
+        ff("-i", "sound-late.mkv", "-c:v", "copy", "-c:a", "ac3", "-muxdelay", "1", "camera.ts")
+        for name, late in (("steady.mkv", 0), ("variable.mov", 0), ("sound-late.mkv", 0.2), ("picture-late.mkv", 0),
+                           ("camera.ts", 0.2)):
+            for detector in ("rms", "silencedetect"):
+                with self.subTest(name, detector=detector):
+                    # the transcript's clock starts with the sound
+                    (work / "tr.json").write_text(json.dumps({"segments": [{"words": [
+                        {"word": " w", "start": a - late, "end": b - late} for a, b in tones]}]}), "utf-8")
+                    out = script("cutplan.py", "build", name, "tr.json", "--detector", detector, cwd=work)
+                    self.assertEqual("Variable frame rate" in out, name == "variable.mov")
+                    self.assertIn(": 0 to look at", script("cutedges.py", cwd=work))
+                    script("cutplan.py", "filter", cwd=work)
+                    ff("-i", name, filter_flag(), "cut-filter.txt", "-map", "[v]", "-map", "[a]", *x264, "-c:a",
+                       "pcm_s16le", "cut.mov")
+                    plan = json.loads((work / "plan.json").read_text("utf-8"))
+                    self.assertEqual(plan["fps"], "30")
+                    raw = lambda *a: subprocess.run(["ffmpeg", "-v", "error", "-i", "cut.mov", *a, "-"], cwd=work,
+                                                    capture_output=True, check=True).stdout
+                    shown = (np.frombuffer(raw("-vf", "format=gray", "-f", "rawvideo"), np.uint8)
+                             .reshape(-1, 64 * 64).mean(axis=1) - 20) / 20
+                    self.assertEqual(len(shown), plan["total_frames"])
+                    pcm = np.frombuffer(raw("-f", "s16le", "-ac", "1"), np.int16) / 32768
+                    loud = np.sqrt((pcm[:len(pcm) // 480 * 480].reshape(-1, 480) ** 2).mean(axis=1)) > 0.02
+                    edges = np.flatnonzero(np.diff(np.concatenate([[0], loud.astype(int), [0]]))) / 100
+                    self.assertEqual(len(edges), 6)
+                    for (a, b), start, end in zip(tones, edges[::2], edges[1::2]):
+                        self.assertAlmostEqual(end - start, b - a, delta=0.03)                  # no word loses its end
+                        self.assertAlmostEqual(shown[round(start * 30)], a, delta=0.12)         # the picture of that moment
+
+    def test_43d_second_camera_and_zooms_land_on_time_on_any_clock(self):
+        np = self._numpy()
+        work = self.dir / "clocks2"
+        work.mkdir(exist_ok=True)
+        ff = lambda *a: run(["ffmpeg", "-v", "error", "-y", *a], cwd=work)
+        x264 = ["-c:v", "libx264", "-preset", "ultrafast", "-pix_fmt", "yuv420p"]
+
+        def light(name):                                   # the picture's average brightness, 30 times a second
+            raw = subprocess.run(["ffmpeg", "-v", "error", "-i", name, "-vf", "fps=30,format=gray,scale=16:16", "-f",
+                                  "rawvideo", "-"], cwd=work, capture_output=True, check=True).stdout
+            return np.frombuffer(raw, np.uint8).reshape(-1, 256).mean(axis=1)
+
+        # a .ts/.MTS main recording starts at 1 or 2 s, not 0: the white second camera must still show from 3 to 5 s
+        ff("-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=6", "-f", "lavfi", "-i", "anoisesrc=d=6:r=48000", *x264,
+           "-c:a", "ac3", "-muxdelay", "1", "main.ts")
+        ff("-f", "lavfi", "-i", "color=white:s=320x180:r=30:d=6", "-f", "lavfi", "-i", "anoisesrc=d=6:r=48000", *x264,
+           "-c:a", "aac", "white.mov")
+        (work / "angles.json").write_text(json.dumps({"main": "main.ts", "angles": [
+            {"clip": "white.mov", "offset": 0, "from": 3, "to": 5}]}), "utf-8")
+        script("syncclip.py", "build", "main.ts", cwd=work)
+        white = np.flatnonzero(light("angles.mov") > 120) / 30
+        self.assertAlmostEqual(white[0], 3, delta=0.08)
+        self.assertAlmostEqual(white[-1], 5, delta=0.08)
+        # a screen recording with a variable rate: the zoom onto the white box starts at 6 s, not when frame 180 comes
+        ff("-f", "lavfi", "-i", "color=black:s=320x180:r=30:d=8,drawbox=x=150:y=80:w=20:h=20:color=white:t=fill,"
+           "select='gt(t,5)+not(mod(n,2))'", "-fps_mode", "vfr", *x264, "screen.mov")
+        (work / "zooms.json").write_text(json.dumps([{"at": 0, "box": "full"}, {"at": 6, "box": [140, 75, 40, 30]}]), "utf-8")
+        script("screen.py", "zoom", "screen.mov", "zooms.json", cwd=work)
+        ff("-i", "screen.mov", filter_flag(), "zoom.txt", *x264, "zoomed.mov")
+        level = light("zoomed.mov")
+        self.assertAlmostEqual(np.flatnonzero(level > level[0] + 2)[0] / 30, 6.3, delta=0.3)
+
+    def test_43c_steady_rate_for_a_variable_recording(self):
+        sys.path.insert(0, str(SCRIPTS))
+        try:
+            import cutplan as cp
+        finally:
+            sys.path.remove(str(SCRIPTS))
+        for average, nominal, want in (("30/1", "30/1", "30"), ("30000/1001", "30000/1001", "30000/1001"),
+                                       ("53160/1777", "30/1", "30"), ("375/19", "30/1", "30"), ("25/1", "50/1", "25"),
+                                       ("14/1", "60/1", "60"), ("59/1", "90000/1", "60000/1001"), ("120/1", "120/1", "120"),
+                                       ("0/0", "25/1", "25")):
+            self.assertEqual(cp.steady_rate(average, nominal), Fraction(want), (average, nominal))
 
     # ---- the plugin ------------------------------------------------------------------------------
 
@@ -2113,6 +2224,11 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(json.loads((work / "bad-rounds.json").read_text("utf-8")), [])
         self.assertTrue((work / "bad-final-check.txt").exists())
         self.assertEqual(final("missing.mp4").returncode, 1)
+        # exports are never overwritten, so each try has a new name: the versions of one video count together
+        for name, code in (("take.mov", 1), ("take-v2.mov", 1), ("take-v3.mov", 2)):
+            ff("-f", "lavfi", "-i", "testsrc2=s=320x180:r=25:d=2", "-f", "lavfi", "-i", "sine=f=300:r=48000:d=1", "-c:v",
+               "libx264", "-pix_fmt", "yuv420p", "-c:a", "pcm_s16le", name)
+            self.assertEqual(final(name).returncode, code, name)
         skill = (ROOT / "SKILL.md").read_text("utf-8")
         self.assertIn("finalcheck.py", skill)
         self.assertIn("finalcheck.py", (REPO / "docs" / "es" / "SKILL.es.md").read_text("utf-8"))
@@ -2874,6 +2990,8 @@ class SkillTest(unittest.TestCase):
         (folder / "zooms.json").write_text(json.dumps([{"at": 0, "box": "full"}, {"at": 1, "box": [540, 340, 200, 40]}]),
                                            "utf-8")
         script("screen.py", "zoom", "screen.mp4", "zooms.json", cwd=folder)
+        # screen recorders save a variable rate and the zooms count frames: a steady rate comes first
+        self.assertRegex((folder / "zoom.txt").read_text("utf-8"), r"^fps=\d+:start_time=0,perspective=")
         run(["ffmpeg", "-v", "error", "-y", "-i", "screen.mp4", filter_flag(), "zoom.txt", "-c:v", "libx264",
              "-preset", "ultrafast", "zoomed.mp4"], cwd=folder)
 

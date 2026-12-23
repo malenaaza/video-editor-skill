@@ -40,12 +40,14 @@ SHORTEST = 0.12      # seconds: a burst or a piece shorter than this is a fragme
 
 def source_audio(path):
     """(samples at RATE, mono, float; seconds the audio starts after time 0 of the file)."""
-    info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-of", "json", path],
+    info = json.loads(subprocess.run(["ffprobe", "-v", "error", "-show_streams", "-show_format", "-of", "json", path],
                                      capture_output=True, text=True, encoding="utf-8").stdout or "{}")
     sound = next((s for s in info.get("streams", []) if s.get("codec_type") == "audio"), None)
     if sound is None:
         sys.exit(f"{path} has no sound to check the cuts against.")
-    start = float(sound.get("start_time", 0) or 0)
+    # From where the file itself starts, as plan.json counts: camera .MTS and .ts files start at 1 or 2 s, not 0.
+    zero = float(info.get("format", {}).get("start_time", 0) or 0)
+    start = max(float(sound.get("start_time", zero) or 0) - zero, 0.0)
     raw = subprocess.run(["ffmpeg", "-v", "error", "-i", path, "-map", "0:a:0", "-ac", "1", "-ar", str(RATE),
                           "-f", "s16le", "-"], capture_output=True).stdout
     return np.frombuffer(raw, np.int16).astype(np.float32) / 32768, start

@@ -7,7 +7,8 @@ It prints every FAIL and WARN from both checks, each with what to do about it, a
 Without --captions the opening check is left out (it needs the captions' times) and the result says so.
 
 The loop it keeps: check, fix what it names, export again, check again. Each run is a round, recorded next to the export
-(<export>-rounds.json).
+(<export>-rounds.json). A new export gets a new name (video-v2.mp4, video-v3.mp4: nothing is overwritten), so the
+versions of one video share one record.
   exit 0  PASS: nothing failed (warnings are told to the user in one line). The record starts again for the next export.
   exit 1  FAIL: fix the failures, export again, run this again.
   exit 2  STUCK: the same failures came back in the last --max-rounds rounds (3 by default). Stop. Don't try a fourth time
@@ -72,6 +73,11 @@ def run(script, args):
     return fails, warns, opening
 
 
+def record_path(export):
+    """Where the rounds are kept: the same file for video.mp4, video-v2.mp4 and video-v3.mp4."""
+    return re.sub(r"-v\d+$", "", os.path.splitext(export)[0]) + "-rounds.json"
+
+
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("export")
@@ -96,7 +102,7 @@ def main():
         fails += f2
         warns += w2
 
-    log_path = os.path.splitext(a.export)[0] + "-rounds.json"
+    log_path = record_path(a.export)
     rounds = []
     if not a.fresh and os.path.exists(log_path):
         try:
