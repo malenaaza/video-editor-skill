@@ -10,19 +10,20 @@ flight round a turning globe, a chat request and a call to action. For a longer 
 Six pictures of the user with different expressions, head and shoulders, the same clothes and light, a plain wall behind: talking, surprised,
 worried, smiling, pointing at the camera, laughing. Only the user, or a person who agreed. Three to nine work.
 
-Photos they take are best. If they only have one or two photos, they can make the six in an image generator (Google Flow, for example).
-Give them this to paste, with their photos as the reference and their own clothes in it:
+Photos they take are best. If they only have one or two photos, they can make the rest in an image generator such as Google Flow, with
+those photos as the reference: **one expression at a time**, 6 to 8 images in total. This prompt was used in Google Flow for a real Reel;
+give it to them ready to paste, once per expression:
 
-> Create one image with a clean grid of 6 photos, 3 columns by 2 rows, of the same woman as in the reference photos: exactly the same
-> face, hair, moles and natural skin texture with visible pores. In every photo: head and shoulders, facing the camera, the same dark
-> green sweater, the same plain light grey wall, soft even daylight, sharp focus, her whole head and hair inside the frame with space above.
-> Expressions, in order: 1 talking with her mouth open, 2 surprised with wide eyes, 3 worried and frowning, 4 smiling, 5 a soft smile while
-> pointing at the camera, 6 laughing. Realistic photo, no text, no filter, thin white lines between the photos.
+> Same woman as the reference photos, same face, hair and skin texture. Head and shoulders, facing the camera, plain light grey background,
+> soft even light. Expression: [talking with open mouth]. Natural skin with visible pores, no filter.
 
-Change "woman", "her" and the clothes to fit the person. Check every face against a real photo, and leave out any that doesn't clearly look
-like them. **Ask how the pictures were made** and remember it for the script and the AI label (step 5).
+The expressions: talking with open mouth / surprised, eyebrows up / worried / big smile / pointing at the camera / laughing. Change "woman"
+to fit the person. If the clothes change from one image to another, name them in the prompt ("wearing a dark green sweater"). Check every
+face against a real photo, and leave out any that doesn't clearly look like them. **Ask how the pictures were made** and remember it for
+the script and the AI label (step 5).
 
-Split a sheet and cut them out (`references/cutout-presenter.md`, step 2), without trimming, so both files keep the same size:
+Put the pictures in `faces/`, numbered in the order of the names below. If the generator returned one sheet with several faces, split it
+first (the first line; `2x3` is 2 columns and 3 rows, so a wide sheet of six is `3x2`). Then cut them out without trimming, so both files keep the same size:
 
 ```
 <cutout python> -I <skill>/scripts/cutout.py sheet.jpg --split 2x3 --split-only --out faces/

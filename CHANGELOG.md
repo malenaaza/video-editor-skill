@@ -2,6 +2,12 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.31.1
+
+### Changed
+- **Photo Reel: a tried prompt for the expressions.** The guide now gives the prompt that was used in Google Flow for a real Reel, one
+  expression at a time, in place of an untested one that asked for all six in one image.
+
 ## 2026-12-23 · version 2.31.0
 
 ### Added
@@ -10,7 +16,7 @@ What each update of the video-editor skill brings. Newest first.
   with your name, you flying a small plane round a turning globe, a chat request being typed, and a call to action with confetti.
   `photoreel.py` makes the stickers with every head the same size, finds each word in the voice, shortens the pauses, evens out the
   volume of each phrase and adds soft sound effects; the new `PhotoReel` template draws it in your colours and font. The guide
-  (`references/photo-reel.md`) has a prompt to make the six expressions in one go in an image generator. The globe needs three small
+  (`references/photo-reel.md`) has a prompt to make the expressions in an image generator. The globe needs three small
   free packages in the Remotion project (`d3-geo`, `topojson-client`, `world-atlas`).
 
 ## 2026-12-23 · version 2.30.1
