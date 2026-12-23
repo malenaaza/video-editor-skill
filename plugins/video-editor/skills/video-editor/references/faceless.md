@@ -1,7 +1,7 @@
 # A video with no one on camera
 
 Read this when the user wants a video without filming themselves: on-screen text, graphics, pictures and a voiceover.
-Animated characters that say a script are a different thing (the `puppet-video` plugin). AI video clips are in
+AI video clips are in
 `references/script.md`.
 
 ## Order

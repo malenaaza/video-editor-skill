@@ -16,10 +16,7 @@ On the repository page, click the gear next to **About** (top right):
 Then **Releases → Draft a new release**: tag `v2.21.0` on `main`, title `2.21.0`, and paste:
 
 ```
-Puppet videos are now their own plugin, and video-editor has a privacy page and a listing icon.
-
-If you make puppet videos, install the new plugin once and restart Claude Code:
-/plugin install puppet-video@malenaaza
+Video-editor has a privacy page and a listing icon.
 
 Since 2.20.0: the "What can you do?" menu shows all the explaining graphics, the instructions Claude reads on
 every edit are a fifth shorter, fillers are kept in the transcript however the language is written, and the

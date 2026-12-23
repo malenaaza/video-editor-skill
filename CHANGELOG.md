@@ -2,6 +2,13 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.30.1
+
+### Removed
+- **The puppet-video plugin.** This repository is now only about editing videos. If you had installed it, the copy on your
+  computer isn't kept up to date any more; to remove it: `/plugin uninstall puppet-video@malenaaza`. Its last version is in the
+  repository's history (2.30.0). Your settings in `~/.video-editor/` aren't touched, and the video editor works as before.
+
 ## 2026-12-23 · version 2.30.0
 
 ### Added

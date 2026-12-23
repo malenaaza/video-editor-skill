@@ -215,11 +215,8 @@ def story():
           P(L("In Claude Code, type these two commands one after the other:", "En Claude Code, escribe estos dos comandos, uno tras otro:")),
           C("/plugin marketplace add malenaaza/video-editor-skill"),
           C("/plugin install video-editor@malenaaza"),
-          P(L("Then <b>restart Claude Code</b>. If you also want puppet videos (animated characters that say a script, with no one on "
-              "camera), install the second plugin too:",
-              "Después <b>reinicia Claude Code</b>. Si también quieres vídeos con marionetas (personajes animados que dicen un guion, "
-              "sin nadie en cámara), instala además el segundo plugin:")),
-          C("/plugin install puppet-video@malenaaza"),
+          P(L("Then <b>restart Claude Code</b>.",
+              "Después <b>reinicia Claude Code</b>.")),
           P(L("The first time you ask for an edit, Claude runs a short setup:",
               "La primera vez que pides una edición, Claude hace una configuración breve:")),
           ]
