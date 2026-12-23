@@ -2,7 +2,7 @@
 
 Read this when the user wants a video with no one speaking, where they show their makeup (or a product, a routine) in
 many short takes. Nothing in it can be cut by words, so it is cut by the length and the movement of each take.
-Text on screen, captions, sound and export follow the usual steps; a video with a voiceover is `references/faceless.md`.
+Text on screen, captions, sound and export follow the usual steps.
 
 ## Order
 

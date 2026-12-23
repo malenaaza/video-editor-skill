@@ -2,7 +2,7 @@
 
 Read this when the user asks for a storyboard or a plan to approve, before a final export when a
 `build/storyboard.json` exists, and for **every new video**: one built from a script, a topic or graphics rather than
-trimmed from footage (`references/faceless.md`). For a new video, offer it in one line before the final render ("Do you
+trimmed from footage (the photo-reels skill). For a new video, offer it in one line before the final render ("Do you
 want to approve it scene by scene?") and make it unless they say no. A quick edit of footage nobody asked a storyboard
 for doesn't need one: don't add a step.
 

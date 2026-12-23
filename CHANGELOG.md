@@ -2,6 +2,22 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.35.0
+
+### Added
+- **Action scenes for the photo Reel**, like in a spy film. `helicopter`: the paper doll hangs over a city, a hand slips and it holds on again.
+  `lasers`: it comes down on a cable between laser beams and stops just above the floor. `countdown`: the timer runs down until a wire is cut
+  at 00:01. `mask`: its face stretches off like rubber, with another expression under it. `fuse`: a spark burns to your title,
+  which explodes; no doll needed.
+- **Each action scene has its own sound**, quiet under the voice: the rotor, the hiss and a soft boom, the hum of the lasers, a clock that ticks
+  faster and faster, and stretching rubber that snaps (`sfx/action.py`, made for this skill, free to use).
+- `paperdoll.py` takes poses that hang by their hands (`hang`, `slip`): the arms are made longer, so the hands show above the hair. It also
+  finds the collar when the arms are up in long sleeves or gloves of the same colour. The prompt for the action outfit is in the guide.
+
+### Removed
+- **Videos with no one on camera** (a voiceover over text and graphics): it was only a short guide, less finished than the rest. Its advice on
+  voices is now in the `photo-reels` skill. Graphics for explainers, voiceless "Get Ready With Me" videos and photo Reels work as before.
+
 ## 2026-12-23 · version 2.34.0
 
 ### Changed

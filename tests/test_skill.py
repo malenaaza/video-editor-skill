@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+import wave
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parent.parent
@@ -4424,6 +4425,30 @@ class SkillTest(unittest.TestCase):
             self.assertAlmostEqual(int(np.flatnonzero(flesh.any(axis=1))[-1]), info["neck"][1] + 0.07 * 945, delta=12)     # chin, no neck
             self.assertFalse((on & (a[..., 0] > 120) & (a[..., 1] < 100)).any())           # no clothes
             self.assertTrue((on & (a[..., 2] < 80)).sum() > 5000)                          # the hair stays
+        # hanging poses in one colour, sleeves and gloves too: standing, both arms up, one arm up
+        sheet = np.full((900, 1200, 3), 232, np.uint8)
+        for i, arms in enumerate(((), (-1, 1), (-1,))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 500), (x + foot * 27, 820), green, 44)
+                hand = (x + foot * 70, 90) if foot in arms else (x + foot * 85, 520)
+                cv2.line(sheet, (x + foot * 45, 335), hand, green, 28)
+                cv2.circle(sheet, hand, 20, green, -1)
+            cv2.rectangle(sheet, (x - 55, 320), (x + 55, 600), green, -1)
+            cv2.rectangle(sheet, (x - 25, 290), (x + 25, 330), green, -1)
+        cv2.imwrite(str(folder / "spy.png"), sheet)
+        run([sys.executable, "run.py", "spy.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses", "stand,hang,slip",
+             "--outfit", "spy"], cwd=folder)
+        spy = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["spy"]
+        self.assertEqual((len(spy["grips"]["hang"]), len(spy["grips"]["slip"]), spy["hands"]), (2, 1, []))
+        hair = int(np.flatnonzero((load("head-calm")[..., 3] > 128).any(axis=1))[0])
+        for pose in ("hang", "slip"):
+            on = load(f"doll-spy-{pose}")[..., 3] > 128
+            for gx, gy in spy["grips"][pose]:
+                self.assertTrue(on[round(gy) - 8:round(gy) + 9, round(gx) - 8:round(gx) + 9].all(), pose)              # the hand is there
+                self.assertGreater(abs(gx - info["neck"][0]), 200)                                                      # beside the hair
+                self.assertLess(gy, hair + 60)                                                                          # and by its top
+            self.assertTrue(on[info["neck"][1] + 6, info["neck"][0]], pose)                                             # the collar, not a hand
         with self.assertRaises(AssertionError) as c:
             run([*go, "stand,wave"], cwd=folder)
         self.assertIn("4 bodies found", str(c.exception))
@@ -4455,7 +4480,44 @@ class SkillTest(unittest.TestCase):
         change = props(kind="change", at="three", before={"outfit": "work", "label": "X"}, faces=["calm"])
         self.assertEqual((change["change"], change["before"]["outfit"], change["after"]["outfit"]), (2.0, "work", ""))
         self.assertEqual(props(kind="lift", close="three", outfit="work", faces=["calm"])["outfit"], "work")
-        for scene, message in (({"kind": "lift", "faces": ["calm"]}, '"close"'), ({"kind": "walk", "faces": ["other"]}, "no photo called"),
+        # the action scenes
+        doll["outfits"]["spy"] = {"poses": ["stand", "hang", "slip", "star"], "hands": [], "walk": [],
+                                  "grips": {"hang": [[158, 135], [602, 135]], "slip": [[158, 135]]}, "feet": {"star": 1176}}
+        fly = props(kind="helicopter", outfit="spy", slip="two", shout="A", faces=["calm", {"face": "happy", "say": "two"}])
+        self.assertEqual((fly["slip"], fly["grab"], [f["pose"] for f in fly["faces"]]), (1.0, 2.3, ["hang", "hang"]))
+        sounds = photoreel.scene_props({"kind": "helicopter", "says": "one two three four", "outfit": "spy", "faces": ["calm"]}, placed, assets, {}, "Scene 1")[1]
+        self.assertEqual(sounds, [("helicopter:6.00", 0.0, 0.26)])                                         # the rotor lasts the scene
+        script("sfx/action.py", "helicopter", "--seconds", "3", "--out", "rotor.wav", cwd=self.dir)
+        self.assertAlmostEqual(probe_audio(self.dir / "rotor.wav")[2], 3.0, places=2)
+        import numpy as np
+        with wave.open(str(self.dir / "rotor.wav")) as w:
+            loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float))[48000:96000].reshape(-1, 480).mean(axis=1)
+        beat = np.abs(np.fft.rfft(loud - loud.mean()))
+        self.assertIn(int(np.argmax(beat)), (11, 22))                                                       # 11 chops a second
+        sounds = photoreel.scene_props({"kind": "fuse", "says": "one two three four", "title": "T", "at": "three", "faces": ["other"]}, placed, assets, {}, "Scene 1")[1]
+        self.assertEqual(sounds[0], ("fuse:2.00", 0.0, 0.36))                                               # it burns until the word
+        script("sfx/action.py", "fuse", "--seconds", "2", "--out", "fuse.wav", cwd=self.dir)
+        with wave.open(str(self.dir / "fuse.wav")) as w:
+            loud = np.abs(np.frombuffer(w.readframes(w.getnframes()), "<i2").astype(float)).reshape(-1, 480).mean(axis=1)
+        self.assertEqual(int(np.argmax(np.diff(loud) > 3000)) + 1, 200)                                      # and the boom is on it
+        names = lambda **scene: [q[0] for q in photoreel.scene_props({"says": "one two three four", "faces": ["calm"], **scene}, placed, assets, {}, "Scene 1")[1]]
+        self.assertIn("lasers:6.00", names(kind="lasers", outfit="spy", stop="three"))
+        self.assertIn("ticking:2.90", names(kind="countdown", cut="four"))                                  # it stops when the wire is cut
+        self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6)):
+            script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
+            self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
+        lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
+        self.assertEqual((lasers["stop"], lasers["faces"][0]["pose"]), (2.0, "star"))
+        count = props(kind="countdown", cut="four", wires=["A", "B"], faces=["calm"])
+        self.assertEqual((count["cut"], count["seconds"]), (3.0, 10))
+        self.assertEqual(props(kind="mask", pull="two", under="happy", faces=["calm"])["pull"], 1.0)
+        self.assertEqual(props(kind="fuse", title="T", at="two", faces=["other"])["at"], 1.0)                # the photos, not the doll
+        for scene, message in (({"kind": "helicopter", "faces": [{"face": "calm", "pose": "stand"}]}, '"hang" pose'),
+                               ({"kind": "helicopter", "outfit": "spy", "shout": "A", "faces": ["calm"]}, '"slip"'),
+                               ({"kind": "mask", "pull": "two", "under": "other", "faces": ["calm"]}, "no face called"),
+                               ({"kind": "countdown", "cut": "two", "wires": ["A"], "faces": ["calm"]}, "two labels"),
+                               ({"kind": "lift", "faces": ["calm"]}, '"close"'), ({"kind": "walk", "faces": ["other"]}, "no photo called"),
                                ({"kind": "walk", "faces": [{"face": "calm", "pose": "dance"}]}, "no pose called"),
                                ({"kind": "drive", "stop": "STOP", "faces": ["calm"]}, '"brake"'),
                                ({"kind": "lift", "close": "two", "outfit": "party", "faces": ["calm"]}, "no outfit called"),
@@ -4563,9 +4625,9 @@ class SkillTest(unittest.TestCase):
         self.assertIn('it.kind === "orbit"', tsx)
         for kind in ("emoji", "tape", "pill", "cross", "checklist", "chat", "phone", "button"):
             self.assertIn(f'case "{kind}"', tsx)
-        faceless = (ROOT / "references" / "faceless.md").read_text("utf-8")
-        self.assertIn("about 4 seconds", faceless)                                     # short voice lines
-        self.assertIn("soft sound effects from the first", faceless)
+        voice = (PHOTO / "references" / "voice.md").read_text("utf-8")
+        self.assertIn("about 4 seconds", voice)                                     # short voice lines
+        self.assertIn("soft sound effects from the first", voice)
         self.assertIn("cutout-presenter.md", (PHOTO / "SKILL.md").read_text("utf-8"))
         try:
             from PIL import Image

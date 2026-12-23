@@ -1,6 +1,6 @@
 ---
 name: photo-reels
-description: Makes short Reels, TikToks and Shorts of the user without filming, from a few photos or AI pictures of them and their voice. Use when the user wants a Reel from their photos and a voice recording ("make a Reel with my 6 photos and my voice", "haz un Reel con mis fotos y mi voz"), wants to be a paper doll or cartoon with their real face ("make me a paper doll", "hazme en muñeca de papel") in a car, a lift, a video game, on a red carpet, crying or changing clothes, or wants to appear as a cut-out sticker presenter with a sticker for each idea. Also for the prompts that make the expressions or the doll's body in an image generator. Not for footage the user filmed, and not for a voiceover video where they don't appear; those are the video-editor skill, which comes in the same plugin.
+description: Makes short Reels, TikToks and Shorts of the user without filming, from a few photos or AI pictures of them and their voice. Use when the user wants a Reel from their photos and a voice recording ("make a Reel with my 6 photos and my voice", "haz un Reel con mis fotos y mi voz"), wants to be a paper doll or cartoon with their real face ("make me a paper doll", "hazme en muñeca de papel") in a car, a lift, a video game, on a red carpet, crying, changing clothes or in action scenes like a spy film (helicopter, lasers), or wants to appear as a cut-out sticker presenter with a sticker for each idea. Also for the prompts that make the expressions or the doll's body in an image generator. Not for footage the user filmed, and not for a voiceover video where they don't appear; those are the video-editor skill, which comes in the same plugin.
 ---
 
 # Photo Reels
@@ -18,8 +18,9 @@ Read the file before starting, not from memory: each one holds tested values, pr
 | A fast Reel of about 20 seconds from about 6 pictures and one voice file: a hook in huge letters, pictures dropping in, a freeze with their name, a flight round a globe, a chat, a call to action | `references/photo-reel.md` |
 | Themselves as a paper doll, their real face on a small drawn body, in any of its scenes | `references/photo-reel.md`, step 4 |
 | A longer talk-over Reel where their cut-out moves between paper backgrounds, with a sticker or card for each idea | `references/cutout-presenter.md` |
+| For any of them, before the voice is recorded or generated | `references/voice.md` |
 
-If they only say "a Reel with my photos", suggest the first, and one or two doll scenes that fit what they want to say. A filmed video, or a video with only a voiceover, is the video-editor skill: read `<editor>/SKILL.md` and go on there.
+If they only say "a Reel with my photos", suggest the first, and one or two doll scenes that fit what they want to say. A filmed video is the video-editor skill: read `<editor>/SKILL.md` and go on there.
 
 ## Before starting
 
@@ -48,6 +49,7 @@ Show this when the user asks what you can do, in their language:
 
 - **A Reel from your pictures and voice:** a hook in huge letters, your pictures dropping in, a freeze with your name, you flying round a globe, a chat that types, and a call to action with your handle, in your colours and font
 - **You as a paper doll:** walking in and waving · driving past signs with your points, then braking · shut in a lift · on a red carpet · crying until you float · buried in comments · jumping over your tips in a video game · changing clothes in a spin
+- **You in a spy film:** hanging from a helicopter · coming down between lasers · cutting the wire at 00:01 · pulling off a mask · a burning fuse that explodes into your title
 - **You as a cut-out presenter:** a sticker or card for each idea, a checklist, a chat, things circling you or you circling a globe
 - **The prompts** to make your expressions and the doll's body in an image generator, if you only have one or two photos
 

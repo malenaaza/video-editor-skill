@@ -11,13 +11,13 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 <img width="1080" height="960" alt="cover-before-after" src="https://github.com/user-attachments/assets/63d6c838-5fdb-4293-abb4-8a602d206b84" />
 
 
-Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: a partir de un guion con tu voz, o de unas pocas fotos tuyas.
+Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: Reels a partir de unas pocas fotos tuyas y tu voz.
 
 Instala **dos skills**, y Claude elige la adecuada según lo que pidas:
 
 | Skill | Para | Di algo como |
 |---|---|---|
-| `video-editor` | Vídeos que grabas, y voz en off sin nadie en cámara | "edita este vídeo para Reels" |
+| `video-editor` | Vídeos que grabas | "edita este vídeo para Reels" |
 | `photo-reels` | Reels hechos con fotos tuyas y tu voz | "haz un Reel con mis 6 fotos y mi voz", "hazme en muñeca de papel" |
 
 Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
@@ -65,11 +65,11 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 - Un Reel de 20 segundos con seis imágenes tuyas y tu voz: un gancho en letras enormes, un congelado con tu nombre, tú en una avioneta alrededor de un globo que gira, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente
 - Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado: entra andando y saluda, conduce entre carteles con tus ideas y frena, se queda encerrada en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus consejos en un videojuego o cambia de ropa girando
+- Tú en una película de espías: colgada de un helicóptero hasta que se te resbala una mano, bajando entre láseres, cortando el cable a 00:01, quitándote una máscara de goma con otra de tus caras debajo, o una mecha que arde y explota en tu título
 - Tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
 
-### Vídeos sin nadie en cámara
+### Vídeos sin voz
 
-- Vídeos sin nadie en cámara: a partir de un guion que apruebas, con tu voz (grabada o clonada) o una que elijas, texto animado, gráficos e imágenes al ritmo de la voz
 - Vídeos sin voz, hechos de muchas tomas cortas ("Get Ready With Me"): cada toma se recorta a 3 segundos como máximo, quedándose con el momento de más movimiento, y el vídeo abre con la última toma (el look terminado) como gancho
 
 ### Gráficos para explicaciones y vídeos de IA

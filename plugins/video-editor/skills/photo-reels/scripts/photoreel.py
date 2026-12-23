@@ -33,7 +33,7 @@ spec.json:
 turning globe (`"hold"`: seconds after the words, 2). "chat": the request typed, and the answer
 (`"who"`: the name on the window, Claude). "cta": three lines, the middle one big, and a `handle` over them if you give it one.
 
-With a paper doll (paperdoll.py, run after prepare with the same --to) there are four more kinds; in their `faces`, "pose" picks the body:
+With a paper doll (paperdoll.py, run after prepare with the same --to) there are more kinds; in their `faces`, "pose" picks the body:
 
      {"kind": "walk", "says": "...", "title": "optional", "at": "word", "faces": ["smiling", {"face": "talking", "pose": "point", "say": "word"}]},
      {"kind": "drive", "says": "...", "signs": [{"text": "SIN CORTAR", "say": "word"}, {"text": "SIN PROGRAMA", "say": "word"}],
@@ -56,6 +56,20 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
 fall on it up to the eyes. "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
 "change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
 doll scene takes "outfit".
+
+     {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
+     {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
+     {"kind": "countdown", "says": "...", "seconds": 59, "cut": "word", "wires": ["HOY", "MAÑANA"], "win": "¡PUBLICADO!",
+      "faces": ["worried", {"face": "laughing", "say": "word"}]},
+     {"kind": "mask", "says": "...", "pull": "word", "under": "laughing", "title": "¡SORPRESA!", "faces": ["talking"]},
+     {"kind": "fuse", "says": "...", "title": "MISIÓN REEL", "at": "word", "faces": ["surprised", "worried", "smiling"]}
+
+"helicopter": it hangs from a helicopter over a city; at `slip` one hand lets go, with `shout`, and it holds on again at `grab` (1.3 s later
+when left out), with the sound of the rotor under the voice. The outfit needs the poses "hang" and "slip". "lasers": it comes down on a cable between laser beams and stops just above the
+floor at `stop` (pose "star"; give another in `faces` if the outfit has none). "countdown": a timer runs from `seconds` and stops at 00:01
+when the first of the two `wires` is cut, at `cut`; `win` is the word over it. "mask": the first face stretches off like rubber from `pull`
+and the face `under` it appears. "fuse": a spark burns along a fuse under a glimpse of each face, and `title` explodes at `at`, with the hiss and a soft boom; it uses the
+photos, so it needs no doll.
 "hold" on any scene adds time after its words. Needs FFmpeg and numpy (prepare: numpy, scipy and Pillow, the cutout environment).
 """
 import argparse
@@ -82,10 +96,10 @@ W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
 HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "game": 1.3,
-        "change": 0.9}
+        "change": 0.9, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "game": "stand",
-        "change": "stand"}      # the scenes of the paper doll, and their usual pose
+        "change": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -534,6 +548,52 @@ def scene_props(scene, placed, assets, spec, where):
         if worn[0] == worn[1]:
             sys.exit(f'{where}: "before" and "after" need different outfits.')
         sfx += [("whoosh", out["change"] - 0.1, 0.45), ("sparkle", out["change"] + 0.25, 0.4)]
+    elif kind == "helicopter":
+        grips = wearing(worn[0]).get("grips", {})
+        if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):
+            sys.exit(f'{where}: this outfit has no "hang" pose with both hands up' + (' and "slip" pose with one' if scene.get("slip") else "")
+                     + ": see the action outfit in photo-reel.md, and run paperdoll.py again.")
+        for f in out["faces"]:
+            f["pose"] = "hang"
+        out["slip"] = round(moment(words, scene["slip"], where), 3) if scene.get("slip") else None
+        out["shout"] = scene.get("shout", "")
+        if out["shout"] and out["slip"] is None:
+            sys.exit(f'{where}: "shout" is shown when a hand slips: say when with "slip".')
+        sfx = [(f"helicopter:{b - a:.2f}", a, 0.26)]                # the rotor, under the whole scene
+        if out["slip"] is not None:
+            out["grab"] = round(said("grab", min(out["slip"] + 1.3, b - 0.4)), 3)
+            if out["grab"] - out["slip"] < 0.7:
+                print(f'WARN {where}: the hand holds on again after {out["grab"] - out["slip"]:.1f} s: leave 0.7 s or more, or raise "hold".')
+            sfx += [("whoosh", out["slip"], 0.45), ("pop", out["grab"], 0.4)] + ([("pop", out["slip"] + 0.14, 0.35)] if out["shout"] else [])
+    elif kind == "lasers":
+        out["stop"] = round(moment(words, need("stop"), where), 3)
+        out["title"] = scene.get("title", "")
+        if out["stop"] - a < 0.9:
+            print(f'WARN {where}: only {out["stop"] - a:.1f} s to come down between the lasers: use a later word for "stop".')
+        sfx = [(f"lasers:{b - a:.2f}", a, 0.13), ("whoosh-soft", a + 0.3, 0.35), ("pop-soft", out["stop"], 0.5)] + ([("pop", out["stop"] + 0.4, 0.35)] if out["title"] else [])
+    elif kind == "mask":
+        out["pull"], out["under"] = round(moment(words, need("pull"), where), 3), need("under")
+        if out["under"] not in names:
+            sys.exit(f'{where}: there is no face called "{out["under"]}" (there are: {", ".join(names)}).')
+        out["title"] = scene.get("title", "")
+        if b - out["pull"] < 1.5:
+            print(f'WARN {where}: only {b - out["pull"]:.1f} s are left after the mask starts to come off: raise "hold".')
+        sfx += [("rubber:0.42", out["pull"], 0.4), ("whoosh", out["pull"] + 0.6, 0.3), ("sparkle", out["pull"] + 0.6, 0.4)] + ([("pop", out["pull"] + 0.75, 0.35)] if out["title"] else [])
+    elif kind == "countdown":
+        out["cut"] = round(moment(words, need("cut"), where), 3)
+        out["wires"], out["seconds"], out["win"] = scene.get("wires") or ["", ""], int(scene.get("seconds", 10)), scene.get("win", "")
+        if len(out["wires"]) != 2:
+            sys.exit(f'{where}: "wires" are two labels: the one that is cut, and the other.')
+        if not 2 <= out["seconds"] <= 59:
+            sys.exit(f'{where}: "seconds" goes from 2 to 59.')
+        ticks = max(0.3, out["cut"] - a - 0.1)
+        sfx += [(f"ticking:{ticks:.2f}", a + 0.1, 0.3), ("shutter", out["cut"], 0.45), ("sparkle", out["cut"] + 0.35, 0.4)]
+    elif kind == "fuse":
+        out["title"], out["at"] = need("title"), round(moment(words, need("at"), where), 3)
+        if out["at"] - a < 0.8:
+            print(f'WARN {where}: the fuse burns for only {out["at"] - a:.1f} s: use a later word for "at".')
+        burns = max(0.3, out["at"] - a)
+        sfx = [(f"fuse:{burns:.2f}", a, 0.36), ("sparkle", a + burns + 0.25, 0.25)]
     elif kind == "cta":
         lines = need("lines")
         if len(lines) != 3:

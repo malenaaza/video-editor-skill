@@ -16,7 +16,7 @@ spec.json (times are seconds; every picture path is inside the Remotion project'
            "items": [{"kind": "button", "text": "Follow", "doneText": "Following", "doneIn": 1.5, "x": 330, "y": 880}]}}
 
 A scene has one voice file per line (`lines`; several files in one scene are separated by `sub_gap`, scenes by `gap`).
-Keep each line to about 4 seconds: a long generated line sounds like gasping (references/faceless.md of video-editor). Each item shows
+Keep each line to about 4 seconds: a long generated line sounds like gasping (references/voice.md). Each item shows
 at `at` (seconds from the start of its scene) or when a word is said: `say` is a pattern searched in the words of its
 scene (`"last": true` takes the last match, `"offset"` adds seconds). A checklist row, `{"text": ..., "say": ...}`,
 works the same way. Item kinds are in StickerReel.tsx: emoji, tape, pill, text, cross, checklist, chat, phone, button, orbit.
@@ -40,9 +40,9 @@ under the voice with a very quiet room tone so the gaps aren't digital silence. 
 `speech` environment's Python, as for transcribe.py.
 """
 import argparse
+import importlib.util
 import array
 import json
-import math
 import re
 import subprocess
 import sys
@@ -215,7 +215,6 @@ def wav_peak(path):
 
 
 def typing_wav(msg, out):
-    import importlib.util
     spec = importlib.util.spec_from_file_location("skill_typing", SFX / "typing.py")
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
@@ -252,6 +251,14 @@ def mix(files, sfx, total, voice_out, audio_out, work):
         if name.startswith("typing:"):
             p = Path(work) / f"typing-{len(wavs)}.wav"
             typing_wav(name[7:], p)
+            wavs[name], peaks[name] = p, 0.0
+        elif ":" in name:                                           # "helicopter:5.5", "fuse:2.1": made as long as the scene needs
+            maker, seconds = name.split(":")
+            made = importlib.util.spec_from_file_location("skill_action", SFX / "action.py")
+            module = importlib.util.module_from_spec(made)
+            made.loader.exec_module(module)
+            p = Path(work) / f"{maker}-{len(wavs)}.wav"
+            module.write(p, maker, float(seconds))
             wavs[name], peaks[name] = p, 0.0
         else:
             wavs[name] = SFX / f"{name}.wav"
