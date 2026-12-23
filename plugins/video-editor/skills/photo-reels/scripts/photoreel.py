@@ -48,6 +48,8 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
 
      {"kind": "tears", "says": "...", "cry": "word", "faces": ["talking", {"face": "worried", "say": "word"}]},
      {"kind": "pile", "says": "...", "start": "word", "items": ["SKILL", "¡YO!", "heart", "envelope"], "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "folders", "says": "...", "folders": [{"text": "GRABACIONES", "say": "word", "items": ["clip", "clip"]}, {"text": "EXPORTADOS", "say": "word",
+      "items": ["reel"], "out": true}], "faces": ["talking", {"face": "smiling", "say": "word"}]},
      {"kind": "vanity", "says": "...", "points": [{"text": "ME GUSTA", "say": "word", "item": "cream", "mark": "yes"}, {"text": "NO ME GUSTA", "say": "word", "item": "serum", "mark": "no"}],
       "faces": ["talking", {"face": "smiling", "say": "word"}]},
      {"kind": "game", "says": "...", "obstacles": [{"text": "EL GUION", "say": "word"}, {"text": "LA LUZ", "say": "word"}], "title": "¡NIVEL SUPERADO!", "at": "word",
@@ -56,7 +58,11 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
       "faces": ["talking", {"face": "laughing", "say": "word"}]}
 
 "tears": from `cry` it cries fountains, the water rises and it floats in a rubber ring. "pile": from `start`, messages, hearts and envelopes
-fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish". "vanity": it sits at a
+fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish", or video files, when they are
+written like one ("final_v2.mp4"). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on its cover, SKILL).
+"folders": two to four folders on a desk; at its word (`say`) each one opens and up to four `items` drop in: "clip" (a raw recording), "photo",
+"logo", "reel" (a finished video), a product, or a short text; {"item": "logo", "say": "word"} waits for its word. With `"out": true` they jump out.
+"vanity": it sits at a
 dressing table with a lit mirror, and at each of the `points` one of those products jumps up with its text and a `mark` (yes, no or ask). "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
 "change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
 doll scene takes "outfit".
@@ -99,11 +105,12 @@ sys.stdout.reconfigure(encoding="utf-8")
 W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
-HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "vanity": 0.9, "game": 1.3,
+HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "vanity": 0.9, "folders": 1.0, "game": 1.3,
         "change": 0.9, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
+THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
 PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish")                       # drawn in PhotoReel.tsx
-DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "game": "stand",
+DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "folders": "stand", "game": "stand",
         "change": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
@@ -536,12 +543,41 @@ def scene_props(scene, placed, assets, spec, where):
     elif kind == "pile":
         out["start"] = round(said("start", a + 0.3), 3)
         out["items"] = scene.get("items") or ["heart", "envelope"]
-        if b - out["start"] < 1.8:
-            print(f'WARN {where}: only {b - out["start"]:.1f} s are left for everything to fall: raise "hold" or use an earlier word.')
-        long = [i for i in out["items"] if len(i) > 14]
+        out["sweep"] = round(said("sweep", 0), 3) if scene.get("sweep") else None
+        out["book"] = scene.get("book", "SKILL")
+        end = b if out["sweep"] is None else out["sweep"] + 0.6
+        if end - out["start"] < 1.8:
+            print(f'WARN {where}: only {end - out["start"]:.1f} s are left for everything to fall: raise "hold" or use an earlier word.')
+        long = [i for i in out["items"] if len(i) > (24 if re.search(r"\.\w{2,4}$", i) else 14)]
         if long:
             print(f'WARN {where}: "{long[0]}" is long for a falling message: 14 characters or fewer read best.')
         sfx += [("pop-soft", out["start"] + 0.35 + i * (b - out["start"] - 0.9) / 6, 0.32) for i in range(6)]
+        if out["sweep"] is not None:
+            if b - out["sweep"] < 1:
+                print(f'WARN {where}: the manual is seen for less than a second: raise "hold" or use an earlier word for "sweep".')
+            sfx += [("whoosh", out["sweep"] + 0.08, 0.5), ("sparkle", out["sweep"] + 0.4, 0.3)]
+    elif kind == "folders":
+        listed = need("folders")
+        if not 2 <= len(listed) <= 4:
+            sys.exit(f"{where}: two to four folders.")
+        out["folders"], times = [], []
+        for d in listed:                    # each word is looked for after the one before: "three folders. One... Three..."
+            times.append(round(moment([w for w in words if not times or w[1] > times[-1]], d["say"], where), 3))
+            out["folders"].append({"text": d["text"], "at": times[-1], "out": bool(d.get("out"))})
+        for d, asked, end in zip(out["folders"], listed, times[1:] + [b]):
+            things = asked.get("items") or (["reel"] if d["out"] else ["clip", "photo"])
+            if len(things) > 4:
+                sys.exit(f'{where}: the folder "{d["text"]}" has room for four things.')
+            if end - d["at"] < 1.2:
+                print(f'WARN {where}: the folder "{d["text"]}" is open for only {end - d["at"]:.1f} s: 1.2 s or more reads best.')
+            step = min(0.55, max(0.12, (end - d["at"] - 1.0) / len(things)))
+            d["until"] = end
+            d["items"] = [{"what": w, "at": round(moment([q for q in words if d["at"] <= q[1] < end], w["say"], where) if isinstance(w, dict) and w.get("say") else d["at"] + 0.45 + i * step, 3)}
+                          for i, w in enumerate(things)]
+            for q in d["items"]:
+                q["what"] = q["what"]["item"] if isinstance(q["what"], dict) else q["what"]
+            sfx += [("whoosh-soft", d["at"], 0.35)] + [("pop" if d["out"] else "pop-soft", q["at"] + (0.05 if d["out"] else 0.4), 0.36) for q in d["items"]]
+        sfx += [("pop-soft", a + 0.4 + i * 0.2, 0.34) for i in range(len(listed))]
     elif kind == "vanity":
         out["points"] = []
         for i, p in enumerate(need("points")):

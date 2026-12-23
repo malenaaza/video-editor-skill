@@ -903,12 +903,12 @@ def story():
               "tú dando la vuelta a un globo en avioneta, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente. Di "
               "<b>\"haz un Reel con mis 6 fotos y mi voz\"</b>. Apruebas el guion, le das a Claude un solo audio con todo y ves imágenes de "
               "muestra antes del vídeo final. Si solo tienes una o dos fotos, pídele a Claude el prompt que crea las seis expresiones.")),
-          P(L("<b>You as a paper doll.</b> Your real face, big, on a small drawn body that walks in, drives past signs with your points, gives its verdict at a dressing table, gets shut "
+          P(L("<b>You as a paper doll.</b> Your real face, big, on a small drawn body that walks in, drives past signs with your points, gives its verdict at a dressing table, fills folders with what you name, gets shut "
               "in a lift, walks a red carpet, cries until it floats, disappears under your comments, jumps over your tips in a video game or "
               "changes clothes in a spin. Say <b>\"make me a paper doll\"</b>: Claude gives you the prompt for the body, you make it in an "
               "image generator with the clothes you like, and Claude puts your face on it and shows you before going on.",
               "<b>Tú en muñeca de papel.</b> Tu cara real, grande, sobre un cuerpo pequeño dibujado que entra andando, conduce entre carteles con tus "
-              "ideas, da su veredicto en un tocador, se queda encerrado en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus "
+              "ideas, da su veredicto en un tocador, llena carpetas con lo que nombras, se queda encerrado en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus "
               "consejos en un videojuego o cambia de ropa girando. Di <b>\"hazme en muñeca de papel\"</b>: Claude te da el prompt del "
               "cuerpo, lo creas en un generador de imágenes con la ropa que quieras, y Claude le pone tu cara y te la enseña antes de seguir.")),
           P(L("<b>You in a spy film.</b> Hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, "

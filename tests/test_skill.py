@@ -4477,6 +4477,18 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(props(kind="pile", start="three", faces=["calm"])["start"], 2.0)
         table = props(kind="vanity", points=[{"text": "YES", "say": "two", "item": "cream"}, {"text": "NO", "say": "three", "mark": "no"}], faces=["calm"])
         self.assertEqual([(p["at"], p["item"], p["mark"]) for p in table["points"]], [(1.0, "cream", "yes"), (2.0, "cream", "no")])
+        self.assertIsNone(props(kind="pile", start="one", faces=["calm"])["sweep"])
+        swept = props(kind="pile", start="one", sweep="four", items=["final_v2.mp4"], faces=["calm"])
+        self.assertEqual((swept["sweep"], swept["book"]), (3.0, "SKILL"))
+        # "three" is said twice: the folder takes the one after the folder before it, and so do the things that go in
+        again = {"words": [[w, i * 2.0, i * 2.0 + 0.5] for i, w in enumerate("three folders one raw two three done".split())], "from": 0.0, "to": 16.0}
+        desk = {"kind": "folders", "faces": ["calm"], "folders": [{"text": "RAW", "say": "one", "items": ["clip", {"item": "eh", "say": "raw"}]},
+                {"text": "B-ROLL", "say": "two"}, {"text": "DONE", "say": "three", "items": [{"item": "reel", "say": "done"}], "out": True}]}
+        filed = photoreel.scene_props(desk, again, assets, {}, "Scene 1")[0]["folders"]
+        self.assertEqual([(d["at"], d["until"], d["out"]) for d in filed], [(4.0, 8.0, False), (8.0, 10.0, False), (10.0, 16.0, True)])
+        self.assertEqual((filed[0]["items"][1], filed[2]["items"]), ({"what": "eh", "at": 6.0}, [{"what": "reel", "at": 12.0}]))
+        with self.assertRaises(SystemExit):
+            photoreel.scene_props({**desk, "folders": desk["folders"][:1]}, again, assets, {}, "Scene 1")
         asked = {"kind": "hook", "says": "one two three four", "title": "ONE\nTWO?", "until": "three", "icon": "cream", "faces": ["other"]}
         out, sounds = photoreel.scene_props({**asked, "cross": False}, placed, assets, {}, "Scene 1")
         self.assertIsNone(out["cross"])                                                                     # a question isn't crossed out
@@ -4485,6 +4497,9 @@ class SkillTest(unittest.TestCase):
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
         for top in re.findall(r"<Captions [^>]*?top=\{(\d+)\}", drawn):
             self.assertGreaterEqual(int(top), 236)                                                          # under Instagram's menu
+        self.assertIn("left: p.x + round, top: y", drawn)                                                   # falling things go round the face
+        for thing in photoreel.THINGS:
+            self.assertIn(f"  {thing}: (k", drawn)
         for product in ("lipstick", "cream", "perfume", "serum", "polish"):
             self.assertIn(f"  {product}: (k, n) =>", drawn)
             self.assertIn(f'"{product}"', (PHOTO_SCRIPTS / "photoreel.py").read_text("utf-8"))

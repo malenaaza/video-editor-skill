@@ -105,8 +105,9 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 | `lift` | Something there is no way out of | The doors close on a worried face with a ding and a thud; a shout and knocks come from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
 | `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
-| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish` |
+| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish`; or video files (`final_v2.mp4`). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on the cover) |
 | `vanity` | An opinion on products, or two to four short points about beauty | It sits at a dressing table with a lit mirror; at each word a product jumps up with its text and a tick, a cross or a question mark |
+| `folders` | How you organise something: two to four places and what goes in each | Folders land on a desk in front of it; at its word each one opens and up to four things drop in (`clip`, `photo`, `logo`, `reel`, a product or a short text), each on its own word if you give one; with `"out": true` they jump out |
 | `game` | Two to four steps or tips | It jumps over each one at its word and wins a coin; `title` ends the level at the `at` word |
 | `change` | "Me at work, me at home" | It spins at the `at` word into the other clothes, each with its label |
 

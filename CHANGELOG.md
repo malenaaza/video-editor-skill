@@ -2,6 +2,14 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.37.0
+
+### Added
+- **Folders in the photo Reel** (`folders`): two to four folders land on a desk in front of the paper doll. Each opens at its word and fills with
+  what you name (a raw clip, a photo, a logo, a product), or a finished video jumps out of it.
+- **A pile of video files, swept away:** the falling things of `pile` can be files ("final_v2.mp4"), and at the `sweep` word a big manual lands
+  and throws them all out, for "until I found this".
+
 ## 2026-12-23 · version 2.36.0
 
 ### Added
