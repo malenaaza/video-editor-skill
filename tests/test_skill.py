@@ -4475,6 +4475,8 @@ class SkillTest(unittest.TestCase):
         tears = props(kind="tears", cry="two", faces=["calm"])
         self.assertTrue(tears["cry"] == 1.0 < tears["ring"] < 6.0)
         self.assertEqual(props(kind="pile", start="three", faces=["calm"])["start"], 2.0)
+        table = props(kind="vanity", points=[{"text": "YES", "say": "two", "item": "cream"}, {"text": "NO", "say": "three", "mark": "no"}], faces=["calm"])
+        self.assertEqual([(p["at"], p["item"], p["mark"]) for p in table["points"]], [(1.0, "cream", "yes"), (2.0, "cream", "no")])
         asked = {"kind": "hook", "says": "one two three four", "title": "ONE\nTWO?", "until": "three", "icon": "cream", "faces": ["other"]}
         out, sounds = photoreel.scene_props({**asked, "cross": False}, placed, assets, {}, "Scene 1")
         self.assertIsNone(out["cross"])                                                                     # a question isn't crossed out

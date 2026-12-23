@@ -595,6 +595,52 @@ const Pile: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
+// A dressing table: at its word, a product jumps up beside the face and gets a verdict.
+const MARKS: Record<string, [string, string]> = { yes: ["#2fae7b", "M-26 2 L-8 22 L28 -20"], no: ["#e5405e", "M-20 -20 L20 20 M20 -20 L-20 20"], ask: ["#f0a52e", "M-14 -12 Q-14 -30 2 -30 Q20 -30 20 -12 Q20 0 2 6 L2 12 M2 28 L2 29"] };
+const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), TOP = 1330, points = s.points as { text: string; at: number; item: string; mark: string }[];
+  const wood = tint(k.accent, 24), bulbs = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [[132, 470 + i * 150], [948, 470 + i * 150]]), ...[0, 1, 2, 3, 4].map((i) => [240 + i * 150, 372])];
+  const row: [string, number, number][] = [["perfume", 84, 0], ["lipstick", 196, 1], ["cream", 330, 1], ["serum", 762, 1], ["polish", 872, 0], ["perfume", 992, 1]];
+  const halves = (text: string) => {
+    const w = text.split(" ");
+    if (text.length < 10 || w.length < 2) return [text];
+    const cuts = w.slice(1).map((_, i) => [w.slice(0, i + 1).join(" "), w.slice(i + 1).join(" ")]);
+    return cuts.sort((a, b) => Math.max(a[0].length, a[1].length) - Math.max(b[0].length, b[1].length))[0];
+  };
+  return (
+    <AbsoluteFill style={{ background: `repeating-linear-gradient(90deg,${tint(k.accent, 15)} 0 72px,${tint(k.accent, 9)} 72px 144px)` }}>
+      <div style={{ position: "absolute", left: 90, top: 330, width: 900, height: 1030, borderRadius: "120px 120px 20px 20px", background: "#fff", border: `9px solid ${LINE}`, boxSizing: "border-box" }} />
+      <div style={{ position: "absolute", left: 180, top: 420, width: 720, height: 930, borderRadius: "70px 70px 0 0", border: `7px solid ${LINE}`, boxSizing: "border-box", background: "linear-gradient(125deg,#dff1f6 0 22%,#f4fbfd 22% 34%,#dff1f6 34% 42%,#f4fbfd 42% 47%,#d5ebf2 47%)" }} />
+      <svg width="1080" height="1920" style={{ position: "absolute" }}>
+        {bulbs.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r={46 + 4 * Math.sin(t * 2 + i)} fill="#ffe9a8" opacity=".5" /><circle cx={x} cy={y} r="25" fill="#fff6d2" stroke={LINE} strokeWidth="6" /></g>)}
+      </svg>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={1690} size={0.94} shadow={false} {...alive(s, t, f)} />
+      <svg width="1080" height="1920" style={{ position: "absolute" }}>
+        <g stroke={LINE} strokeWidth="9" strokeLinejoin="round">
+          <rect x="40" y={TOP + 40} width="1000" height="620" fill={wood} />
+          {[[80, 420], [580, 420]].map(([x, w], i) => [0, 1].map((r) => <g key={`${i}${r}`}><rect x={x} y={TOP + 84 + r * 232} width={w} height="200" rx="22" fill="#fff" /><circle cx={x + w / 2} cy={TOP + 184 + r * 232} r="24" fill="#f3cf7a" /></g>))}
+          <rect x="6" y={TOP} width="1068" height="54" rx="20" fill="#fff" />
+        </g>
+      </svg>
+      {row.map(([what, x, n], i) => <div key={i} style={{ position: "absolute", left: x - 80, top: TOP - 132 }}><Product what={what} k={k} n={n} high={160} /></div>)}
+      {points.map((p, i) => {
+        const next = points[i + 2]?.at ?? s.to + 9, up = pop(t, p.at, 11, 150) * (1 - ramp(t, next - 0.12, next + 0.12));     // it stays until its side is needed
+        if (t < p.at || up < 0.02) return null;
+        const x = i % 2 ? 854 : 226, lines = halves(p.text), size = Math.min(...lines.map((l) => fit(l, 316, 74))), [color, path] = MARKS[p.mark];
+        return (
+          <div key={i} style={{ position: "absolute", left: x - 182, top: 700, width: 364, transformOrigin: "50% 620px", transform: `translateY(${(1 - up) * 420}px) scale(${0.25 + 0.75 * up}) rotate(${(i % 2 ? 4 : -4) + Math.sin(t * 3 + i) * 1.5}deg)` }}>
+            <div style={{ display: "flex", justifyContent: "center", filter: EDGE }}><Product what={p.item} k={k} n={i} high={330} /></div>
+            <div style={{ position: "relative", marginTop: -6, background: "#fff", border: `9px solid ${color}`, borderRadius: 34, padding: "18px 14px 20px", display: "flex", flexDirection: "column", alignItems: "center", boxShadow: "0 10px 20px rgba(60,20,50,.25)" }}>
+              {lines.map((l, j) => <div key={j} style={{ ...k.font, fontSize: size, lineHeight: 1.06, color: k.ink, whiteSpace: "nowrap" }}>{l}</div>)}
+              <svg width="104" height="104" viewBox="-52 -52 104 104" style={{ position: "absolute", right: i % 2 ? undefined : -14, left: i % 2 ? -14 : undefined, top: -78, transform: `scale(${pop(t, p.at + 0.18, 9, 220)})` }}><circle r="44" fill={color} stroke="#fff" strokeWidth="8" /><path d={path} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>
+            </div>
+          </div>
+        );
+      })}
+      <Captions words={s.words} t={t} k={k} top={200} size={88} />
+    </AbsoluteFill>
+  );
+};
 const Game: React.FC<SceneProps> = ({ s, t, k }) => {
   const f = faceNow(s, t), V = 700, X = 350, GROUND = 1470, size = 0.56, W0 = s.win as number, done = t >= W0, slow = 0.3;
   const gone = (q: number) => q < W0 ? V * (q - s.from) : V * (W0 - s.from) + V * (Math.min(q - W0, slow) - Math.min(q - W0, slow) ** 2 / (2 * slow));
@@ -844,7 +890,7 @@ const Fuse: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
-const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, game: Game, change: Change, helicopter: Helicopter, lasers: Lasers, mask: Mask, countdown: Countdown, fuse: Fuse };
+const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, game: Game, change: Change, helicopter: Helicopter, lasers: Lasers, mask: Mask, countdown: Countdown, fuse: Fuse };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();

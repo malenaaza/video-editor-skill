@@ -7,6 +7,8 @@ What each update of the video-editor skill brings. Newest first.
 ### Added
 - **Beauty products in the photo Reel:** lipsticks, creams, perfumes, serums and nail polish, drawn without a brand, fall on the paper doll
   (`"items": ["lipstick", "cream"]` in a `pile` scene), or one of them is the picture in the hook.
+- **A dressing table** (`vanity`): the paper doll sits at a lit mirror, and at each word a product jumps up with your text and a tick, a cross or
+  a question mark.
 - The hook's title can have two lines, and its picture can stay without being crossed out (`"cross": false`), for a question.
 - A whole phrase said after the freeze is captioned, for people who watch without sound.
 
