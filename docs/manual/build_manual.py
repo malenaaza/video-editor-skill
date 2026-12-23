@@ -145,14 +145,14 @@ def story():
     toc.levelStyles = [toc1]
     s += [P(L("Contents", "Contenido"), h1plain), toc, Spacer(1, 8),
           box(L("New in version ", "Novedades de la versión ") + VERSION, [
-              L("<b>Two skills in one install</b>, for videos you film and Reels from your photos · <b>you as a paper doll</b>, your real face on a small drawn body, walking, driving, in a lift or on a red carpet · a <b>Reel from six pictures and your voice</b> · <b>things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
+              L("<b>You in a spy film</b>: helicopter, lasers, countdown, mask, fuse · <b>two skills in one install</b>, for videos you film and Reels from your photos · <b>you as a paper doll</b>, your real face on a small drawn body, walking, driving, in a lift or on a red carpet · a <b>Reel from six pictures and your voice</b> · <b>things circling you</b> (the orbit effect), or your cut-out circling a globe · your look <b>changes on a finger snap</b> · <b>open on the result, then rewind</b> · <b>freeze</b> with your name popping in · <b>clones</b> of you · <b>AI clips made on your own computer</b> with ComfyUI, for free and optional · retouch masks "
                 "<b>faster</b>, the same to the pixel · "
                 "A <b>storyboard</b> you approve scene by scene, as a table or a page you open in your browser · editing "
                 "<b>like another video</b>, with the pace measured · <b>quicker changes</b>: only what changed is redone, and you can "
                 "preview one stretch · the slow <b>retouch step comes last</b> · one <b>export check</b> that names what to fix · "
                 "retouch masks built on <b>several cores</b> · graphics, emojis and sound effects placed <b>on the exact word</b> they belong to · "
                 "<b>notes on a stretch</b> of the video (change, cut, keep, question) · graphics <b>checked against your face</b> · <b>you as a cut-out sticker presenter</b>, made from photos, with soft sound effects · short voice lines.",
-                "<b>Dos skills en una instalación</b>, para vídeos que grabas y Reels con tus fotos · <b>tú en muñeca de papel</b>, tu cara real sobre un cuerpo pequeño dibujado, andando, conduciendo, en un ascensor o en una alfombra roja · un <b>Reel con seis imágenes tuyas y tu voz</b> · <b>cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
+                "<b>Tú en una película de espías</b>: helicóptero, láseres, cuenta atrás, máscara, mecha · <b>dos skills en una instalación</b>, para vídeos que grabas y Reels con tus fotos · <b>tú en muñeca de papel</b>, tu cara real sobre un cuerpo pequeño dibujado, andando, conduciendo, en un ascensor o en una alfombra roja · un <b>Reel con seis imágenes tuyas y tu voz</b> · <b>cosas que giran a tu alrededor</b> (el efecto órbita), o tu recorte girando alrededor de un globo · tu look <b>cambia con un chasquido de dedos</b> · <b>abrir con el resultado y rebobinar</b> · la imagen se <b>congela</b> y aparece tu nombre · <b>clones</b> tuyos · <b>Clips de IA hechos en tu propio ordenador</b> con ComfyUI, gratis y opcional · máscaras de retoque "
                 "<b>más rápidas</b>, idénticas al píxel · "
                 "Un <b>storyboard</b> que apruebas escena por escena, como tabla o como una página que abres en el navegador · editar "
                 "<b>como otro vídeo</b>, midiendo su ritmo · <b>cambios más rápidos</b>: solo se rehace lo que cambió, y puedes ver "
@@ -926,6 +926,12 @@ def story():
               "ideas, se queda encerrado en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus "
               "consejos en un videojuego o cambia de ropa girando. Di <b>\"hazme en muñeca de papel\"</b>: Claude te da el prompt del "
               "cuerpo, lo creas en un generador de imágenes con la ropa que quieras, y Claude le pone tu cara y te la enseña antes de seguir.")),
+          P(L("<b>You in a spy film.</b> Hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, "
+              "pulling off a mask, or a burning fuse that explodes into your title. Say <b>\"make me an action scene\"</b>: Claude gives you the "
+              "prompt for the action outfit.",
+              "<b>Tú en una película de espías.</b> Colgada de un helicóptero hasta que se te resbala una mano, bajando entre láseres, cortando el "
+              "cable a 00:01, quitándote una máscara, o una mecha que explota en tu título. Di <b>\"hazme una escena de acción\"</b>: Claude te da "
+              "el prompt del traje de acción.")),
           box(L("Good to know", "Conviene saber"), [
               L("Claude cannot listen to the video. It checks the picture, the length and the sound levels, and tells you it has not heard the "
                 "voice: please play it once before posting.",

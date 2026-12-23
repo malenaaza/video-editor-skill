@@ -104,7 +104,6 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 | `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes, with a word in a burst |
 | `lift` | Something there is no way out of | The doors close on a worried face, and a shout comes from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
-
 | `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
 | `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes |
 | `game` | Two to four steps or tips | It jumps over each one at its word and wins a coin; `title` ends the level at the `at` word |
@@ -116,6 +115,30 @@ after the voice, if the script says there is too little).
 **Other clothes.** Make a second body sheet with the first as the reference, and run the same command with it and a name:
 `paperdoll.py bodies-work.jpg ... --outfit work`, with the same faces and `--to`. Then write `"outfit": "work"` in any doll scene, or inside
 `before` or `after` in `change`. Without it, the doll wears the first clothes.
+
+### Action scenes, like in a spy film
+
+| Scene | The line | What happens |
+|---|---|---|
+| `fuse` | The opening: "Your mission today..." | A spark burns along a fuse under quick glimpses of the faces, and `title` explodes at the `at` word. It uses the photos, so it works without a doll |
+| `helicopter` | Something you hold on for | It hangs from a helicopter over a city; at the `slip` word a hand lets go, with a `shout`, and it holds on again |
+| `lasers` | Something done without being noticed | It comes down on a cable between laser beams and stops just above the floor at the `stop` word |
+| `countdown` | A deadline, or a choice between two things | The timer runs down, and at the `cut` word the scissors cut the first of the two `wires`: 00:01 |
+| `mask` | "Who did it? ...", an answer nobody expects | At the `pull` word its face stretches off like a rubber mask, with another of the user's own faces under it |
+
+`helicopter` needs an outfit with the poses `hang` and `slip`, and `lasers` looks best with `star`. This prompt was used in Google Flow with
+the first body sheet as the reference; it often takes two or three tries, so ask for a few and use the one with loose legs and closed hands:
+
+> Same headless paper doll body and same illustration style as the reference image, with a new outfit: fitted black tactical jacket with a
+> high collar, black trousers, black gloves, black boots, a thin black harness with a silver buckle. No head and no neck skin, just the top
+> of the collar. One sheet with 6 full-body poses of exactly the same body and outfit, seen from the front, well separated, in 2 rows of 3:
+> 1 standing with arms at the sides, 2 hanging from above with both arms stretched straight up in a very wide V, hands closed as if gripping
+> a bar, legs dangling, 3 hanging from one hand, that arm stretched up and far out to the side, the other arm loose, legs kicking, 4 floating
+> like a star, arms and legs spread wide, 5 running to the right with a very long step, 6 crouching with one knee on the floor and one hand
+> touching the floor. Do not draw any bar, rope or background objects. Plain light green background, no text, no shadows.
+
+Add it with `--outfit spy --poses stand,hang,slip,star,run,crouch`. The arms of `hang` and `slip` are made longer, so the hands show above
+the hair. Make it a spy film of their own: no film's name, logo or music. The countdown is a timer with wires, not a bomb: keep it a joke.
 
 Use one or two in a Reel. Take only the idea from another creator's video, never their jokes, set or exact scenes. The flashes on the
 carpet are small and soft on purpose (strong full-screen flashing can hurt people with photosensitive epilepsy): don't make them stronger.
