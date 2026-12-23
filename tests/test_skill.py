@@ -4295,6 +4295,115 @@ class SkillTest(unittest.TestCase):
         for kind in scenes:
             self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
 
+    def test_99d3_paper_doll_fits_any_face_on_any_pose(self):
+        np = self._numpy()
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("needs OpenCV")
+        folder = self.dir / "paperdoll"
+        (folder / "cut").mkdir(parents=True, exist_ok=True)
+        # a sheet with four drawn bodies: standing, waving, and two strides; green top, blue trousers, skin-coloured hands
+        sheet = np.full((700, 1600, 3), 232, np.uint8)
+        green, blue, skin = (70, 120, 40), (200, 140, 90), (130, 170, 230)
+        for i, (hand, stride) in enumerate((((-85, 330), 0), ((-110, 90), 0), ((-85, 330), 85), ((-85, 330), 55))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 330), (x + foot * (27 + stride), 610), blue, 44)
+                cv2.ellipse(sheet, (x + foot * (27 + stride), 635), (30, 14), 0, 0, 360, (40, 40, 40), -1)
+            cv2.rectangle(sheet, (x - 50, 330), (x + 50, 430), blue, -1)
+            cv2.rectangle(sheet, (x - 55, 130), (x + 55, 330), green, -1)
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.line(sheet, (x - 50, 160), (x + hand[0], hand[1] - 10), green, 26)
+            cv2.circle(sheet, (x + hand[0], hand[1]), 18, skin, -1)
+        cv2.imwrite(str(folder / "bodies.png"), sheet)
+        # two people of different sizes: hair, face, neck, clothes
+        faces = {}
+        for name, x, y, r in (("1", 300, 260, 100), ("2", 340, 300, 80)):
+            cut = np.zeros((720, 600, 4), np.uint8)
+            cv2.ellipse(cut, (x, y - r // 5), (int(1.2 * r), int(1.5 * r)), 0, 0, 360, (30, 40, 50, 255), -1)
+            cv2.rectangle(cut, (x - r // 3, y + r), (x + r // 3, y + 2 * r), (*skin, 255), -1)
+            cv2.rectangle(cut, (x - 2 * r, y + int(1.7 * r)), (x + 2 * r, 719), (160, 60, 160, 255), -1)
+            cv2.ellipse(cut, (x, y), (r, int(1.3 * r)), 0, 0, 360, (*skin, 255), -1)
+            cv2.imwrite(str(folder / "cut" / f"{name}.png"), cut)
+            faces[name] = (x, y, r)
+        (folder / "run.py").write_text(
+            "import sys, numpy as np\n"
+            f"sys.path.insert(0, {str(SCRIPTS)!r})\n"
+            "import paperdoll as d\n"
+            f"faces = iter({[faces['1'], faces['2']]!r})\n"
+            "def find(picture, model):\n"                      # MediaPipe isn't needed for the test: the face is an ellipse
+            "    x, y, r = next(faces)\n"
+            "    p = np.zeros((478, 2), np.float32) + (x, y)\n"
+            "    for i, n in enumerate(d.OVAL):\n"
+            "        a = 2 * np.pi * i / len(d.OVAL)\n"
+            "        p[n] = (x + r * np.sin(a), y - 1.3 * r * np.cos(a))\n"
+            "    return p\n"
+            "d.find_face = find\n"
+            "d.main()\n", "utf-8")
+        go = [sys.executable, "run.py", "bodies.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses"]
+        out = run([*go, "stand,wave,walk1,walk2"], cwd=folder)
+        self.assertNotIn("WARN", out)
+        info = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))
+        self.assertEqual(info["walk"], ["walk1", "step", "walk2", "step"])                 # the step in between is made
+        self.assertEqual((info["hands"], info["faces"]), (["wave"], ["calm", "happy"]))    # only the raised hand goes over the hair
+        load = lambda n: cv2.imread(str(folder / "assets" / f"{n}.png"), cv2.IMREAD_UNCHANGED).astype(int)
+        spread = {}
+        for pose in info["poses"]:
+            a = load(f"doll-{pose}")
+            rows = np.flatnonzero(((a[..., 3] > 128) & (a[..., 1] > a[..., 2] + 40)).sum(axis=1) > 60)
+            self.assertAlmostEqual(int(rows[0]), info["neck"][1], delta=8, msg=pose)       # every collar in the same place
+            self.assertAlmostEqual(int(np.flatnonzero((a[..., 3] > 128).any(axis=1))[-1]), info["foot"], delta=14, msg=pose)
+            low = np.flatnonzero((a[info["foot"] - 60:, :, 3] > 128).any(axis=0))
+            spread[pose] = int(low[-1] - low[0])
+        self.assertLess(spread["step"], 0.75 * spread["walk2"], spread)                    # its legs are together
+        step = load("doll-step")[..., 3] > 128
+        middle = step[info["neck"][1]:info["foot"] - 400, info["neck"][0] - 30:info["neck"][0] + 31]
+        self.assertTrue(middle.any(axis=1).all())                                          # no gap at the waist
+        for name in info["faces"]:
+            a = load(f"head-{name}")
+            on = a[..., 3] > 128
+            flesh = on & (a[..., 2] > 200)
+            self.assertAlmostEqual(int(flesh.sum(axis=1).max()), 0.31 * 945, delta=16)     # the same size for everybody
+            self.assertAlmostEqual(int(np.flatnonzero(flesh.any(axis=1))[-1]), info["neck"][1] + 0.07 * 945, delta=12)     # chin, no neck
+            self.assertFalse((on & (a[..., 0] > 120) & (a[..., 1] < 100)).any())           # no clothes
+            self.assertTrue((on & (a[..., 2] < 80)).sum() > 5000)                          # the hair stays
+        with self.assertRaises(AssertionError) as c:
+            run([*go, "stand,wave"], cwd=folder)
+        self.assertIn("4 bodies found", str(c.exception))
+
+    def test_99d4_paper_doll_scenes_follow_the_words(self):
+        self._numpy()
+        sys.path.insert(0, str(SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm", "happy"], "poses": ["stand", "wave", "hips"],
+                "hands": ["wave"], "walk": ["stand"]}
+        assets = {"names": ["other"], "hair": 600, "doll": doll}
+        words = [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two three four".split())]
+        placed = {"words": words, "from": 0.0, "to": 6.0}
+        props = lambda **scene: photoreel.scene_props({"says": "one two three four", **scene}, placed, assets, {}, "Scene 1")[0]
+        drive = props(kind="drive", signs=[{"text": "A", "say": "two"}, "B"], brake="four", stop="STOP", faces=["calm", {"face": "happy", "say": "four"}])
+        self.assertEqual((drive["signs"][0]["at"], drive["signs"][1]["at"], drive["brake"]), (1.0, 2.0, 3.0))
+        self.assertEqual([(f["pose"], f["at"]) for f in drive["faces"]], [("stand", 0.0), ("stand", 3.0)])
+        lift = props(kind="lift", close="three", faces=[{"face": "calm", "pose": "hips"}])
+        self.assertEqual((lift["close"], lift["faces"][0]["pose"]), (2.0, "hips"))
+        carpet = props(kind="carpet", title="3K", at="three", faces=["happy"])
+        self.assertEqual((carpet["titleAt"], carpet["faces"][0]["pose"]), (2.0, "wave"))
+        self.assertLess(props(kind="walk", faces=["calm"])["stop"], 2.0)
+        for scene, message in (({"kind": "lift", "faces": ["calm"]}, '"close"'), ({"kind": "walk", "faces": ["other"]}, "no photo called"),
+                               ({"kind": "walk", "faces": [{"face": "calm", "pose": "dance"}]}, "no pose called"),
+                               ({"kind": "drive", "stop": "STOP", "faces": ["calm"]}, '"brake"')):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
+        assets["doll"] = None
+        with self.assertRaises(SystemExit) as c:
+            props(kind="walk", faces=["calm"])
+        self.assertIn("paperdoll.py", str(c.exception))
+        tsx = (SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for kind in photoreel.KINDS:
+            self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
+
     def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
         folder = self.dir / "quickcuts_phone"
         folder.mkdir(exist_ok=True)

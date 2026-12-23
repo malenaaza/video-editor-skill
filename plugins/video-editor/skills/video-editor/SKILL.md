@@ -36,7 +36,7 @@ This file has what every edit needs. Details for optional steps are in `<skill>/
 | The user asks for a storyboard or a plan to approve, a new video is being made, or a `build/storyboard.json` exists before a final export | `references/storyboard.md` |
 | A video with no one on camera: voiceover, text and graphics | `references/faceless.md` |
 | The user wants to appear in it as a cut-out sticker presenter, from photos (`cutout.py`, `stickerreel.py`) | `references/cutout-presenter.md` |
-| A fast Reel from their 6 photos and voice (`photoreel.py`) | `references/photo-reel.md` |
+| A fast Reel from their 6 photos and voice, or them as a paper doll (`photoreel.py`) | `references/photo-reel.md` |
 | A video with no voice, many short takes ("Get Ready With Me"), each cut to 3 s (`quickcuts.py`) | `references/voiceless.md` |
 | A brand's zoom and look defaults aren't saved yet | `references/brand-defaults.md` |
 | A brand sheet, or a brand setting changed and the brand has a sheet | `references/brand-sheet.md` |

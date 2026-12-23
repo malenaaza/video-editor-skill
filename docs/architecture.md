@@ -64,6 +64,7 @@ plugins/video-editor/
       cutout.py            cuts a person out of a picture (rembg), with the edge cleaned, and splits a sheet of several pictures, for the cut-out presenter Reel
       stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
       photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
+      paperdoll.py         puts the presenter's real face on a small drawn body in several poses, and makes the missing step of its walk, for the photo Reel
       quickcuts.py         cuts each take of a voiceless video ("Get Ready With Me") to 3 seconds at most, opens it with the last take, and joins them
       pace.py              measures how fast a video moves (picture changes, longest still stretch, words a second) and compares your edit with a reference
       storyboard.py        the storyboard table and page, your approval scene by scene, and the check before the final export
@@ -95,7 +96,7 @@ plugins/video-editor/
       sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) and typing.py (key clicks
                            for a typewriter title)
       remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
-      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action
+      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift and on a red carpet
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion
       remotion/ProductTag.tsx product name and price lower third for Remotion
