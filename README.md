@@ -35,6 +35,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - A list of word corrections that's saved once and applied to every video: brand names, products and foreign words that a transcriber always misspells are fixed in your captions (and, with Whisper, given to the transcriber as a hint)
 - Big letters behind you (the "text behind subject" effect): a hook word or a title in the background, with you in front of it, fading in as you say it
 - New: things circling you (the orbit effect): products, logos, emojis or words go round you, in front of your chest and then behind your head, without crossing your face; in cut-out videos, you can circle a globe too
+- New: a 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
 - New: your look, outfit or product changes on a finger snap (or when you cover the lens): two takes joined on the exact frame, with the background lined up and the light evened out if the camera moved a little
 - New: open on the result, then rewind to the start like an old tape, so people see where the video is going
 - New: freeze and pop-out: the video stops on a gesture, the room goes dark and you stand out as a cut-out with your name, or a product and its price, like the introduction of a film

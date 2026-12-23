@@ -42,3 +42,4 @@ AI video clips are in
 
 A cut-out presenter (the user's face as a sticker over paper backgrounds, a sticker or card for each idea) is made from
 photos or images of them, not filmed: `references/cutout-presenter.md`.
+For a fast 20-second Reel from six pictures and one voice file (hook, freeze, globe, chat, call to action): `references/photo-reel.md`.
