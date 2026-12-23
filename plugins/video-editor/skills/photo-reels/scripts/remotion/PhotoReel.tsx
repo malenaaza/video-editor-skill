@@ -82,7 +82,7 @@ const Captions: React.FC<{ words: Word[]; t: number; k: Look; top: number; size?
   const i = lines.findIndex((l, j) => t >= l[0][1] - 0.05 && t < Math.min(lines[j + 1]?.[0][1] ?? Infinity, l[l.length - 1][2] + 0.65) - 0.05);
   if (i < 0) return null;
   const shown = lines[i].map(([w]) => w.replace(/[.,;:…]+$/, ""));
-  const px = fit(shown.join(" "), 960, size);
+  const px = fit(shown.join(" "), 900, size);          // Instagram cuts about 55 px from each side on a tall phone
   return (
     <Row top={top} move={`scale(${0.86 + 0.14 * pop(t, lines[i][0][1] - 0.05, 13, 240)})`}>
       <div style={{ display: "flex", gap: px * 0.26 }}>
@@ -161,7 +161,7 @@ const Freeze: React.FC<SceneProps> = ({ s, t, k }) => {
   const lift = on ? pop(t, F, 10, 150) * (1 - back) : 0, u = Math.min(t, F) - s.from, drift = on ? (t - F) * 0.012 : 0;
   const sway = `scale(${1.02 + u * 0.035}) rotate(${Math.sin(u * 5) * 0.9}deg) translateX(${Math.sin(u * 4) * 9}px)`;
   const later = s.words.filter((w) => w[1] >= F), long = later.length > 2;        // a whole phrase after the freeze: it is captioned too
-  const size = fit(s.name, 960, long ? 168 : 214), top = Math.max(210, s.hair - (long ? 260 : 170) - size - (s.handle ? 100 : 0));
+  const size = fit(s.name, 900, long ? 168 : 214), top = Math.max(236, s.hair - (long ? 260 : 170) - size - (s.handle ? 100 : 0));
   return (
     <AbsoluteFill style={{ background: "#3a2a4c", overflow: "hidden" }}>
       <AbsoluteFill style={{ transform: `${sway} scale(${1 + drift * 2.4})`, transformOrigin: "50% 80%" }}>
@@ -281,7 +281,7 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
         const x = 540 + Math.cos(i * 2.4) * (260 + (i % 5) * 110) * Math.min(1, v * 2.2), y = 560 - 420 * Math.abs(Math.sin(i * 1.3)) * Math.min(1, v * 2.6) + 230 * v * v + 90 * v;
         return v > 0 && <div key={i} style={{ position: "absolute", left: x, top: y, width: 20, height: 32, borderRadius: 5, background: [k.gold, "#fff", "#7ce0ff", "#8c5bff"][i % 4], transform: `rotate(${i * 40 + v * 260}deg) scaleX(${Math.cos(v * 8 + i)})` }} />;
       })}
-      <Row top={s.handle ? 300 : 262} move={`scale(${pop(t, one.at - 0.05)})`}><Big k={k} size={fit(one.text, 900, 104)} color="#fff" edge={NIGHT}>{one.text}</Big></Row>
+      <Row top={s.handle ? 312 : 262} move={`scale(${pop(t, one.at - 0.05)})`}><Big k={k} size={fit(one.text, 900, 104)} color="#fff" edge={NIGHT}>{one.text}</Big></Row>
       <Row top={s.handle ? 424 : 398}>
         <div style={{ position: "relative", background: "#fff", borderRadius: 60, padding: "26px 70px 30px", boxShadow: "0 24px 44px rgba(80,0,40,.35)", transform: `scale(${pop(t, two.at - 0.04, 9, 170) * beat}) rotate(-3deg)` }}>
           <Big k={k} size={fit(two.text, 740, 198)} color={k.accent} edge="transparent">{two.text}</Big>
@@ -290,7 +290,7 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
       </Row>
       <Row top={s.handle ? 762 : 745} move={`scale(${pop(t, three.at - 0.05)})`}><Big k={k} size={fit(three.text, 900, 96)} color={k.gold} edge={NIGHT}>{three.text}</Big></Row>
       <Presenter s={s} t={t} k={k} hair={905} />
-      {s.handle && <Row top={207} move={`scale(${pop(t, three.at + 0.35)})`}><div style={{ ...k.font, background: "#fff", color: k.ink, fontSize: fit(s.handle, 700, 46), lineHeight: 1.1, padding: "10px 40px", borderRadius: 60, boxShadow: "0 10px 24px rgba(80,0,40,.35)" }}>{s.handle}</div></Row>}
+      {s.handle && <Row top={228} move={`scale(${pop(t, three.at + 0.35)})`}><div style={{ ...k.font, background: "#fff", color: k.ink, fontSize: fit(s.handle, 700, 46), lineHeight: 1.1, padding: "10px 40px", borderRadius: 60, boxShadow: "0 10px 24px rgba(80,0,40,.35)" }}>{s.handle}</div></Row>}
     </AbsoluteFill>
   );
 };
@@ -341,7 +341,7 @@ const Walk: React.FC<SceneProps> = ({ s, t, k }) => {
       <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: "#efe6dc", borderTop: "10px solid #d9cbbd", boxSizing: "border-box" }} />
       {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-170} x1={540} foot={foot} size={size} face={f.face} outfit={s.outfit} />
         : <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
-      <Captions words={s.words} t={t} k={k} top={title ? 225 : 290} size={title ? 70 : 92} />
+      <Captions words={s.words} t={t} k={k} top={title ? 236 : 290} size={title ? 70 : 92} />
       {title && <Row top={320} move={`scale(${pop(t, s.titleAt)}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 120)} color={k.accent}>{s.title}</Big></Row>}
     </AbsoluteFill>
   );
@@ -421,7 +421,7 @@ const Drive: React.FC<SceneProps> = ({ s, t, k }) => {
           <div style={{ ...k.font, position: "relative", fontSize: fit(s.stop, 300, 96), color: LINE, whiteSpace: "nowrap" }}>{s.stop}</div>
         </div>
       )}
-      <Captions words={s.words} t={t} k={k} top={222} size={78} />
+      <Captions words={s.words} t={t} k={k} top={236} size={78} />
     </AbsoluteFill>
   );
 };
@@ -463,7 +463,7 @@ const Lift: React.FC<SceneProps> = ({ s, t, k }) => {
           </div>
         </div>
       )}
-      <Captions words={s.words} t={t} k={k} top={s.sign ? 222 : 330} size={92} />
+      <Captions words={s.words} t={t} k={k} top={s.sign ? 236 : 330} size={92} />
     </AbsoluteFill>
   );
 };
@@ -500,7 +500,7 @@ const Carpet: React.FC<SceneProps> = ({ s, t, k }) => {
         {camera(110, 1, 0)}{camera(970, -1, 2)}
       </svg>
       {shown && <Row top={330} move={`scale(${pop(t, s.titleAt, 9, 170) * (1 + 0.02 * Math.sin((t - s.titleAt) * 8))}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 190)} color={k.gold} edge={NIGHT}>{s.title}</Big></Row>}
-      <Captions words={s.words} t={t} k={k} top={222} size={78} dark />
+      <Captions words={s.words} t={t} k={k} top={236} size={78} dark />
     </AbsoluteFill>
   );
 };
@@ -599,8 +599,8 @@ const Pile: React.FC<SceneProps> = ({ s, t, k }) => {
 const MARKS: Record<string, [string, string]> = { yes: ["#2fae7b", "M-26 2 L-8 22 L28 -20"], no: ["#e5405e", "M-20 -20 L20 20 M20 -20 L-20 20"], ask: ["#f0a52e", "M-14 -12 Q-14 -30 2 -30 Q20 -30 20 -12 Q20 0 2 6 L2 12 M2 28 L2 29"] };
 const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
   const f = faceNow(s, t), TOP = 1570, points = s.points as { text: string; at: number; item: string; mark: string }[];
-  const wood = tint(k.accent, 24), bulbs = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [[78, 470 + i * 186], [1002, 470 + i * 186]]), ...[0, 1, 2, 3, 4].map((i) => [200 + i * 170, 352])];
-  const row: [string, number, number][] = [["perfume", 84, 0], ["lipstick", 196, 1], ["cream", 330, 1], ["serum", 762, 1], ["polish", 872, 0], ["perfume", 992, 1]];
+  const wood = tint(k.accent, 24), bulbs = [...[0, 1, 2, 3, 4, 5].flatMap((i) => [[118, 540 + i * 182], [962, 540 + i * 182]]), ...[0, 1, 2, 3, 4].map((i) => [220 + i * 160, 424])];
+  const row: [string, number, number][] = [["perfume", 136, 0], ["lipstick", 236, 1], ["cream", 350, 1], ["serum", 752, 1], ["polish", 850, 0], ["perfume", 950, 1]];
   const halves = (text: string) => {
     const w = text.split(" ");
     if (text.length < 10 || w.length < 2) return [text];
@@ -609,12 +609,12 @@ const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
   };
   return (
     <AbsoluteFill style={{ background: `repeating-linear-gradient(90deg,${tint(k.accent, 15)} 0 72px,${tint(k.accent, 9)} 72px 144px)` }}>
-      <div style={{ position: "absolute", left: 30, top: 305, width: 1020, height: 1300, borderRadius: "130px 130px 20px 20px", background: "#fff", border: `9px solid ${LINE}`, boxSizing: "border-box" }} />
-      <div style={{ position: "absolute", left: 126, top: 400, width: 828, height: 1190, borderRadius: "70px 70px 0 0", border: `7px solid ${LINE}`, boxSizing: "border-box", background: "linear-gradient(125deg,#dff1f6 0 22%,#f4fbfd 22% 34%,#dff1f6 34% 42%,#f4fbfd 42% 47%,#d5ebf2 47%)" }} />
+      <div style={{ position: "absolute", left: 70, top: 376, width: 940, height: 1230, borderRadius: "130px 130px 20px 20px", background: "#fff", border: `9px solid ${LINE}`, boxSizing: "border-box" }} />
+      <div style={{ position: "absolute", left: 166, top: 472, width: 748, height: 1120, borderRadius: "70px 70px 0 0", border: `7px solid ${LINE}`, boxSizing: "border-box", background: "linear-gradient(125deg,#dff1f6 0 22%,#f4fbfd 22% 34%,#dff1f6 34% 42%,#f4fbfd 42% 47%,#d5ebf2 47%)" }} />
       <svg width="1080" height="1920" style={{ position: "absolute" }}>
         {bulbs.map(([x, y], i) => <g key={i}><circle cx={x} cy={y} r={46 + 4 * Math.sin(t * 2 + i)} fill="#ffe9a8" opacity=".5" /><circle cx={x} cy={y} r="25" fill="#fff6d2" stroke={LINE} strokeWidth="6" /></g>)}
       </svg>
-      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={2215} size={1.3} shadow={false} {...alive(s, t, f)} />
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={2140} size={1.2} shadow={false} {...alive(s, t, f)} />
       <svg width="1080" height="1920" style={{ position: "absolute" }}>
         <g stroke={LINE} strokeWidth="9" strokeLinejoin="round">
           <rect x="40" y={TOP + 40} width="1000" height="400" fill={wood} />
@@ -626,10 +626,10 @@ const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
       {points.map((p, i) => {
         const next = points[i + 2]?.at ?? s.to + 9, up = pop(t, p.at, 11, 150) * (1 - ramp(t, next - 0.12, next + 0.12));     // it stays until its side is needed
         if (t < p.at || up < 0.02) return null;
-        const x = i % 2 ? 894 : 186, lines = halves(p.text), size = Math.min(...lines.map((l) => fit(l, 268, 70))), [color, path] = MARKS[p.mark];
+        const x = i % 2 ? 854 : 226, lines = halves(p.text), size = Math.min(...lines.map((l) => fit(l, 246, 66))), [color, path] = MARKS[p.mark];
         return (
-          <div key={i} style={{ position: "absolute", left: x - 156, top: 930, width: 312, transformOrigin: "50% 560px", transform: `translateY(${(1 - up) * 420}px) scale(${0.25 + 0.75 * up}) rotate(${(i % 2 ? 4 : -4) + Math.sin(t * 3 + i) * 1.5}deg)` }}>
-            <div style={{ display: "flex", justifyContent: "center", filter: EDGE }}><Product what={p.item} k={k} n={i} high={310} /></div>
+          <div key={i} style={{ position: "absolute", left: x - 145, top: 765, width: 290, transformOrigin: "50% 680px", transform: `translateY(${(1 - up) * 420}px) scale(${0.25 + 0.75 * up}) rotate(${(i % 2 ? 4 : -4) + Math.sin(t * 3 + i) * 1.5}deg)` }}>
+            <div style={{ display: "flex", justifyContent: "center", filter: EDGE }}><Product what={p.item} k={k} n={i} high={290} /></div>
             <div style={{ position: "relative", marginTop: -6, background: "#fff", border: `9px solid ${color}`, borderRadius: 34, padding: "18px 14px 20px", display: "flex", flexDirection: "column", alignItems: "center", boxShadow: "0 10px 20px rgba(60,20,50,.25)" }}>
               {lines.map((l, j) => <div key={j} style={{ ...k.font, fontSize: size, lineHeight: 1.06, color: k.ink, whiteSpace: "nowrap" }}>{l}</div>)}
               <svg width="104" height="104" viewBox="-52 -52 104 104" style={{ position: "absolute", right: i % 2 ? undefined : -14, left: i % 2 ? -14 : undefined, top: -78, transform: `scale(${pop(t, p.at + 0.18, 9, 220)})` }}><circle r="44" fill={color} stroke="#fff" strokeWidth="8" /><path d={path} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>
@@ -637,7 +637,7 @@ const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
           </div>
         );
       })}
-      <Captions words={s.words} t={t} k={k} top={200} size={88} />
+      <Captions words={s.words} t={t} k={k} top={262} size={88} />
     </AbsoluteFill>
   );
 };
@@ -706,7 +706,7 @@ const Change: React.FC<SceneProps> = ({ s, t, k }) => {
         {t > C && t < C + 1 && Array.from({ length: 22 }, (_, i) => { const v = t - C - (i % 4) * 0.05, a = i * 2.4, r = (240 + (i % 5) * 75) * Math.min(1, v * 3); return v > 0 && <path key={i} transform={`translate(${540 + Math.cos(a) * r} ${1090 + Math.sin(a) * r * 1.35}) scale(${(1.1 + (i % 3) * 0.5) * Math.max(0, 1 - v / 0.95)}) rotate(${v * 200})`} d="M0 -34 L9 -9 L34 0 L9 9 L0 34 L-9 9 L-34 0 L-9 -9Z" fill={i % 3 ? k.gold : "#fff"} stroke={LINE} strokeWidth="4" />; })}
       </svg>
       {now.label && <Row top={330} move={`scale(${turned ? pop(t, C + 0.3) : pop(t, s.from + 0.15)}) rotate(-2deg)`}><div style={{ ...k.font, background: turned ? k.accent : "#fff", color: turned ? "#fff" : LINE, border: `8px solid ${LINE}`, borderRadius: 26, padding: "14px 44px", fontSize: fit(now.label, 760, 92), lineHeight: 1.1, whiteSpace: "nowrap" }}>{now.label}</div></Row>}
-      <Captions words={s.words} t={t} k={k} top={222} size={78} />
+      <Captions words={s.words} t={t} k={k} top={236} size={78} />
     </AbsoluteFill>
   );
 };
@@ -767,7 +767,7 @@ const Helicopter: React.FC<SceneProps> = ({ s, t, k }) => {
         </svg>
       </div>
       {off && s.shout && <div style={{ position: "absolute", left: 800, top: 1290, transform: `translate(-50%,-50%) scale(${pop(t, slip! + 0.1)}) rotate(${8 + Math.sin(t * 40) * 1.5}deg)` }}><Big k={k} size={fit(s.shout, 440, 130)} color={k.gold} edge={LINE}>{s.shout}</Big></div>}
-      <Captions words={s.words} t={t} k={k} top={222} size={84} dark />
+      <Captions words={s.words} t={t} k={k} top={236} size={84} dark />
     </AbsoluteFill>
   );
 };
@@ -793,7 +793,7 @@ const Lasers: React.FC<SceneProps> = ({ s, t, k }) => {
         <line x1="540" y1="-20" x2="540" y2={neck} stroke="#d7dcec" strokeWidth="9" />
       </svg>
       {/* behind the doll: it comes down past the words */}
-      <Captions words={s.words} t={t} k={k} top={222} size={84} dark />
+      <Captions words={s.words} t={t} k={k} top={236} size={84} dark />
       <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "star"} x={540} foot={foot} size={size} shadow={false} low={0} tilt={Math.sin(t * 3) * 3 + (u > 0 ? Math.sin(u * 16) * 7 * Math.exp(-u * 3) : 0)} lean={(1 - down) * Math.sin(t * 3.1) * 7 + (u > 0 ? Math.sin(t * 2) * 1.5 : 0)} />
       <svg width="1080" height="1920" style={{ position: "absolute" }}>
         {beams.filter((b) => b.i === 3 && b.y > sole + 40).map(beam)}
@@ -824,7 +824,7 @@ const Mask: React.FC<SceneProps> = ({ s, t, k }) => {
       </div>}
       <Burst x={540} y={620} u={u - 0.5} k={k} />
       {s.title && t >= P + 0.7 && <Row top={352} move={`scale(${pop(t, P + 0.72)}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 140)} color={k.gold} edge={NIGHT}>{s.title}</Big></Row>}
-      <Captions words={s.words} t={t} k={k} top={222} size={84} dark />
+      <Captions words={s.words} t={t} k={k} top={236} size={84} dark />
     </AbsoluteFill>
   );
 };
@@ -856,7 +856,7 @@ const Countdown: React.FC<SceneProps> = ({ s, t, k }) => {
       {(s.wires as string[]).map((w, i) => w && !(i === 0 && u > 0.1) && <div key={i} style={{ position: "absolute", left: i ? 790 : 290, top: 1160, transform: `translate(-50%,-50%) rotate(${i ? 5 : -5}deg) scale(${pop(t, s.from + 0.3 + i * 0.15)})` }}><div style={{ ...k.font, fontSize: fit(w, 330, 58), color: "#fff", background: i ? "#3f8cff" : "#ff3b5c", border: `7px solid ${LINE}`, borderRadius: 20, padding: "8px 24px", whiteSpace: "nowrap" }}>{w}</div></div>)}
       <Burst x={360} y={1230} u={u} k={k} big={0.7} />
       {s.win && u > 0.3 && <Row top={352} move={`scale(${pop(t, C + 0.32)}) rotate(-3deg)`}><Big k={k} size={fit(s.win, 880, 150)} color={k.gold} edge={NIGHT}>{s.win}</Big></Row>}
-      <Captions words={s.words} t={t} k={k} top={222} size={84} dark />
+      <Captions words={s.words} t={t} k={k} top={236} size={84} dark />
     </AbsoluteFill>
   );
 };

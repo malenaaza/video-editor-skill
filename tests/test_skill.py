@@ -4483,6 +4483,8 @@ class SkillTest(unittest.TestCase):
         self.assertNotIn("whoosh-soft", [q[0] for q in sounds])
         self.assertEqual(photoreel.scene_props(asked, placed, assets, {}, "Scene 1")[0]["cross"], 2.5)
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for top in re.findall(r"<Captions [^>]*?top=\{(\d+)\}", drawn):
+            self.assertGreaterEqual(int(top), 236)                                                          # under Instagram's menu
         for product in ("lipstick", "cream", "perfume", "serum", "polish"):
             self.assertIn(f"  {product}: (k, n) =>", drawn)
             self.assertIn(f'"{product}"', (PHOTO_SCRIPTS / "photoreel.py").read_text("utf-8"))

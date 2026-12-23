@@ -46,7 +46,8 @@ says it: an emoji sticker (✂️ ⏰ 💬 ✅), a tape label, a pill, a checkli
 window typing the request, a phone with the draft and OK / change buttons, a red cross over what is dropped, an orbit
 (below). Pick a
 different expression and background for each scene (lilac grid, pink or green stripes, blue dots, navy dots), and end on
-a card with the handle and a follow button. Leave the top 210 px and the bottom 320 px free of text.
+a card with the handle and a follow button. Leave the top 235 px and the bottom 320 px free of text, and 75 px on each side: on a tall phone Instagram fills the screen by cutting about 55 px from
+both sides, and its buttons cover x > 920 from y 1240 down.
 
 **Orbit** (`"kind": "orbit"`, the format is at the top of `scripts/stickerreel.py`), once per video, in a scene of 4 s or
 more. Two ways:
