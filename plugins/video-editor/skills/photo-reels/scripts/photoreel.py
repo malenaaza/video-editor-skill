@@ -42,7 +42,8 @@ With a paper doll (paperdoll.py, run after prepare with the same --to) there are
      {"kind": "lift", "says": "...", "close": "word", "sign": "PLANTA -3", "shout": "¡AYUDA!", "faces": ["talking", {"face": "worried", "say": "word"}]},
      {"kind": "carpet", "says": "...", "title": "3K", "at": "word", "faces": ["smiling", {"face": "laughing", "say": "word"}]}
 
-"walk": the doll walks in and then acts. "drive": each sign is beside the car at its word (the first ones pass; about 0.8 s apart); at `brake` the car
+"walk": the doll walks in and then acts; `"follow": {"big": "SÍGUEME", "small": "y no te pierdas nada", "handle": "@sofia"}` ends the video
+with that in letters after the last word (with `"hold": 2.5`). "drive": each sign is beside the car at its word (the first ones pass; about 0.8 s apart); at `brake` the car
 stops, with `stop` in a burst. "lift": the doors close from the word `close`; `sign` is over them, `shout` comes from inside. "carpet": it walks
 in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `brake` and the walk's `title` can be left out.
 
@@ -498,6 +499,12 @@ def scene_props(scene, placed, assets, spec, where):
         out["title"] = need("title") if kind == "carpet" else scene.get("title", "")
         out["titleAt"] = round(max(said("at", out["stop"]), a + 0.2), 3)
         sfx += [("pop", out["titleAt"] + 0.04, 0.42)] if out["title"] else []
+        if scene.get("follow") and kind == "walk":
+            asked = {"big": scene["follow"]} if isinstance(scene["follow"], str) else scene["follow"]
+            out["follow"] = {"big": asked["big"], "small": asked.get("small", ""), "handle": asked.get("handle", ""), "at": round(words[-1][2] + 0.1, 3)}
+            if b - out["follow"]["at"] < 1.8:
+                print(f'WARN {where}: "{asked["big"]}" is there for only {b - out["follow"]["at"]:.1f} s: raise "hold" so it can be read.')
+            sfx += [("pop", out["follow"]["at"] + 0.04, 0.45), ("sparkle", out["follow"]["at"] + 0.15, 0.3)]
         if kind == "carpet":
             sfx += [("shutter", out["stop"] + i * 0.62, 0.3) for i in range(int(max(0, b - out["stop"] - 0.2) / 0.62) + 1)]
             sfx += [("sparkle", out["titleAt"] + 0.1, 0.3)]

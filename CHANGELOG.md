@@ -2,6 +2,12 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.37.1
+
+### Added
+- **"Follow me" in letters at the end of a photo Reel:** a `walk` scene can end with a big word, a line under it and your handle (`follow`), without
+  saying it aloud. Useful for a series.
+
 ## 2026-12-23 · version 2.37.0
 
 ### Added

@@ -100,7 +100,7 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 
 | Scene | The line | What happens |
 |---|---|---|
-| `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose |
+| `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose. As the last scene, `follow` (`big`, `small`, `handle`) asks people to follow in letters, after the last word: give it `"hold": 2.5` |
 | `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes with a screech, and a word in a burst |
 | `lift` | Something there is no way out of | The doors close on a worried face with a ding and a thud; a shout and knocks come from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |

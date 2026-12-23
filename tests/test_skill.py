@@ -4472,6 +4472,8 @@ class SkillTest(unittest.TestCase):
         carpet = props(kind="carpet", title="3K", at="three", faces=["happy"])
         self.assertEqual((carpet["titleAt"], carpet["faces"][0]["pose"]), (2.0, "wave"))
         self.assertLess(props(kind="walk", faces=["calm"])["stop"], 2.0)
+        self.assertEqual(props(kind="walk", follow={"big": "FOLLOW", "handle": "@me"}, faces=["calm"])["follow"],
+                         {"big": "FOLLOW", "small": "", "handle": "@me", "at": 3.6})                        # after the last word
         tears = props(kind="tears", cry="two", faces=["calm"])
         self.assertTrue(tears["cry"] == 1.0 < tears["ring"] < 6.0)
         self.assertEqual(props(kind="pile", start="three", faces=["calm"])["start"], 2.0)

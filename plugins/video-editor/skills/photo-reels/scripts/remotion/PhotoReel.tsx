@@ -343,6 +343,15 @@ const Walk: React.FC<SceneProps> = ({ s, t, k }) => {
         : <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
       <Captions words={s.words} t={t} k={k} top={title ? 236 : 290} size={title ? 70 : 92} />
       {title && <Row top={320} move={`scale(${pop(t, s.titleAt)}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 120)} color={k.accent}>{s.title}</Big></Row>}
+      {s.follow && t >= s.follow.at && (           // the end of the video, only in letters: over the legs, clear of the buttons on the right
+        <Row top={1180} move={`scale(${pop(t, s.follow.at, 9, 170) * (1 + 0.025 * Math.sin((t - s.follow.at) * 7))}) rotate(-2deg)`}>
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 14, background: k.accent, border: "12px solid #fff", borderRadius: 60, padding: "34px 36px 36px", boxShadow: "0 20px 36px rgba(50,20,80,.35)" }}>
+            <div style={{ ...k.font, fontSize: fit(s.follow.big, 640, 150), lineHeight: 1, color: "#fff", whiteSpace: "nowrap" }}>{s.follow.big}</div>
+            {s.follow.small && <div style={{ ...k.font, fontSize: fit(s.follow.small, 640, 60), lineHeight: 1.1, color: "#fff", whiteSpace: "nowrap" }}>{s.follow.small}</div>}
+            {s.follow.handle && <div style={{ ...k.font, marginTop: 6, background: "#fff", color: k.ink, fontSize: fit(s.follow.handle, 560, 48), lineHeight: 1.1, padding: "12px 36px", borderRadius: 50, whiteSpace: "nowrap" }}>{s.follow.handle}</div>}
+          </div>
+        </Row>
+      )}
     </AbsoluteFill>
   );
 };
