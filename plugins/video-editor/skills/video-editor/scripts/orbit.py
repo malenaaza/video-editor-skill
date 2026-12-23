@@ -260,12 +260,13 @@ def build_filter(width, height, fps, first, count, box, edge):
     ]) + "\n"
 
 
-def write_layers(items, path, box, fps, count, length, turn, reverse):
+def write_layers(frame_layers, box, fps, count, names):
+    """`frame_layers(n)` gives the (back, front) pictures of frame n."""
     writers = [subprocess.Popen(["ffmpeg", "-v", "error", "-y", "-f", "rawvideo", "-pix_fmt", "rgba", "-s",
                                  f"{box[2]}x{box[3]}", "-r", str(fps), "-i", "-", "-c:v", "qtrle", name],
-                                stdin=subprocess.PIPE) for name in ("orbit-back.mov", "orbit-front.mov")]
+                                stdin=subprocess.PIPE) for name in names]
     for n in range(count):
-        for writer, layer in zip(writers, draw(items, path, box, n, fps, length, turn, reverse)):
+        for writer, layer in zip(writers, frame_layers(n)):
             writer.stdin.write(layer.tobytes())
     for writer in writers:
         writer.stdin.close()
@@ -273,7 +274,7 @@ def write_layers(items, path, box, fps, count, length, turn, reverse):
             sys.exit("FFmpeg could not write the items' layers.")
 
 
-def check_sheet(video, mask, items, path, box, width, height, fps, first, count, length, turn, reverse, edge, out):
+def check_sheet(video, mask, frame_layers, box, width, height, fps, first, count, edge, out):
     """Six moments of the real result, put together here from the same layers and mask."""
     from PIL import Image
 
@@ -289,7 +290,7 @@ def check_sheet(video, mask, items, path, box, width, height, fps, first, count,
         shot, bg = still(video, t, "rgb24", "RGB"), still(mask, t, "gray", "L")
         if shot is None or bg is None:
             continue
-        back, front = draw(items, path, box, n, fps, length, turn, reverse)
+        back, front = frame_layers(n)
         firm = bg.point(lambda v: max(0, min(255, round((255 - v - 128) * (edge or 1) + 128))))
         done = shot.convert("RGBA")
         done.alpha_composite(back, box[:2])
@@ -393,12 +394,15 @@ def main():
 
     items = [load_item(spec, size, a.font, a.accent_color) for spec in a.items]
     box = area(items, path, width, height)
-    write_layers(items, path, box, fps, count, length, a.turn, a.reverse)
+
+    def frame_layers(n):
+        return draw(items, path, box, n, fps, length, a.turn, a.reverse)
+
+    write_layers(frame_layers, box, fps, count, ("orbit-back.mov", "orbit-front.mov"))
     Path("orbit.txt").write_text(build_filter(width, height, fps, first, count, box, a.edge), "utf-8")
     print(f"Wrote orbit-back.mov, orbit-front.mov and orbit.txt: {len(items)} item(s) from {start:.2f} to {end:.2f} s, "
           f"a turn every {a.turn:g} s.")
-    if check_sheet(a.video, a.mask, items, path, box, width, height, fps, first, count, length, a.turn, a.reverse, a.edge,
-                   "orbit-check.png"):
+    if check_sheet(a.video, a.mask, frame_layers, box, width, height, fps, first, count, a.edge, "orbit-check.png"):
         print("Wrote orbit-check.png: look at it with the user before the render. Nothing may cross the face, and the "
               "items behind must be hidden by the head.")
     print("Render with (FFmpeg 6 or older: -filter_complex_script instead of -/filter_complex):")

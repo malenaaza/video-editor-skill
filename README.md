@@ -44,6 +44,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - A list of word corrections that's saved once and applied to every video: brand names, products and foreign words that a transcriber always misspells are fixed in your captions (and, with Whisper, given to the transcriber as a hint)
 - Big letters behind you (the "text behind subject" effect): a hook word or a title in the background, with you in front of it, fading in as you say it
 - New: things circling you (the orbit effect): products, logos, emojis or words go round you, in front of your chest and then behind your head, without crossing your face; in cut-out videos, you can circle a globe too
+- New: floating screens: your screenshots and videos fly out of your laptop on the words you say, float half see-through beside your head, change places and size in front of you, and go back in
 - New: your look, outfit or product changes on a finger snap (or when you cover the lens): two takes joined on the exact frame, with the background lined up and the light evened out if the camera moved a little
 - New: open on the result, then rewind to the start like an old tape, so people see where the video is going
 - New: freeze and pop-out: the video stops on a gesture, the room goes dark and you stand out as a cut-out with your name, or a product and its price, like the introduction of a film
@@ -88,6 +89,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - Notes on a stretch: after a draft you mark a range ("0:12 to 0:18 change: caption smaller", "0:30 to 0:36 keep", "0:41 question: why the whoosh?") and only that gets changed. Keep marks are promises, questions get an answer and no edit, a change that overlaps a keep is flagged for you to decide, and after editing it checks that nothing outside the marks was touched
 - Edit "like this video": give it a reel or video as a reference and it studies the look, then measures the pace (how often the picture changes, the longest still stretch, words a second, when the first word comes) and, after the edit, measures yours and says where it differs, so a "like this" edit doesn't end up at a different speed. It borrows the format, type and pace only, never the creator's lines or footage
 - Several videos in one request: you answer the questions once for all of them, each video gets its own folder and runs the normal edit (two at a time, so the computer isn't overloaded), and you see every cut plan and draft together and approve each before the final export. One video at a time works exactly as before
+- Notices when it runs on a temporary machine in the cloud and not on your computer, and tells you in plain words that it can't see your folders and that you need to download your videos
 - Makes its own folders: at first setup it asks where to keep working files (suggesting `~/video-work`), checks that the folder isn't in OneDrive, iCloud, Dropbox or Google Drive (where big videos time out), and creates it and a folder for each video. You never make folders by hand
 
 ### Quality checks and fast previews

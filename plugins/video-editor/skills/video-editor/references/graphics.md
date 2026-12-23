@@ -268,6 +268,29 @@ Tested on a drawn figure, not yet on real footage: check the hair and the should
 presenter Reel (the **photo-reels** skill; the presenter circling a globe, or stickers circling them), use the `orbit` item instead
 (its `references/cutout-presenter.md`).
 
+## Floating screens: out of the laptop, changing places
+
+One to four small see-through screens (screenshots, screen recordings, finished videos) fly out of the speaker's laptop on
+the words they say, float beside their head, change places in front of the chest, bigger or smaller in each place, and
+go back in. It suits "all the things I do by hand" and then one answer. Once per video, 5 to 10 seconds, two or three
+screens. It needs `bgmask.mkv`, like the orbit above.
+
+1. **The shot:** a still camera, head and shoulders with free wall at both sides (and over the head for a third screen),
+   a laptop or phone in view. In a close-up there is no room, and the script says so.
+2. **The screens:** the user's own, saved from their computer. Look at each for private things (emails, names, keys)
+   before using it. Large and simple reads best: these are small on a phone.
+3. **Build**, from the build folder: `python -I <skill>/scripts/screens.py timeline.mp4@cortar chat.png@subtítulos
+   "reel.mp4@buscar música" --until "se lo pido a Claude" --laptop <x,y of the laptop> --caption-top <caption area from
+   my-setup.md> --encoder "<in-between encoder from my-setup.md>"`. After the `@` goes a phrase from `captions.json` or
+   seconds. `--swap` (2 s) is the time between changes of place, `--no-swap` keeps them still, `--behind` sends them
+   behind the head, `--opacity` (0.8) and `--size` change the look, `--stay` fades them out instead of sending them back in.
+4. **Look at `screens-check.png` with the user** before the render: eyes and mouth free, screens readable. Act on the
+   WARN lines. A raised hand or a hat: give the head's box with `--head`.
+5. **Render** with the command it prints: `screens.mp4`, the sound copied. A soft whoosh at the times it prints is
+   enough (`references/sound.md`). No product tags, emojis or titles in those seconds.
+
+Tested on a cut-out picture behind a drawn laptop, not yet on real footage.
+
 ## Product pop-in from B-roll
 
 When the speaker names a product, its photo or a short clip from their B-roll pops in beside them for about 2.6 s while they keep talking, with a pop sound. Use it when the brand's `Product pop-in:` line says so, or when the user asks; suggest it when a product is named and the B-roll has it.

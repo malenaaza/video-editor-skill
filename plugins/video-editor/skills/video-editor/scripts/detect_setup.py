@@ -7,6 +7,7 @@ Usage:
                                          also check whether Whisper can use an NVIDIA GPU
   python detect_setup.py power           only say whether a laptop is plugged in, and which
                                          power mode it uses on battery
+  python detect_setup.py where           "computer" (the user's own) or "cloud" (a temporary machine, erased later)
   python detect_setup.py folder [path] [--json]
                                          check a work folder: suggests ~/video-work when no path is given, says whether
                                          it exists, the free space, and whether it is inside OneDrive, iCloud,
@@ -92,6 +93,11 @@ def synced_service(path):
             if key in part:
                 return name
     return None
+
+
+def where():
+    """Claude Code sets CLAUDE_CODE_REMOTE in its cloud sessions, and not in a session on the user's computer."""
+    return "cloud" if os.environ.get("CLAUDE_CODE_REMOTE", "").lower() in ("true", "1") else "computer"
 
 
 def folder_report(path=None):
@@ -337,6 +343,9 @@ def test_encoder(args, ten_bit, tmp):
 def main():
     if len(sys.argv) > 1 and sys.argv[1] == "power":
         print(power_report())
+        return
+    if len(sys.argv) > 1 and sys.argv[1] == "where":
+        print(where())
         return
     if len(sys.argv) > 1 and sys.argv[1] == "folder":
         rest = [x for x in sys.argv[2:] if x != "--json"]
