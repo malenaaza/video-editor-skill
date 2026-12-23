@@ -68,7 +68,8 @@ enough. Never guess a price.
 3. `<face python> -I <skill>/scripts/freeze.py retouched.mp4 --say "soy Sofía" --title "SOFÍA" --line "Makeup & IA"
    --font <brand font file> --accent-color "<accent>" --caption-top <caption area> --voice <leveled voice.wav> --transcript
    <cut voice.json> --encoder "<in-between encoder>" --check` writes `freeze-check.png`. Look at the hair, the hands and the
-   label with the user, then run it without `--check`.
+   label with the user, then run it without `--check`. The label goes beside the head, under the chin, or over the head when the
+   face fills the picture; `--side` chooses.
 4. **Rough hair or a missing hand?** `freeze.py still retouched.mp4 --at <the second it printed>` writes the frame;
    cut it out with `scripts/cutout.py` (`references/cutout-presenter.md`, 2) without trimming it, and add `--cutout <file>`.
 5. Go on with `freeze.mp4` and the `-fz` voice and transcript. **What comes after the freeze is later** by the "shift" in

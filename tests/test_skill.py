@@ -3855,6 +3855,21 @@ class SkillTest(unittest.TestCase):
         bad = subprocess.run([sys.executable, "-I", str(SCRIPTS / "freeze.py"), "in.mov", "--at", "3.99", "--title", "X", "--font", font],
                              cwd=folder, capture_output=True, text=True, encoding="utf-8")
         self.assertIn("too close to its end", bad.stderr)
+        # a face that fills the picture: the label goes over the head
+        for name, back, body in (("near", (120, 170, 120), (60, 60, 160)), ("nearcut", (0,) * 4, (60, 60, 160, 255))):
+            img = Image.new("RGBA" if len(back) == 4 else "RGB", (w, h), back)
+            d = ImageDraw.Draw(img)
+            d.ellipse((40, 170, 230, 430), fill=body)
+            d.rectangle((0, 420, w, h), fill=body)
+            img.save(folder / f"{name}.png")
+        ff("-loop", "1", "-framerate", "30", "-t", "2", "-i", "near.png", "-vf", "format=yuv420p", "near.mp4")
+        script("freeze.py", "near.mp4", "--at", "1", "--cutout", "nearcut.png", "--title", "SOFÍA", "--line", "24,90 €", "--font", font,
+               "--accent-color", "#FF0000", "--hold", "1.2", "--sound", "none", "--out", "near-fz.mp4", cwd=folder)
+        held = self.gray_frames(folder / "near-fz.mp4")[31 + 20]
+        red = (held[..., 0] > 200) & (held[..., 1] < 70) & (held[..., 2] < 70)
+        self.assertGreater(red.sum(), 300)
+        self.assertFalse(red[165:].any())
+        self.assertFalse((held[:45] > 235).all(axis=2).any())                           # below Instagram's own buttons
 
     def test_90f_clones_in_one_shot(self):
         try:
@@ -4424,6 +4439,38 @@ class SkillTest(unittest.TestCase):
         alpha = cutout.clean_alpha(img).split()[3]
         self.assertEqual(alpha.getpixel((1, 20)), 0)                                   # the stray band is gone
         self.assertEqual(alpha.getpixel((25, 20)), 255)                                # the person stays
+        try:
+            import cv2
+            import numpy as np
+            import scipy  # noqa: F401
+        except ImportError:
+            return
+        rng = np.random.default_rng(3)                                                 # dark hair on a light wall
+        art = np.full((800, 700, 4), (190, 188, 184, 0), np.uint8)
+        body = np.zeros((800, 700), np.uint8)
+        cv2.ellipse(body, (330, 400), (150, 260), 0, 0, 360, 255, -1)
+        body[600:, 100:560] = 255
+        clean = body > 0
+        for y in range(300, 600, 24):                                                  # ragged ends, crumbs, a pinhole
+            x = int(np.flatnonzero(body[y])[-1])
+            cv2.line(body, (x - 4, y), (x + int(rng.integers(8, 26)), y + 3), 255, 9)
+        cv2.circle(body, (610, 300), 6, 255, -1)
+        cv2.circle(body, (330, 250), 2, 0, -1)
+        cv2.line(body, (540, 640), (640, 420), 255, 12)                                # a brush in the hand
+        art[body > 0] = (50, 35, 30, 255)
+        rim = (body > 0) & (cv2.erode(body, np.ones((9, 9), np.uint8)) == 0)
+        art[rim, :3] = (150, 146, 142)                                                 # the wall's tint on the edge
+        done = np.asarray(cutout.clean_alpha(Image.fromarray(art)))
+        rough = np.asarray(cutout.clean_alpha(Image.fromarray(art), smooth=False))
+        turns = lambda a: sum(cv2.arcLength(c, True) for c in cv2.findContours(np.uint8(a[250:600, 330:520, 3] > 127), cv2.RETR_LIST,
+                                                                             cv2.CHAIN_APPROX_NONE)[0])
+        self.assertLess(turns(done), 0.8 * turns(rough))                               # one smooth line
+        self.assertEqual(done[290:311, 600:621, 3].max(), 0)                            # the crumb is gone,
+        self.assertEqual(done[250, 330, 3], 255)                                       # the hole is filled,
+        self.assertGreater(done[460:475, 600:640, 3].max(), 200)                        # the brush stays,
+        self.assertGreater((done[..., 3] > 127)[clean].mean(), 0.95)                   # and so does the person,
+        self.assertEqual(done[799, 300, 3], 255)                                       # down to the frame's edge
+        self.assertLess(done[..., :3][(done[..., 3] > 200) & clean].mean(), 60)          # with no wall left on them
 
     def test_99c_voiceless_takes_are_cut_to_three_seconds(self):
         folder = self.dir / "quickcuts"

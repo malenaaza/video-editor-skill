@@ -3,7 +3,7 @@ outline and a name (or a product and its price) slams in; then everything moves 
 
   <face python> -I freeze.py retouched.mp4 --at 6.2 --title "SOFÍA" [--line "Makeup & IA"] --font <brand font .ttf/.otf>
   <face python> -I freeze.py retouched.mp4 --say "soy Sofía" --title "SÉRUM" --line "24,90 €" --font <font> [...]
-  options: --mask bgmask.mkv or --cutout person.png, --hold 2.2, --accent-color "#FF4F8B", --side auto|left|right|below,
+  options: --mask bgmask.mkv or --cutout person.png, --hold 2.2, --accent-color "#FF4F8B", --side auto|left|right|below|above,
            --caption-top <px>, --voice voice.wav, --transcript cut-voice.json, --sound sfx|none, --edge 2.0,
            --encoder "<in-between encoder from my-setup.md>", --out freeze.mp4
 
@@ -87,7 +87,8 @@ def label(title, line, font, accent, width, height):
 
 
 def place(alpha, w, h, side, caption_top):
-    """(x, y, width, height, from which side) of the label's box: beside the head when there is room, else under the chin."""
+    """(x, y, width, height, from which side) of the label's box: beside the head when there is room, else under the
+    chin, else (a face that fills the picture) over the head."""
     small = alpha[:: max(1, w // 180), :: max(1, w // 180)] > 127
     k = w / small.shape[1]
     head = measure_head(small)
@@ -99,8 +100,18 @@ def place(alpha, w, h, side, caption_top):
     cols = np.flatnonzero(body.mean(axis=0) > 0.15)
     left, right = cols[0] * k, w - (cols[-1] + 1) * k
     margin = 0.05 * w
+    # over the head: under Instagram's own buttons in a vertical video, and clear of the head once it has grown
+    high = (0.11 if h > 1.5 * w else 0.04) * h
+    over = h - (h - y0) * (GROW + 0.035) - 0.015 * h - high
     if side == "auto":
-        side = "below" if max(left, right) < 0.34 * w else "left" if left > right else "right"
+        if max(left, right) >= 0.34 * w:
+            side = "left" if left > right else "right"
+        else:
+            side = "above" if floor - (y1 + 0.03 * h) < 0.12 * h <= over else "below"
+    if side == "above":
+        if over < 0.08 * h:
+            sys.exit("There is no room over the head: use --side below, or a moment with more wall above it.")
+        return margin, high + max(0, over - 0.26 * h), w - 2 * margin, min(0.26 * h, over), "left"
     if side == "below":
         top = min(y1 + 0.03 * h, floor - 0.14 * h)
         if top < y0 + 0.8 * (y1 - y0):
@@ -268,7 +279,7 @@ def main():
     ap.add_argument("--mask", default="bgmask.mkv")
     ap.add_argument("--cutout", help="the frozen frame with the person cut out (PNG, same size), instead of the mask")
     ap.add_argument("--hold", type=float, default=2.2)
-    ap.add_argument("--side", choices=["auto", "left", "right", "below"], default="auto")
+    ap.add_argument("--side", choices=["auto", "left", "right", "below", "above"], default="auto")
     ap.add_argument("--caption-top", type=float, help="where the caption area starts, in pixels (my-setup.md)")
     ap.add_argument("--edge", type=float, default=2.0, help="how much firmer the mask's edge is made (1: as built)")
     ap.add_argument("--voice", help="the separate voice track, to move with the picture")

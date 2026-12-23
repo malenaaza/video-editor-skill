@@ -31,8 +31,9 @@ Save the path in `my-setup.md`.
 <cutout python> -I <skill>/scripts/cutout.py face1.png face2.png --out cut/
 ```
 
-It cleans the edge (the raw cut leaves small blocks in the hair and a faint tint of the old background); the white
-sticker outline is added by the template. **Look at the results on a coloured background** before building, and say
+It cleans the edge: small blocks and crumbs in the hair, ragged ends of long hair and the tint of the old background go,
+and the outline becomes one smooth line, as on a sticker. Fine flyaway hairs go too; `--raw-edge` keeps more of them, for a
+picture used without the outline. The white sticker outline is added by the template. **Look at the results on a coloured background** before building, and say
 what is left on the edge. Copy them into the Remotion project's `public/img/me/`.
 
 ## 3. Script, voice and effects
