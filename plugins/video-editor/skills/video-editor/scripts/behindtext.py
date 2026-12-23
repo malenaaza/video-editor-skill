@@ -49,7 +49,7 @@ def probe(path):
     return int(s["width"]), int(s["height"]), float(num) / float(den), float(info["format"].get("duration", 0))
 
 
-def times_from_captions(path, say, until):
+def times_from_captions(path, say, until, what="letters behind the speaker"):
     caps = json.load(open(path, encoding="utf-8"))
     flat = []  # (start, end, word, caption end)
     for c in caps:
@@ -67,7 +67,7 @@ def times_from_captions(path, say, until):
         end = flat[end_hit[1]][1]
     else:
         end = flat[hit[1]][3]
-    print(f'Found "{say}" at {start:.2f} s; letters behind the speaker from {start:.2f} to {end:.2f} s.')
+    print(f'Found "{say}" at {start:.2f} s; {what} from {start:.2f} to {end:.2f} s.')
     return start, end
 
 

@@ -2,6 +2,32 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-23 · version 2.30.0
+
+### Added
+- **Things circling you (the orbit effect).** Up to six product pictures, logos, emojis or short words go round you, in
+  front of your chest and then behind your head, growing and brightening as they come forward. `orbit.py` finds your head on the
+  background-blur mask, keeps the circle off your face and above the captions, and shows six moments of the result before
+  the render. Ask for "make my products orbit around me". Tested on a drawn figure, not yet on real footage.
+- **Orbit in cut-out presenter Reels.** Your cut-out (in a car, for example) comes out from behind a globe, crosses in front
+  with a gold trail and goes behind again; or stickers circle you. A new `orbit` item in `StickerReel` and `stickerreel.py`,
+  with a soft whoosh. Copy the new `StickerReel.tsx` into your Remotion project to use it.
+- **Snap change.** Snap your fingers (or cover the lens) and your look, outfit or product changes on that frame.
+  `snapchange.py` finds the snap in the sound of two or more takes, joins them on the exact frame, lines the background up
+  when the camera moved a little, evens out a small change of light, and says when a take has to be filmed again.
+- **Result first, then rewind.** `rewind.py` opens the video on its result for a second, rewinds to the first frame with an
+  old-tape look, and moves the voice and the transcript with the picture, so captions stay on their words.
+- **Freeze and pop-out.** The video stops on a gesture, the room goes dark and grey, and you stand out as a cut-out with a white
+  outline while your name, or a product and its price, slams in (`freeze.py`): beside you, under your chin, or over your head in a close-up. The voice and the transcript move with it.
+- **Clones.** Two to four of you in one shot, talking to each other (`clones.py`). It finds a line between the takes that nobody
+  crosses, says when somebody does, and shifts the takes so they talk over each other as little as possible.
+- A guide for these four, with what to film and how to show an effect off in a video: `references/transitions.md`. They were
+  tested on drawn clips, not yet on real footage.
+
+### Changed
+- **Cleaner hair in cut-outs.** `cutout.py` rounds the ragged ends of long hair into one smooth line, removes crumbs and pinholes, and
+  takes the last of the old wall off the edge. Fine flyaway hairs go too; `--raw-edge` leaves this step out.
+
 ## 2026-12-23 · version 2.29.4
 
 ### Fixed

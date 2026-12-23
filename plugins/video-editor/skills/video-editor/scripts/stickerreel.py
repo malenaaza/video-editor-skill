@@ -19,7 +19,18 @@ A scene has one voice file per line (`lines`; several files in one scene are sep
 Keep each line to about 4 seconds: a long generated line sounds like gasping (references/faceless.md). Each item shows
 at `at` (seconds from the start of its scene) or when a word is said: `say` is a pattern searched in the words of its
 scene (`"last": true` takes the last match, `"offset"` adds seconds). A checklist row, `{"text": ..., "say": ...}`,
-works the same way. Item kinds are in StickerReel.tsx: emoji, tape, pill, text, cross, checklist, chat, phone, button.
+works the same way. Item kinds are in StickerReel.tsx: emoji, tape, pill, text, cross, checklist, chat, phone, button, orbit.
+
+An orbit makes the presenter's cut-out circle something, or stickers circle the presenter, behind and then in front:
+
+  {"kind": "orbit", "at": 0.2, "around": {"emoji": "🌍", "size": 560}, "y": 640,
+   "things": [{"image": "img/me/car.png", "size": 420, "turns": true}]}
+  {"kind": "orbit", "say": "herramientas", "things": [{"emoji": "🎬"}, {"image": "img/logo.png"}, {"text": "IA"}]}
+
+`around` is a centre with an `emoji` or `image`, or "face" (the default). `turn` is the seconds a circle takes (4); `x`,
+`y`, `rx`, `ry` and `tilt` place it; `trail` draws the gold line behind each thing (on round a centre, off round the
+face); `"turns": true` is for a picture that looks to the right, so it faces the way it goes. It lasts to the end of its
+scene.
 
 Each voice file is transcribed with transcribe.py (or read from --transcripts when its JSON is there already) for
 word times and captions. `--fixes` repairs a word the transcriber got wrong. Sound effects are added by default,
@@ -44,7 +55,7 @@ HERE = Path(__file__).resolve().parent
 SFX = HERE / "sfx"
 DEFAULT_SFX = {"emoji": ("pop-soft", 0.5), "tape": ("pop-soft", 0.45), "pill": ("pop-soft", 0.45), "text": ("pop-soft", 0.4),
                "phone": ("pop-soft", 0.5), "button": ("pop", 0.45), "checklist": ("pop-soft", 0.5),
-               "cross": ("whoosh-soft", 0.4), "chat": ("pop-soft", 0.5)}
+               "cross": ("whoosh-soft", 0.4), "chat": ("pop-soft", 0.5), "orbit": ("whoosh-soft", 0.4)}
 VOLUME = {"pop-soft": 0.45, "pop": 0.5, "whoosh-soft": 0.42, "sparkle": 0.45, "whoosh": 0.4}
 
 
@@ -99,6 +110,27 @@ def timeline(spec, work, tdir):
     return files, scene_words, t
 
 
+def check_orbit(item, scene, number, shown):
+    """Stops with a clear message when an orbit can't be drawn; warns when it is hard to follow."""
+    where = f"Scene {number}, orbit"
+    things = item.get("things") or []
+    if not things or any(not (t.get("emoji") or t.get("image") or t.get("text")) for t in things):
+        sys.exit(f'{where}: "things" needs at least one entry, each with an "emoji", an "image" or a "text".')
+    around, turn = item.get("around", "face"), float(item.get("turn", 4))
+    if around == "face":
+        if not scene.get("face"):
+            sys.exit(f'{where}: this scene has no "face" to circle: add one, or give "around" an emoji or an image.')
+    elif not (isinstance(around, dict) and (around.get("emoji") or around.get("image"))):
+        sys.exit(f'{where}: "around" is "face", or a centre with an "emoji" or an "image".')
+    if turn <= 0:
+        sys.exit(f'{where}: "turn" is the seconds a circle takes, more than 0.')
+    if len(things) > 5:
+        print(f"WARN {where}: {len(things)} things are hard to follow; three or four look best.")
+    if shown < 0.75 * turn:
+        print(f'WARN {where}: it shows for {shown:.1f} s, less than a full circle ({turn:g} s): start it earlier or lower '
+              '"turn".')
+
+
 def build(spec, work, tdir):
     files, scene_words, voice_end = timeline(spec, work, tdir)
     scenes_in = spec["scenes"]
@@ -142,6 +174,8 @@ def build(spec, work, tdir):
                     row["at"] = round(at + float(row.get("at", 0.5)), 3)
                 sfx.append(("pop-soft", row["at"], 0.35))
             kind = it["kind"]
+            if kind == "orbit":
+                check_orbit(it, s, i + 1, to - it["at"])
             choice = it.get("sfx")
             if choice != "none":
                 name, vol = (choice, VOLUME.get(choice, 0.45)) if choice else DEFAULT_SFX.get(kind, ("pop-soft", 0.45))
