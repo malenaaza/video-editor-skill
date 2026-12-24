@@ -159,7 +159,7 @@ after the voice, if the script says there is too little).
 `paperdoll.py bodies-work.jpg ... --outfit work`, with the same faces and `--to`. Then write `"outfit": "work"` in any doll scene, or inside
 `before` or `after` in `change`. Without it, the doll wears the first clothes.
 
-**Makeup for the dressier outfits.** When there is a dress, a work suit or a party outfit, offer it: `soft` (rose lips, a little blush, a fine
+**Makeup for the dressier outfits.** When there is a dress, a work suit, a party outfit or a smart coat, offer it: `soft` (rose lips, a little blush, a fine
 eyeliner, mascara), which suits `work`, or `glam` (red lips, smoky eyes, a wing, long lashes), which suits `dress` and `party`. Show the before and after first. It is
 drawn on the cut-outs, after the touch-up, and `--own-faces` keeps it on that outfit only, so the doll stays natural in the others:
 

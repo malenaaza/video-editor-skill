@@ -19,7 +19,7 @@ What each update of the video-editor skill brings. Newest first.
   other poses.
 
 ### Fixed
-- **Walking in a dress:** the step with the legs together is now made for dresses and skirts too, joined under the hem, so the walk is smooth.
+- **Walking in a dress:** the step with the legs together is now made for dresses, skirts and long coats too, joined under the hem, so the walk is smooth.
 - **Pyjamas, tracksuits and open collars:** with top and trousers in one colour, or a collar with trimmings, the head sat off centre, a shoulder could
   show over the hair and the walk missed its middle step. The collar is now found from the body's outline.
 - **Long hair with highlights** came out in ragged locks, with bits of the shirt. Each side is now one smooth, round lock.

@@ -293,6 +293,10 @@ def skirt_step(walk):
     if found is None:
         return None
     low, x0, x1 = found
+    on = np.flatnonzero(low > 0)                                    # a leg's dark line touching the hem isn't the hem
+    smooth = np.median(np.lib.stride_tricks.sliding_window_view(np.pad(low[on], 15, mode="edge"), 31), axis=1)
+    low = low.copy()
+    low[on] = np.minimum(low[on], smooth)
     rows, cols = np.mgrid[:H, :W]
     first, hem = int(low[low > 0].min()), int(low.max()) + 6
     edge = np.where(low > 0, low + 5, first - 0.03 * TALL)          # with the drawn line of the hem
@@ -307,7 +311,14 @@ def skirt_step(walk):
             apart = apart or y
     if not apart or apart > hem + 0.12 * TALL:
         return None
-    split[:apart] = split[apart]                                    # higher up the front leg is over the back one
+    grey = cv2.cvtColor(flat(walk), cv2.COLOR_BGR2GRAY).astype(np.float32)
+    dark, at = cv2.GaussianBlur(grey, (0, 0), 8) - grey, int(split[apart])
+    for y in range(apart - 1, -1, -1):                              # higher up the front leg is over the back one: follow its drawn line
+        near = dark[y, at - 3:at + 4] - 2 * np.abs(np.arange(-3, 4))
+        if y > first and near.max() > 12:
+            at += int(np.argmax(near)) - 3
+        split[y] = at
+    split[:apart] = cv2.GaussianBlur(np.float32(split[:apart])[:, None], (1, 9), 0)[:, 0] - 2
     label, _ = pieces(solid & (rows >= apart))
     row = np.flatnonzero(solid[apart])
     back, front = label == label[apart, row[0]], label == label[apart, row[-1]]
@@ -315,7 +326,7 @@ def skirt_step(walk):
         return None
     above = solid & (rows < apart)
     clear = rows > edge[None] + 9                                   # without the hem's line, which would move with the leg
-    near = (rows < apart + 16) & (cols >= split[apart] - 7)  # nor the front leg's
+    near = (rows < apart + 16) & (cols >= split[:, None] - 5)  # nor the front leg's
     back, front = (back | (above & (cols < split[:, None]))) & clear & ~near, front | (above & (cols >= split[:, None]))
     out = np.zeros((H, W, 4), np.float32)
     for leg, up, over in ((back, 0.04 * TALL, 0.022 * TALL), (front, 0, 0)):
@@ -330,6 +341,11 @@ def skirt_step(walk):
         out = part + out * (1 - part[..., 3:] / 255)
     body = np.float32(walk)
     body[..., 3] *= np.clip(edge[None] - rows + 0.5, 0, 1)
+    under = ((out[..., 3] > 128) & (rows > edge[None]) & (rows < edge[None] + 16)).sum(axis=0) > 5
+    scraps = ~(cv2.erode(np.uint8(under)[None], np.ones((1, 3), np.uint8))[0] > 0) & (low > 0)
+    line = cv2.erode(np.uint8(grey < 90), np.ones((2, 5), np.uint8))            # where no leg goes on below, keep only the hem's drawn line
+    line = cv2.dilate(line, np.ones((2, 5), np.uint8)) > 0
+    body[..., 3][scraps[None] & (rows > low[None] + 1) & ~line] = 0
     body[..., :3] *= body[..., 3:] / 255
     out = body + out * (1 - body[..., 3:] / 255)
     label, stats = pieces(out[..., 3] > 40)
