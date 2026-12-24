@@ -2,3 +2,6 @@
 video-editor/my-setup.md
 plugins/video-editor/skills/video-editor/my-setup.md
 __pycache__/
+# Previews the scripts leave in the current folder: they show the user's face
+*-check.png
+*-check.jpg
