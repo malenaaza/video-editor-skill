@@ -228,10 +228,15 @@ def middle_step(walk, stand, line=False):
     # beside the hips there are hands: up there keep only the garment, with its drawn line
     hips = (legs[..., 3] > 128) & (far(lab(legs[..., :3]), cloth) < 30) & (np.abs(cols - middle) < 0.2 * TALL)
     if line:
-        hips &= (cols > sx0 - 4) & (cols < sx1 + 4)
+        # everything between the outer edges, side stripes too; a little wider at the waist
+        spare = 3 + 5 * np.clip(1 - (rows - sy) / (0.16 * TALL), 0, 1)
+        band = (cols > sx0 - spare) & (cols < sx1 + spare)
+        hips = (legs[..., 3] > 128) & band
     label, stats = pieces(cv2.morphologyEx(np.uint8(hips), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
     hips = cv2.morphologyEx(np.uint8(np.isin(label, 1 + np.flatnonzero(stats[1:, 4] > 0.2 * stats[1:, 4].max()))), cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
     hips = cv2.dilate(hips, np.ones((9, 9), np.uint8)) > 0
+    if line:
+        hips &= band
     legs[(rows < sy + 0.27 * TALL) & ~hips] = 0
     tall = (NECK[1] + TALL - y + 24) / (NECK[1] + TALL - sy)
     out = np.zeros((H, W, 4), np.float32)
@@ -252,7 +257,24 @@ def middle_step(walk, stand, line=False):
         move = np.float32([[c * k, -s * tall, cx - c * k * middle + s * tall * sy], [s * k, c * tall, cy - s * k * middle - c * tall * sy]])
         over(cv2.warpAffine(leg, move, (W, H), flags=cv2.INTER_LINEAR))
     top = walk.copy()
-    top[y + 1:, max(0, x0 - 7):x1 + 8] = 0
+    if not line:
+        top[y + 1:, max(0, x0 - 7):x1 + 8] = 0
+    else:                                                           # along the jacket's edge, which curves
+        grey = cv2.cvtColor(flat(walk), cv2.COLOR_BGR2GRAY).astype(np.float32)
+        dark = np.clip(cv2.GaussianBlur(grey, (0, 0), 8) - grey, 0, 40)[y - 24:y + 15, x0:x1 + 1]
+        best, back = dark[:, 0].copy(), np.zeros(dark.shape, int)    # the darkest path from side to side, one pixel up or down at a time
+        for c in range(1, dark.shape[1]):
+            steps = np.stack([np.r_[-1e9, best[:-1]] - 2, best, np.r_[best[1:], -1e9] - 2])
+            back[:, c] = np.argmax(steps, axis=0) - 1
+            best = steps.max(axis=0) + dark[:, c]
+        last = np.zeros(dark.shape[1])
+        r = int(np.argmax(best))
+        for c in range(dark.shape[1] - 1, -1, -1):
+            last[c] = y - 24 + r + 2
+            r = int(np.clip(r + back[r, c], 0, len(dark) - 1))
+        last = np.pad(last, (min(7, x0), 7), mode="edge")
+        part = top[:, max(0, x0 - 7):x1 + 8]
+        part[rows[:, :part.shape[1]] > last[None] + 1] = 0
     label, stats = pieces(top[..., 3] > 128)                        # what is left of the old legs
     colours = lab(top[..., :3])
     for i in range(1, len(stats)):

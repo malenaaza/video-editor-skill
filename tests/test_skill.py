@@ -4586,6 +4586,7 @@ class SkillTest(unittest.TestCase):
                 ends = (x + foot * 27, 330), (x + foot * (27 + stride), 610)
                 cv2.line(sheet, *ends, line, 48)
                 cv2.line(sheet, *ends, pink, 42)
+                cv2.line(sheet, *[(a + foot * 17, b) for a, b in ends], (255, 255, 255), 7)            # a side stripe
                 cv2.ellipse(sheet, (x + foot * (27 + stride), 635), (30, 14), 0, 0, 360, (225, 235, 240), -1)
             cv2.rectangle(sheet, (x - 48, 330), (x + 48, 420), pink, -1)
             for side in (-1, 1):
@@ -4603,6 +4604,9 @@ class SkillTest(unittest.TestCase):
         self.assertNotIn("WARN", out)
         home = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["home"]
         self.assertEqual((home["walk"], home["hands"]), (["walk1", "step", "walk2", "step"], ["wave"]))     # no shoulder over the hair
+        step = load("doll-home-step")
+        stripe = ((step[..., :3].min(axis=2) > 240) & (step[..., 3] > 128))[info["foot"] - 420:info["foot"] - 120].sum(axis=1)
+        self.assertGreater(int(stripe.min()), 8)                                           # the stripes go all the way up
         for pose in home["poses"]:
             on = load(f"doll-home-{pose}")[info["neck"][1] + 12, :, 3] > 128
             left = right = info["neck"][0]
