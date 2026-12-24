@@ -25,7 +25,7 @@ plugins/video-editor/
     scripts/
       stickerreel.py       times a cut-out presenter Reel to its voice lines, ties each sticker to its word and mixes soft sound effects
       photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
-      softface.py          softens fine lines and skin texture in the photos before they are cut out; moles, eyes, lips and the face's shape stay
+      softface.py          softens fine lines and skin texture in the photos before they are cut out; moles, eyes, lips and the face's shape stay; also draws soft or glam makeup
       paperdoll.py         puts the presenter's real face on a small drawn body in several poses, and makes the missing step of its walk, for the photo Reel
       remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift, on a red carpet, crying, under a pile of messages, in a video game, changing clothes, and in the action scenes (helicopter, lasers, countdown, mask, fuse)
       remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions

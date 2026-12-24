@@ -4517,6 +4517,13 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(info["tilts"], {})
         run([*go, "stand,point,walk1,walk2", "--outfit", "finger"], cwd=folder)
         self.assertGreater(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["finger"]["tilts"]["point"], 5)
+        # an outfit with its own faces (makeup) leaves the doll's first faces alone
+        plain = (folder / "assets" / "head-calm.png").read_bytes()
+        run([*go, "stand,wave,walk1,walk2", "--outfit", "gala", "--own-faces"], cwd=folder)
+        gala = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]
+        self.assertTrue(gala["gala"]["ownFaces"] and "ownFaces" not in gala["work"])
+        self.assertTrue((folder / "assets" / "head-gala-calm-edge.png").is_file())
+        self.assertEqual((folder / "assets" / "head-calm.png").read_bytes(), plain)
         # a belt that cuts a dress in two: the collar is still at the top in every pose
         sheet = np.full((700, 800, 3), 232, np.uint8)
         for i, hips in enumerate((False, True)):
@@ -4565,6 +4572,26 @@ class SkillTest(unittest.TestCase):
         self.assertGreater(line(medium), 0)
         self.assertLess(abs(medium[360, 165] - before[360, 165].astype(int)).max(), 4)     # the mole stays
         self.assertTrue((medium[:80] == before[:80]).all())                                # nothing outside the face
+        # makeup: red on the lips, nothing on the teeth, the forehead or the chin
+        ring = lambda ids, rx, ry, cy: [points.__setitem__(n, (250 + rx * np.cos(2 * np.pi * i / len(ids)), cy + ry * np.sin(2 * np.pi * i / len(ids))))
+                                        for i, n in enumerate(ids)]
+        ring(softface.LIPS, 60, 32, 400)
+        ring(softface.MOUTH, 40, 14, 400)
+        for lid, brow, x, way in ((*pair, x, way) for pair, x, way in zip(zip(softface.LIDS, softface.BROWS), (215, 285), (-1, 1))):
+            for i, n in enumerate(lid):
+                points[n] = (x + way * 6 * i, 250 - 10 * np.sin(np.pi * i / 8))
+            for i, n in enumerate(brow):
+                points[n] = (x + way * 12 * i, 215)
+        for ids, x, way in zip(softface.UNDER, (215, 285), (-1, 1)):
+            for i, n in enumerate(ids[1:-1], 1):
+                points[n] = (x + way * 6 * i, 250 + 8 * np.sin(np.pi * i / 8))
+        points[50], points[280] = (160, 320), (340, 320)
+        glam = softface.make_up(face, points, "glam").astype(int)
+        lashes = (glam[226:236, 160:220].sum(axis=2) < 300).any(axis=0)                    # separate dark lashes over the lid
+        self.assertGreater(int((np.diff(lashes.astype(int)) == 1).sum()), 2)
+        self.assertGreater(glam[424, 250, 2] - glam[424, 250, 1], 80)
+        self.assertLess(abs(glam[400, 250] - before[400, 250].astype(int)).max(), 3)
+        self.assertTrue((glam[:150] == before[:150]).all() and (glam[470:] == before[470:]).all())
         for guide in ("photo-reel.md", "cutout-presenter.md"):
             self.assertIn("softface.py", (PHOTO / "references" / guide).read_text("utf-8"))
         self.assertIn("Offer all the outfits at the start", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))

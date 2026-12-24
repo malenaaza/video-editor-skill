@@ -68,7 +68,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - A 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
 - You as a paper doll, with your real face, big, on a small drawn body: it walks in and waves, drives past signs with your points and brakes, gets shut in a lift, walks a red carpet, cries until it floats, disappears under your comments (or under beauty products), gives its verdict at a dressing table, fills folders with what you name, gets rid of a pile of "final" files, jumps over your tips in a video game, or changes clothes in a spin
 - You in a spy film: hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, pulling off a rubber mask with another of your faces under it, or a burning fuse that explodes into your title
-- A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are
+- A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are, and soft or glam makeup for the dressier outfits
 - You as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
 
 ### Videos with no voice

@@ -7,6 +7,8 @@ What each update of the video-editor skill brings. Newest first.
 ### Added
 - **A touch-up for your photos** (`softface.py`): before cutting them out, Claude offers to soften fine lines and skin texture, light or medium, and
   shows you the before and after. Moles, eyes, brows, lips and the shape of your face stay as they are.
+- **Makeup for the dressier outfits:** soft (rose lips, fine eyeliner) or glam (red lips, smoky eyes, a wing), with mascara. It follows every expression and stays on
+  the outfit you choose, so the doll in a hoodie keeps a natural face.
 - **A wardrobe for the paper doll:** the prompts for eleven outfits (everyday, work, dress, spy, home, sport, winter, beauty, chef, detective, party)
   come all together at the start, so you have plenty to choose from.
 

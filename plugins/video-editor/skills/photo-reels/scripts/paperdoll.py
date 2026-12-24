@@ -17,6 +17,8 @@ often draw two walking poses that are almost the same, so the step between them 
 --outfit adds a second set of clothes to a doll that is already there: run it again with the other bodies' picture and a name for them. The
 scenes can then use "outfit", and the doll can change clothes.
 
+--own-faces, with --outfit: these faces (the same expressions, for example with makeup) belong to this outfit only; the others keep theirs.
+
 --reach: the poses that hang by their hands ("hang" with both arms up, "slip" with one). The head is so big that it would hide the hands, so
 their arms are made longer until the hands are above the hair; doll.json says where the hands are, for the helicopter scene.
 
@@ -395,6 +397,7 @@ def main():
     ap.add_argument("--chin", type=float, default=0.07)
     ap.add_argument("--outfit", default="", help="a name for a second set of clothes, added to the doll in --to")
     ap.add_argument("--reach", default="hang,slip", help="poses hanging by their hands: the arms are made long enough to pass the hair")
+    ap.add_argument("--own-faces", action="store_true", help="with --outfit: use these faces, for example with makeup, only with this outfit")
     ap.add_argument("--skip", default="", help="names of faces to leave out")
     ap.add_argument("--face-model", default=str(Path.home() / ".video-editor/models/face_landmarker.task"))
     a = ap.parse_args()
@@ -406,6 +409,8 @@ def main():
         sys.exit("A name can have only letters, numbers, - and _.")
     if a.outfit and not re.fullmatch(r"[a-zA-Z][\w]*", a.outfit):
         sys.exit("The name of an outfit can have only letters, numbers and _.")
+    if a.own_faces and not a.outfit:
+        sys.exit("--own-faces goes with --outfit: the first clothes always have the doll's own faces.")
     if a.outfit and not (Path(a.to) / "doll.json").is_file():
         sys.exit(f"There is no doll in {a.to} yet: make it first without --outfit.")
     order = lambda p: [int(x) if x.isdigit() else x for x in re.split(r"(\d+)", p.stem)]
@@ -462,7 +467,9 @@ def main():
             write(out / f"doll-{tag}{p}-hand.png", hand)
         bodies[p] = (b, hand if raised else None)
 
-    heads, eyes = {}, {}
+    heads, eyes, mine = {}, {}, f"{a.outfit}-" if a.own_faces else ""
+    if mine and set(names) - set(skip) != set(json.loads((out / "doll.json").read_text("utf-8"))["faces"]):
+        sys.exit("--own-faces needs the same expressions as the doll's first faces (the same --names and --skip).")
     for name, file in zip(names, files):
         if name in skip:
             continue
@@ -482,20 +489,23 @@ def main():
         heads[name] = page
         eyes[name] = [[round(float(NECK[0] + (points[i][0] - middle) * k), 1), round(float(NECK[1] + a.chin * TALL + (points[i][1] - chin) * k), 1)]
                       for i in (145, 374)]                          # the lower lids, for the tears
-        write(out / f"head-{name}.png", page)
-        write(out / f"head-{name}-edge.png", outline(page[..., 3]))
+        write(out / f"head-{mine}{name}.png", page)
+        write(out / f"head-{mine}{name}-edge.png", outline(page[..., 3]))
         shade = np.zeros((H, W, 4), np.uint8)
         shade[..., 3] = np.uint8(cv2.warpAffine(soft(page[..., 3] / 255, 9), np.float32([[1, 0, 0], [0, 1, 11]]), (W, H)) * 110)
-        write(out / f"head-{name}-shade.png", shade)
+        write(out / f"head-{mine}{name}-shade.png", shade)
     if not heads:
         sys.exit("No faces left.")
     tilts = {p: tilt for p, (b, _) in bodies.items() if p in LEAN and (tilt := head_tilt(b))}
     clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk, "grips": grips, "tilts": tilts,
                "feet": {p: int(np.flatnonzero((b[..., 3] > 128).any(axis=1))[-1]) for p, (b, _) in bodies.items()}}
+    if mine:
+        clothes["ownFaces"] = True
     if a.outfit:
         info = json.loads((out / "doll.json").read_text("utf-8"))
         info.setdefault("outfits", {})[a.outfit] = clothes
-        info["faces"], info["eyes"] = list(heads), eyes
+        if not mine:
+            info["faces"], info["eyes"] = list(heads), eyes
     else:
         info = {"size": [W, H], "neck": list(NECK), "foot": NECK[1] + TALL, "faces": list(heads), "eyes": eyes, **clothes}
     (out / "doll.json").write_text(json.dumps(info), "utf-8")

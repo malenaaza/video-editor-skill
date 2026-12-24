@@ -67,7 +67,7 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 - Un Reel de 20 segundos con seis imágenes tuyas y tu voz: un gancho en letras enormes, un congelado con tu nombre, tú en una avioneta alrededor de un globo que gira, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente
 - Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado: entra andando y saluda, conduce entre carteles con tus ideas y frena, se queda encerrada en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios (o bajo productos de belleza), da su veredicto en un tocador, llena carpetas con lo que nombras, se libra de un montón de archivos «final», salta tus consejos en un videojuego o cambia de ropa girando
 - Tú en una película de espías: colgada de un helicóptero hasta que se te resbala una mano, bajando entre láseres, cortando el cable a 00:01, quitándote una máscara de goma con otra de tus caras debajo, o una mecha que arde y explota en tu título
-- Un retoque suave de tus fotos antes de convertirlas en Reel, muñeca de papel o pegatinas: líneas y piel más suaves, con tus lunares y tus rasgos como son
+- Un retoque suave de tus fotos antes de convertirlas en Reel, muñeca de papel o pegatinas: líneas y piel más suaves, con tus lunares y tus rasgos como son, y maquillaje suave o glamuroso para los conjuntos más elegantes
 - Tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
 
 ### Vídeos sin voz
