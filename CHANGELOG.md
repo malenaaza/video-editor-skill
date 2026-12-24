@@ -2,6 +2,25 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-24 · version 2.39.0
+
+### Added
+- **A touch-up for your photos** (`softface.py`): before cutting them out, Claude offers to soften fine lines and skin texture, light or medium, and
+  shows you the before and after. Moles, eyes, brows, lips and the shape of your face stay as they are.
+- **A wardrobe for the paper doll:** the prompts for eleven outfits (everyday, work, dress, spy, home, sport, winter, beauty, chef, detective, party)
+  come all together at the start, so you have plenty to choose from.
+
+### Changed
+- **The prompt comes without asking:** when the paper doll has no body, or a Reel needs a picture you don't have, Claude gives you the prompt at once,
+  ready to paste in Google Flow, which is free. It no longer offers generators that spend credits unless you ask.
+- **The doll's head leans** away from the raised arm when it points a finger up, as it already did when it hangs by one arm. It stays straight in the
+  other poses.
+
+### Fixed
+- **Long hair with highlights** came out in ragged locks, with bits of the shirt. Each side is now one smooth, round lock.
+- **A dress with a belt, and the action poses:** the head could land on the waist or beside the collar. The collar is now found by its drawing.
+  To get this in a doll you already have, run `paperdoll.py` again and copy the new `PhotoReel.tsx` into your Remotion project.
+
 ## 2026-12-23 · version 2.38.0
 
 ### Added

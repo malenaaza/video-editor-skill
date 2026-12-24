@@ -33,6 +33,8 @@ Save the path in `my-setup.md`.
 <cutout python> -I <editor>/scripts/cutout.py face1.png face2.png --out cut/
 ```
 
+**Offer a touch-up first,** every time (light, medium or none): `softface.py`, as in `references/photo-reel.md`, step 1.
+
 It cleans the edge: small blocks and crumbs in the hair, ragged ends of long hair and the tint of the old background go,
 and the outline becomes one smooth line, as on a sticker. Fine flyaway hairs go too; `--raw-edge` keeps more of them, for a
 picture used without the outline. The white sticker outline is added by the template. **Look at the results on a coloured background** before building, and say

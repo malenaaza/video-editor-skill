@@ -20,6 +20,8 @@ scenes can then use "outfit", and the doll can change clothes.
 --reach: the poses that hang by their hands ("hang" with both arms up, "slip" with one). The head is so big that it would hide the hands, so
 their arms are made longer until the hands are above the hair; doll.json says where the hands are, for the helicopter scene.
 
+The head stays straight, except in "point" ("tilts" in doll.json, in degrees) and "slip", where it leans away from the raised arm.
+
 Writes doll.json and the pictures to --to, and paperdoll-check.png to look at. Needs OpenCV, NumPy and MediaPipe (the face environment).
 """
 import argparse
@@ -36,6 +38,8 @@ sys.stdout.reconfigure(encoding="utf-8")
 W, H = 760, 1560                    # the canvas of every picture
 NECK = (380, 560)                   # the middle of the collar's top edge
 TALL = 945                          # from the collar to the soles
+LEAN = ("point",)                   # the head leans away from the raised arm in these poses; the others stay straight
+HANG = 17                           # the same for "slip": the helicopter scene does it (PhotoReel.tsx), here only for the check picture
 LINE = 7                            # the white outline
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132,
         93, 234, 127, 162, 21, 54, 103, 67, 109]
@@ -108,7 +112,7 @@ def collar(body, clothes, width=0):
     label, stats = pieces(near)
     if len(stats) < 2:
         return None
-    main = label == 1 + int(np.argmax(stats[1:, 4]))
+    main = np.isin(label, [i for i in range(1, len(stats)) if stats[i][4] > 0.3 * stats[1:, 4].max()])
     wide = main.sum(axis=1)
     top = int(np.flatnonzero(wide > 0.12 * body.shape[1])[0])
     if width:                                                       # arms up in long sleeves or gloves: they are thinner than the collar
@@ -116,15 +120,46 @@ def collar(body, clothes, width=0):
         body_only = cv2.morphologyEx(np.pad(np.uint8(main), size), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))[size:-size, size:-size]
         label, stats = pieces(body_only)
         if len(stats) > 1:
-            trunk = label == 1 + int(np.argmax(stats[1:, 4]))
+            trunk = label == min((i for i in range(1, len(stats)) if stats[i][4] > 0.3 * stats[1:, 4].max()), key=lambda i: stats[i][1])
             first = int(np.flatnonzero(trunk.any(axis=1))[0])
             if first - top > 0.08 * body.shape[0]:
                 x = int(np.flatnonzero(trunk[first + 2]).mean())
                 while first > 0 and main[first - 1, x]:
                     first -= 1
-                return float(x), first
+                at = min(first + round(0.02 * body.shape[0]), body.shape[0] - 1)
+                left = right = x                                    # the collar's own middle, not the shoulders'
+                while left > 0 and main[at, left - 1]:
+                    left -= 1
+                while right < main.shape[1] - 1 and main[at, right + 1]:
+                    right += 1
+                return (float(left + right) / 2 if right - left < 1.6 * width else float(x)), first
     xs = np.flatnonzero(main[min(top + round(0.02 * body.shape[0]), body.shape[0] - 1)])
     return float(xs.mean()), top
+
+
+def same_collar(body, stand, at, width):
+    """(likeness, x, y) of the standing pose's collar in another pose, drawn smaller or leaning: its top edge's middle."""
+    half, small = round(0.85 * width), min(1.0, 40 / max(1, width))
+    pad = half + 4
+    page = lambda b: cv2.copyMakeBorder(flat(b), pad, pad, pad, pad, cv2.BORDER_CONSTANT, value=(200, 200, 200))
+    x, y = round(at[0]) + pad, round(at[1]) + pad
+    crop = page(stand)[y - round(0.3 * width):y + round(1.1 * width), x - half:x + half]
+    where = cv2.resize(page(body), None, fx=small, fy=small, interpolation=cv2.INTER_AREA)
+    best = (-1.0, 0.0, 0.0)
+    for size in (0.7, 0.78, 0.86, 0.93, 1.0, 1.07):
+        for turn in range(-24, 25, 8):
+            h, w = crop.shape[:2]
+            k = small * size
+            tw, th = round(w * k), round(h * k)
+            move = cv2.getRotationMatrix2D((w / 2, h / 2), -turn, k) + np.float32([[0, 0, tw / 2 - w / 2], [0, 0, th / 2 - h / 2]])
+            piece = cv2.warpAffine(crop, move, (tw, th), flags=cv2.INTER_AREA, borderMode=cv2.BORDER_REPLICATE)
+            if tw >= where.shape[1] or th >= where.shape[0]:
+                continue
+            _, like, _, (px, py) = cv2.minMaxLoc(cv2.matchTemplate(where, piece, cv2.TM_CCOEFF_NORMED))
+            if like > best[0]:
+                tx, ty = move @ np.float32([half, round(0.3 * width), 1])
+                best = float(like), float((px + tx) / small - pad), float((py + ty) / small - pad)
+    return best
 
 
 def place(body, at, scale):
@@ -279,18 +314,21 @@ def only_head(cut, points):
     skin = np.median(colours[(face > 0) & person], axis=0)
     clothes = colours[person & (y > h - 0.1 * (h - chin[1]) - 3) & (np.abs(x - middle) < 0.6 * wide)]
     keep = person & ((face > 0) | (y < ear + 0.02 * wide))
-    if crown.sum() > 200:
-        hair = np.median(colours[crown], axis=0)
-        if np.linalg.norm(hair - skin) > 14:                        # not a shaved head
-            like = far(colours, hair) < 0.75 * far(colours, skin)
-            if len(clothes):
-                like &= far(colours, hair) < far(colours, np.median(clothes, axis=0))
-            sides = (x < points[150][0]) | (x > points[379][0])
-            keep |= person & like & sides & (y < chin[1] + 0.9 * wide)
-    keep |= person & (y < ear + 0.28 * wide) & (y > ear) & (np.abs(x - middle) < 0.56 * wide)            # the ears
-    down = np.clip((y - ear) / max(1, chin[1] - ear), 0, 1.3)       # the hair ends curl in: no spikes over the shoulders
-    room = wide * (0.635 + 0.03 * np.sin(np.minimum(down, 1) * np.pi) - 0.39 * np.clip(down - 0.72, 0, 1) ** 1.5)
-    keep &= (np.abs(x - middle) < room) | (y < ear)
+    skinny = far(colours, skin) < 17                                # neck
+    away = np.abs(x - middle) / wide
+    end = chin[1] + 0.30 * wide                                     # where the hair ends
+    down = np.clip((y - ear) / (end - ear), 0, 1)
+    start = chin[1] - 0.12 * wide                                   # from here down each side is one round lock
+    outer = np.full_like(away, 0.80)
+    inner = np.zeros_like(away)
+    tip = np.where(y < start, h, start + 0.46 * wide * np.sqrt(np.clip(1 - ((away - 0.56) / 0.235) ** 2, 0, 1)))
+    side = (x < points[150][0]) | (x > points[379][0])
+    keep |= person & side & (away > inner) & (y < tip) & ~(skinny & (away < 0.5) & (y > chin[1] - 0.25 * wide))
+    keep |= person & (y < ear + 0.28 * wide) & (y > ear) & (away < 0.56)
+    keep &= away < outer
+    n = max(5, round(wide / 14)) | 1
+    disc = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (n, n))
+    keep = cv2.morphologyEx(cv2.morphologyEx(np.uint8(keep), cv2.MORPH_CLOSE, disc), cv2.MORPH_OPEN, disc) & np.uint8(person)
     keep = cv2.morphologyEx(np.uint8(keep), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5))) | (face & np.uint8(person))
     label, _ = pieces(keep)
     keep = label == label[int(points[1][1]), int(points[1][0])]
@@ -300,6 +338,18 @@ def only_head(cut, points):
             keep |= label == i
     line = soft(soft(keep, max(1.0, wide / 90)) > 0.5, 1.1)
     return np.dstack([cut[..., :3], np.uint8(np.minimum(line, cut[..., 3] / 255) * 255)]), middle, float(chin[1]), wide
+
+
+def turned(alpha, tilt):
+    """The head's shape, tilted as PhotoReel does it (degrees, clockwise, round the neck)."""
+    return cv2.warpAffine(alpha, cv2.getRotationMatrix2D((NECK[0], NECK[1] + 20), -tilt, 1), (W, H))
+
+
+def head_tilt(body, most=12):
+    """The degrees the head leans in this pose: away from the one raised arm, so the hair doesn't cover it; 0 with none or both raised."""
+    arms = body[:NECK[1] + int(0.12 * TALL), :, 3] > 128
+    left, right = arms[:, :NECK[0] - int(0.2 * TALL)].sum() > 400, arms[:, NECK[0] + int(0.2 * TALL):].sum() > 400
+    return 0 if left == right else most if left else -most
 
 
 # ---- the pictures ---------------------------------------------------------------------------------------------------
@@ -372,8 +422,16 @@ def main():
     clothes = np.median(lab(chest[..., :3]).reshape(-1, 3), axis=0)
     neck = collar(stand, clothes)
     row = np.flatnonzero(stand[min(neck[1] + round(0.02 * h), h - 1), :, 3] > 128) if neck else np.zeros(1)
-    collars = {p: collar(b, clothes, 0 if p == "stand" else np.ptp(row)) or sys.exit(f'The collar of the pose "{p}" wasn\'t found: is it the same outfit in every pose?')
-               for p, b in bodies.items()}
+    collars = {}
+    for p, b in bodies.items():
+        if p != "stand" and neck:                                   # the same drawing: look for the standing pose's collar
+            like, x, y = same_collar(b, stand, neck, np.ptp(row))
+            if like > 0.8:
+                collars[p] = (x, y)
+                continue
+        collars[p] = collar(b, clothes, 0 if p == "stand" else np.ptp(row))
+        if not collars[p]:
+            sys.exit(f'The collar of the pose "{p}" wasn\'t found: is it the same outfit in every pose?')
     scale = TALL / (h - 5 - collars["stand"][1])
     bodies = {p: place(b, collars[p], scale) for p, b in bodies.items()}
     walk = [p for p in poses if p.startswith("walk")]
@@ -431,7 +489,8 @@ def main():
         write(out / f"head-{name}-shade.png", shade)
     if not heads:
         sys.exit("No faces left.")
-    clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk, "grips": grips,
+    tilts = {p: tilt for p, (b, _) in bodies.items() if p in LEAN and (tilt := head_tilt(b))}
+    clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk, "grips": grips, "tilts": tilts,
                "feet": {p: int(np.flatnonzero((b[..., 3] > 128).any(axis=1))[-1]) for p, (b, _) in bodies.items()}}
     if a.outfit:
         info = json.loads((out / "doll.json").read_text("utf-8"))
@@ -445,6 +504,7 @@ def main():
     sheet = np.full((H // 2, small[0] * len(bodies), 3), (232, 183, 203), np.uint8)
     for i, (p, (b, hand)) in enumerate(bodies.items()):
         head = heads[shown[i % len(shown)]]
+        head = turned(head, HANG if p == "slip" else tilts.get(p, 0))
         page = np.full((H, W, 3), (232, 183, 203), np.uint8)
         for layer in (outline(b[..., 3]), outline(head[..., 3]), b, head, hand):
             if layer is not None:

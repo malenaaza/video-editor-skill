@@ -24,7 +24,7 @@ import { useBrandFont } from "./brandFont";
 
 type Word = [string, number, number];
 type Face = { face: string; at: number; pose?: string };
-type Clothes = { hands: string[]; walk: string[]; grips?: Record<string, number[][]>; feet?: Record<string, number> };
+type Clothes = { hands: string[]; walk: string[]; grips?: Record<string, number[][]>; feet?: Record<string, number>; tilts?: Record<string, number> };
 type DollInfo = Clothes & { size: number[]; neck: number[]; foot: number; eyes?: Record<string, number[][]>; outfits?: Record<string, Clothes> };
 export type PhotoScene = { kind: string; from: number; to: number; words: Word[]; faces?: Face[]; [k: string]: any };
 export type PhotoReelProps = {
@@ -297,13 +297,16 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
 
 // ---- the paper doll ----------------------------------------------------------------------------------------------
 
+// how far the head leans in a pose, so the hair doesn't cover a raised arm (paperdoll.py works it out)
+const restTilt = (d: DollInfo, pose: string, outfit?: string) => (outfit && d.outfits?.[outfit] ? d.outfits[outfit] : d).tilts?.[pose] ?? 0;
 // One pose with one head, its feet at (x, foot). The white edges go under everything, so the join under the chin stays clean.
 const Doll: React.FC<{ k: Look; face: string; pose: string; x: number; foot: number; size: number; tilt?: number; lean?: number; squash?: number; shadow?: boolean; outfit?: string; spin?: number; over?: React.ReactNode; low?: number; free?: boolean }> = ({ k, face, pose, x, foot, size, tilt = 0, lean = 0, squash = 0, shadow = true, outfit, spin = 1, over, low = 0, free }) => {
   const d = k.doll;
   if (!d) return null;
   const [w, h] = d.size, [nx, ny] = d.neck;
   const full: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: w, height: h, maxWidth: "none" };
-  const turn: React.CSSProperties = { ...full, transform: `translateY(${low}px) rotate(${tilt}deg)`, transformOrigin: `${nx}px ${ny + 20}px` };
+  const rest = restTilt(d, pose, outfit);
+  const turn: React.CSSProperties = { ...full, transform: `translateY(${low}px) rotate(${rest + tilt}deg)`, transformOrigin: `${nx}px ${ny + 20}px` };
   const tag = outfit ? outfit + "-" : "", hands = (outfit && d.outfits?.[outfit] ? d.outfits[outfit] : d).hands;
   const body = k.src(`doll-${tag}${pose}.png`), mask = `url(${body})`;
   return (
@@ -908,7 +911,7 @@ const Mask: React.FC<SceneProps> = ({ s, t, k }) => {
   const tug = ramp(t, P, P + 0.42, Easing.in(Easing.quad)), fly = ramp(t, P + 0.42, P + 1.15, Easing.out(Easing.quad)), glow = ramp(t, P + 0.45, P + 0.75);
   const at: React.CSSProperties = { position: "absolute", left: 540 - nx, top: foot - d.foot, width: d.size[0], height: d.size[1], transformOrigin: `${nx}px ${d.foot}px`, transform: `scale(${size})` };
   const full: React.CSSProperties = { position: "absolute", left: 0, top: 0, width: d.size[0], height: d.size[1], maxWidth: "none" };
-  const pose = f.pose ?? "stand", own = alive(s, t, f);
+  const pose = f.pose ?? "stand", own = alive(s, t, f), rest = restTilt(d, pose, s.outfit);
   return (
     <AbsoluteFill style={{ background: `radial-gradient(circle at 540px 760px,#5a6b96,#1d2440 74%)` }}>
       <AbsoluteFill style={{ opacity: glow }}><Rays t={t} a={tint(k.accent, 80)} b={tint(k.accent, 55)} /></AbsoluteFill>
@@ -917,7 +920,9 @@ const Mask: React.FC<SceneProps> = ({ s, t, k }) => {
       {/* the old face is rubber: it stretches from the top, lets go and flies off, empty */}
       {bare && fly < 1 && <div style={at}>
         <div style={{ ...full, transformOrigin: `${nx}px ${ny - 60}px`, transform: `translate(${fly * 640}px, ${-tug * 40 - Math.sin(fly * Math.PI * 0.62) * 560 + fly * fly * 900}px) rotate(${tug * Math.sin(t * 34) * 2.4 + fly * 210}deg) scale(${1 - tug * 0.13 + Math.sin(fly * 20) * 0.1 * (1 - fly)}, ${1 + tug * 0.3 - Math.min(1, fly * 4) * 0.42})` }}>
-          <Img src={k.src(`head-${f.face}-edge.png`)} style={full} /><Img src={k.src(`head-${f.face}.png`)} style={full} />
+          <div style={{ ...full, transform: `rotate(${rest}deg)`, transformOrigin: `${nx}px ${ny + 20}px` }}>
+            <Img src={k.src(`head-${f.face}-edge.png`)} style={full} /><Img src={k.src(`head-${f.face}.png`)} style={full} />
+          </div>
         </div>
       </div>}
       <Burst x={540} y={620} u={u - 0.5} k={k} />

@@ -4513,9 +4513,61 @@ class SkillTest(unittest.TestCase):
                 self.assertGreater(abs(gx - info["neck"][0]), 200)                                                      # beside the hair
                 self.assertLess(gy, hair + 60)                                                                          # and by its top
             self.assertTrue(on[info["neck"][1] + 6, info["neck"][0]], pose)                                             # the collar, not a hand
+        # the head leans only when it points; a wave stays straight (the same drawing, named both ways)
+        self.assertEqual(info["tilts"], {})
+        run([*go, "stand,point,walk1,walk2", "--outfit", "finger"], cwd=folder)
+        self.assertGreater(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["finger"]["tilts"]["point"], 5)
+        # a belt that cuts a dress in two: the collar is still at the top in every pose
+        sheet = np.full((700, 800, 3), 232, np.uint8)
+        for i, hips in enumerate((False, True)):
+            x = 200 + 400 * i
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.rectangle(sheet, (x - 50, 130), (x + 50, 250), green, -1)
+            cv2.rectangle(sheet, (x - 65, 262), (x + 65, 520), green, -1)
+            cv2.rectangle(sheet, (x - 50, 250), (x + 50, 262), (60, 180, 220), -1)
+            for side in (-1, 1):
+                arm = [(x + side * 45, 145), (x + side * 120, 210), (x + side * 55, 256)] if hips else [(x + side * 45, 145), (x + side * 85, 300)]
+                cv2.polylines(sheet, [np.int32(arm)], False, green, 22)
+                cv2.line(sheet, (x + side * 27, 520), (x + side * 27, 640), skin, 30)
+        cv2.imwrite(str(folder / "dress.png"), sheet)
+        run([sys.executable, "run.py", "dress.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses", "stand,hips",
+             "--outfit", "dress"], cwd=folder)
+        feet = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["dress"]["feet"]
+        self.assertAlmostEqual(feet["hips"], feet["stand"], delta=14)
+        # the prompt for the body goes to the user without asking
+        self.assertIn("give them the prompt below in the same answer", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
         with self.assertRaises(AssertionError) as c:
             run([*go, "stand,wave"], cwd=folder)
         self.assertIn("4 bodies found", str(c.exception))
+
+    def test_99d5_photo_touch_up_softens_lines_and_keeps_moles(self):
+        np = self._numpy()
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("needs OpenCV")
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import paperdoll
+        import softface
+        face = np.full((600, 500, 3), (150, 175, 215), np.uint8)
+        cv2.line(face, (190, 150), (310, 150), (125, 150, 190), 2)                         # a line on the forehead
+        cv2.circle(face, (165, 360), 5, (50, 70, 110), -1)                                 # a mole
+        points = np.full((478, 2), (250, 300), np.float32)
+        for i, n in enumerate(paperdoll.OVAL):
+            a = 2 * np.pi * i / len(paperdoll.OVAL)
+            points[n] = (250 + 150 * np.sin(a), 300 - 200 * np.cos(a))
+        before = face.copy()
+        light, medium = (softface.soften(face, points, level).astype(int) for level in ("light", "medium"))
+        self.assertTrue((face == before).all())                                            # the original isn't changed
+        line = lambda p: 175 - int(p[150, 250, 1])
+        self.assertLess(line(light), 0.85 * line(face.astype(int)))
+        self.assertLess(line(medium), line(light))
+        self.assertGreater(line(medium), 0)
+        self.assertLess(abs(medium[360, 165] - before[360, 165].astype(int)).max(), 4)     # the mole stays
+        self.assertTrue((medium[:80] == before[:80]).all())                                # nothing outside the face
+        for guide in ("photo-reel.md", "cutout-presenter.md"):
+            self.assertIn("softface.py", (PHOTO / "references" / guide).read_text("utf-8"))
+        self.assertIn("Offer all the outfits at the start", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
 
     def test_99d4_paper_doll_scenes_follow_the_words(self):
         self._numpy()
