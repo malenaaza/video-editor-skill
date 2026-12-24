@@ -106,37 +106,32 @@ def cut_bodies(sheet, poses):
     return out
 
 
-def collar(body, clothes, width=0):
-    """(x, y) of the middle of the collar's top edge: the highest wide part in the colour of the clothes. `width`: the collar's, in the
-    standing pose, to tell it from raised arms of the same colour."""
-    near = (body[..., 3] > 128) & (far(lab(body[..., :3]), clothes) < 32)
-    near = cv2.morphologyEx(np.uint8(near), cv2.MORPH_OPEN, np.ones((7, 7), np.uint8))
-    label, stats = pieces(near)
-    if len(stats) < 2:
+def collar(body):
+    """(x, y) of the middle of the collar's top edge: from the chest up along the body's outline, leaving raised arms at the sides."""
+    solid = cv2.morphologyEx(np.uint8(body[..., 3] > 128), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)) > 0
+    h, w = solid.shape
+
+    def runs(y):
+        edge = np.flatnonzero(np.diff(np.concatenate([[0], np.int8(solid[y]), [0]])))
+        return list(zip(edge[::2], edge[1::2] - 1))
+
+    y = int(0.3 * h)
+    left, right = max(runs(y) or [(0, w - 1)], key=lambda r: r[1] - r[0])
+    x, spans = (left + right) / 2, {}
+    while y >= 0:
+        under = [r for r in runs(y) if r[0] <= right and r[1] >= left]
+        if not under:
+            break
+        left, right = min(under, key=lambda r: 0 if r[0] <= x <= r[1] else min(abs(r[0] - x), abs(r[1] - x)))
+        if right - left < 0.6 * w:                                  # with the arms joined, the middle can be anywhere
+            x = 0.9 * x + 0.1 * (left + right) / 2
+        spans[y] = (left, right)
+        y -= 1
+    if not spans:
         return None
-    main = np.isin(label, [i for i in range(1, len(stats)) if stats[i][4] > 0.3 * stats[1:, 4].max()])
-    wide = main.sum(axis=1)
-    top = int(np.flatnonzero(wide > 0.12 * body.shape[1])[0])
-    if width:                                                       # arms up in long sleeves or gloves: they are thinner than the collar
-        size = max(3, round(0.86 * width)) | 1
-        body_only = cv2.morphologyEx(np.pad(np.uint8(main), size), cv2.MORPH_OPEN, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (size, size)))[size:-size, size:-size]
-        label, stats = pieces(body_only)
-        if len(stats) > 1:
-            trunk = label == min((i for i in range(1, len(stats)) if stats[i][4] > 0.3 * stats[1:, 4].max()), key=lambda i: stats[i][1])
-            first = int(np.flatnonzero(trunk.any(axis=1))[0])
-            if first - top > 0.08 * body.shape[0]:
-                x = int(np.flatnonzero(trunk[first + 2]).mean())
-                while first > 0 and main[first - 1, x]:
-                    first -= 1
-                at = min(first + round(0.02 * body.shape[0]), body.shape[0] - 1)
-                left = right = x                                    # the collar's own middle, not the shoulders'
-                while left > 0 and main[at, left - 1]:
-                    left -= 1
-                while right < main.shape[1] - 1 and main[at, right + 1]:
-                    right += 1
-                return (float(left + right) / 2 if right - left < 1.6 * width else float(x)), first
-    xs = np.flatnonzero(main[min(top + round(0.02 * body.shape[0]), body.shape[0] - 1)])
-    return float(xs.mean()), top
+    top = y + 1
+    left, right = spans[min(top + round(0.02 * h), max(spans))]
+    return (left + right) / 2, top
 
 
 def same_collar(body, stand, at, width):
@@ -173,8 +168,9 @@ def place(body, at, scale):
     return np.uint8(out)
 
 
-def waist(body):
-    """(y, x0, x1, colour) where the lower garment starts under the upper one, or None (a dress, a jumpsuit)."""
+def waist(body, line=False):
+    """(y, x0, x1, colour) where the lower garment starts under the upper one, or None (a dress, a jumpsuit).
+    line: when both have the same colour (pyjamas, a tracksuit), it is the drawn line of the jacket's lower edge."""
     colours, x = lab(body[..., :3]), NECK[0]
     solid = body[..., 3] > 128
 
@@ -187,25 +183,42 @@ def waist(body):
 
     ys = range(NECK[1] + int(0.2 * TALL), NECK[1] + int(0.6 * TALL), 3)
     jump = [change(column(y - 60, y - 20), column(y + 8, y + 40)) for y in ys]
-    if max(jump) < 22:
+    if line:
+        grey = cv2.cvtColor(flat(body), cv2.COLOR_BGR2GRAY).astype(np.float32)
+        dark = cv2.GaussianBlur(grey, (0, 0), 12) - grey > 14
+        rows = {y: dark[y - 10:y + 11, x - 55:x + 56].any(axis=0).mean() for y in range(ys[0], ys[-1])}
+        best = max(rows.values())
+        if best < 0.8:
+            return None
+        found = [y for y, much in rows.items() if much > best - 0.03]
+        y = round(float(np.mean([q for q in found if q > found[-1] - 20]))) + 4
+        colour = column(y + 8, y + 40)
+        if colour is None:
+            return None
+    elif max(jump) < 22:
         return None
-    y = [y for y, j in zip(ys, jump) if j > 0.8 * max(jump)][-1]
-    colour = column(y + 8, y + 40)
+    else:
+        y = [y for y, j in zip(ys, jump) if j > 0.8 * max(jump)][-1]
+        colour = column(y + 8, y + 40)
     under = solid & (far(colours, colour) < 30)
     wide = under[:, x - 60:x + 61].mean(axis=1) > 0.6
-    y = next((q for q in range(y - 60, y + 60) if wide[q:q + 6].all()), y)
+    if not line:
+        y = next((q for q in range(y - 60, y + 60) if wide[q:q + 6].all()), y)
     row = cv2.morphologyEx(np.uint8(under[y + 6:y + 18].mean(axis=0) > 0.5)[None], cv2.MORPH_CLOSE, np.ones((1, 13), np.uint8))
     label, _ = pieces(row)                                          # the part in the middle, without the hands beside it
     xs = np.flatnonzero((label[0] == label[0, x]) & (row[0] > 0))
     return (y, int(xs[0]), int(xs[-1]), colour) if len(xs) > 40 else None
 
 
-def middle_step(walk, stand):
+def middle_step(walk, stand, line=False):
     """The step between two strides: the walking pose above the waist, the standing legs below, one foot up. None if it can't be done."""
-    a, b = waist(walk), waist(stand)
+    a, b = waist(walk, line), waist(stand, line)
     if a is None or b is None:
         return None
     (y, x0, x1, _), (sy, sx0, sx1, cloth) = a, b
+    if line:                                                        # the cuffs beside the hips have the trousers' colour: measure under the hands
+        xs = np.flatnonzero(stand[sy + int(0.16 * TALL), :, 3] > 128)
+        sx0, sx1 = max(sx0, int(xs[0])), min(sx1, int(xs[-1]))
     middle, k = (sx0 + sx1) // 2, (x1 - x0) / (sx1 - sx0)
     if not 0.6 < k < 1.5:
         return None
@@ -214,6 +227,8 @@ def middle_step(walk, stand):
     rows, cols = np.mgrid[:H, :W]
     # beside the hips there are hands: up there keep only the garment, with its drawn line
     hips = (legs[..., 3] > 128) & (far(lab(legs[..., :3]), cloth) < 30) & (np.abs(cols - middle) < 0.2 * TALL)
+    if line:
+        hips &= (cols > sx0 - 4) & (cols < sx1 + 4)
     label, stats = pieces(cv2.morphologyEx(np.uint8(hips), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8)))
     hips = cv2.morphologyEx(np.uint8(np.isin(label, 1 + np.flatnonzero(stats[1:, 4] > 0.2 * stats[1:, 4].max()))), cv2.MORPH_CLOSE, np.ones((11, 11), np.uint8))
     hips = cv2.dilate(hips, np.ones((9, 9), np.uint8)) > 0
@@ -496,18 +511,19 @@ def main():
     bodies = cut_bodies(read(a.bodies)[..., :3], poses)
     stand = bodies["stand"]
     h, w = stand.shape[:2]
-    chest = stand[int(0.2 * h):int(0.35 * h), int(0.4 * w):int(0.6 * w)]
-    clothes = np.median(lab(chest[..., :3]).reshape(-1, 3), axis=0)
-    neck = collar(stand, clothes)
-    row = np.flatnonzero(stand[min(neck[1] + round(0.02 * h), h - 1), :, 3] > 128) if neck else np.zeros(1)
+    # the arms are down in "stand", so its top is the collar, whatever its colours or trimmings
+    wide = (stand[..., 3] > 128).sum(axis=1)
+    top = int(np.flatnonzero(wide > 0.06 * w)[0])
+    neck = float(np.flatnonzero(stand[min(top + round(0.02 * h), h - 1), :, 3] > 128).mean()), top
+    row = np.flatnonzero(stand[min(neck[1] + round(0.02 * h), h - 1), :, 3] > 128)
     collars = {}
     for p, b in bodies.items():
-        if p != "stand" and neck:                                   # the same drawing: look for the standing pose's collar
+        if p != "stand":                                   # the same drawing: look for the standing pose's collar
             like, x, y = same_collar(b, stand, neck, np.ptp(row))
             if like > 0.8:
                 collars[p] = (x, y)
                 continue
-        collars[p] = collar(b, clothes, 0 if p == "stand" else np.ptp(row))
+        collars[p] = neck if p == "stand" else collar(b)
         if not collars[p]:
             sys.exit(f'The collar of the pose "{p}" wasn\'t found: is it the same outfit in every pose?')
     scale = TALL / (h - 5 - collars["stand"][1])
@@ -517,6 +533,8 @@ def main():
         step = middle_step(bodies[walk[1]], bodies["stand"])
         if step is None:
             step = skirt_step(bodies[walk[1]])
+        if step is None:
+            step = middle_step(bodies[walk[1]], bodies["stand"], line=True)
         if step is None:
             print("WARN the clothes have no clear waist or hem, so there is no step between the two strides: look at the walk.")
         else:
@@ -537,7 +555,15 @@ def main():
         hand = b.copy()
         hand[NECK[1] + int(0.3 * TALL):] = 0
         hand[:, NECK[0] - int(0.12 * TALL):] = 0
-        raised = (hand[:NECK[1] + int(0.08 * TALL), :, 3] > 128).sum() > 400 and not both and p not in grips
+        for deep in (0.08, 0.05, 0.02):                             # a raised hand is apart from the body there; a shoulder isn't
+            label, stats = pieces(b[:NECK[1] + int(deep * TALL), :, 3] > 128)
+            trunk = set(np.unique(label[NECK[1]:, NECK[0] - 20:NECK[0] + 21]))
+            up = np.isin(label, [i for i in range(1, len(stats)) if i not in trunk and stats[i][4] > 400 and stats[i][0] < NECK[0] and stats[i][1] < NECK[1]])
+            if up.any():
+                break
+        raised = up.any() and not both and p not in grips
+        if raised:                                                  # nor the shoulder the arm hangs from
+            hand[:, int(np.flatnonzero(up.any(axis=0))[-1]) + 12:] = 0
         if raised:
             write(out / f"doll-{tag}{p}-hand.png", hand)
         bodies[p] = (b, hand if raised else None)

@@ -4563,6 +4563,40 @@ class SkillTest(unittest.TestCase):
             wide[pose] = int(low[-1] - low[0])
             self.assertTrue(on[info["neck"][1] + 10:].any(axis=1)[:info["foot"] - info["neck"][1] - 40].all(), pose)   # no gap at the hem
         self.assertLess(wide["step"], 0.75 * wide["walk2"], wide)
+        # pyjamas, top and trousers in one colour with an open collar of another: the drawn edge of the jacket is the waist
+        pink, line, inside = (200, 180, 240), (50, 30, 80), (150, 120, 205)
+        sheet = np.full((700, 2000, 3), (200, 230, 215), np.uint8)
+        for i, (stride, hand) in enumerate(((0, (-85, 330)), (0, (-110, 90)), (75, (-85, 330)), (55, (-85, 330)), (0, None))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                ends = (x + foot * 27, 330), (x + foot * (27 + stride), 610)
+                cv2.line(sheet, *ends, line, 48)
+                cv2.line(sheet, *ends, pink, 42)
+                cv2.ellipse(sheet, (x + foot * (27 + stride), 635), (30, 14), 0, 0, 360, (225, 235, 240), -1)
+            cv2.rectangle(sheet, (x - 48, 330), (x + 48, 420), pink, -1)
+            for side in (-1, 1):
+                end = (x + hand[0], hand[1]) if hand and side < 0 else (x + 85, 330)
+                arm = [(x + side * 45, 150), end] if hand else [(x + side * 45, 150), (x + side * 120, 220), (x + side * 60, 290)]
+                cv2.polylines(sheet, [np.int32(arm)], False, line, 30)
+                cv2.polylines(sheet, [np.int32(arm)], False, pink, 24)
+                cv2.circle(sheet, arm[-1], 15, skin, -1)
+            cv2.fillPoly(sheet, [np.int32([(x - 28, 100), (x + 28, 100), (x + 58, 135), (x + 58, 330), (x - 58, 330), (x - 58, 135)])], pink)
+            cv2.fillPoly(sheet, [np.int32([(x - 22, 104), (x + 22, 104), (x, 190)])], inside)
+            cv2.line(sheet, (x - 58, 330), (x + 58, 330), line, 5)
+        cv2.imwrite(str(folder / "home.png"), sheet)
+        out = run([sys.executable, "run.py", "home.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses",
+                   "stand,wave,walk1,walk2,hips", "--outfit", "home"], cwd=folder)
+        self.assertNotIn("WARN", out)
+        home = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["home"]
+        self.assertEqual((home["walk"], home["hands"]), (["walk1", "step", "walk2", "step"], ["wave"]))     # no shoulder over the hair
+        for pose in home["poses"]:
+            on = load(f"doll-home-{pose}")[info["neck"][1] + 12, :, 3] > 128
+            left = right = info["neck"][0]
+            while on[left]:
+                left -= 1
+            while on[right]:
+                right += 1
+            self.assertAlmostEqual((left + right) / 2, info["neck"][0], delta=8, msg=pose)                     # the head is over the collar
         # the prompt for the body goes to the user without asking
         self.assertIn("give them the prompt below in the same answer", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
         with self.assertRaises(AssertionError) as c:
