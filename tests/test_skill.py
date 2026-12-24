@@ -4728,7 +4728,7 @@ class SkillTest(unittest.TestCase):
         self.assertIn("left: p.x + round, top: y", drawn)                                                   # falling things go round the face
         for thing in photoreel.THINGS:
             self.assertIn(f"  {thing}: (k", drawn)
-        for product in ("lipstick", "cream", "perfume", "serum", "polish"):
+        for product in photoreel.PRODUCTS:
             self.assertIn(f"  {product}: (k, n) =>", drawn)
             self.assertIn(f'"{product}"', (PHOTO_SCRIPTS / "photoreel.py").read_text("utf-8"))
         game = props(kind="game", obstacles=[{"text": "A", "say": "two"}, {"text": "B", "say": "three"}], title="WIN", at="four", faces=["calm"])
@@ -4736,6 +4736,22 @@ class SkillTest(unittest.TestCase):
         change = props(kind="change", at="three", before={"outfit": "work", "label": "X"}, faces=["calm"])
         self.assertEqual((change["change"], change["before"]["outfit"], change["after"]["outfit"]), (2.0, "work", ""))
         self.assertEqual(props(kind="lift", close="three", outfit="work", faces=["calm"])["outfit"], "work")
+        # in bed: the alarm in the morning, and at night the light goes out after the word and then it asks to follow
+        day = {"says": "one two three four", "faces": ["calm"]}
+        wake, rings = photoreel.scene_props({**day, "kind": "bed", "alarm": True, "title": "GRWM"}, placed, assets, {}, "Scene 1")
+        self.assertEqual((wake["alarm"], wake["night"], wake["off"], wake["title"]), (True, False, None, "GRWM"))
+        self.assertIn("ding:1.00", [q[0] for q in rings])
+        sleep = props(kind="bed", off="four", follow={"big": "FOLLOW", "handle": "@me"}, faces=["calm"])
+        self.assertEqual((sleep["night"], sleep["off"], sleep["follow"]["at"]), (True, 3.65, 4.15))
+        street = props(kind="walk", place="street", shop="SHOP", snow=True, faces=["calm"])
+        self.assertEqual((street["place"], street["shop"], street["snow"]), ("street", "SHOP", True))
+        self.assertNotIn("place", props(kind="walk", faces=["calm"]))
+        for place in photoreel.PLACES:
+            self.assertIn(f's.place === "{place}"', drawn)
+        # the made-up face of another outfit, from a word
+        doll["outfits"]["gala"] = {"poses": ["stand"], "hands": [], "walk": ["stand"], "ownFaces": True}
+        made_up = props(kind="vanity", points=["A"], faces=["calm", {"face": "happy", "say": "three", "look": "gala"}])["faces"]
+        self.assertEqual([(f["face"], f["at"], f.get("look")) for f in made_up], [("calm", 0.0, None), ("happy", 2.0, "gala")])
         # the action scenes
         doll["outfits"]["spy"] = {"poses": ["stand", "hang", "slip", "star"], "hands": [], "walk": [],
                                   "grips": {"hang": [[158, 135], [602, 135]], "slip": [[158, 135]]}, "feet": {"star": 1176}}
@@ -4781,6 +4797,8 @@ class SkillTest(unittest.TestCase):
                                ({"kind": "drive", "stop": "STOP", "faces": ["calm"]}, '"brake"'),
                                ({"kind": "lift", "close": "two", "outfit": "party", "faces": ["calm"]}, "no outfit called"),
                                ({"kind": "change", "at": "two", "before": {"outfit": "work"}, "faces": [{"face": "calm", "pose": "wave"}]}, "no pose called"),
+                               ({"kind": "walk", "place": "beach", "faces": ["calm"]}, "home, street"),
+                               ({"kind": "bed", "faces": [{"face": "calm", "look": "work"}]}, "faces of its own"),
                                ({"kind": "change", "at": "two", "faces": ["calm"]}, "different outfits")):
             with self.assertRaises(SystemExit) as c:
                 props(**scene)

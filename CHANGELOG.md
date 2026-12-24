@@ -2,6 +2,18 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-24 · version 2.40.0
+
+### Added
+- **A whole "get ready with me" day for the paper doll.** A bedroom (`bed`): it pops up from under the duvet when the alarm rings, and at night the
+  lamp goes out, a sleep mask covers its eyes and "follow me" appears with your handle.
+- **Two places to walk in:** a home office with a laptop, and a street with a shop whose name you choose, with snow if you like.
+- **Five more products,** drawn without a brand: sun cream, mascara, blush, micellar water and cotton pads.
+- **Makeup that goes on during the video:** from the word you choose, the doll wears the made-up face of another outfit (`look`).
+
+### Fixed
+- At the dressing table, the tick no longer covers the end of a long word.
+
 ## 2026-12-24 · version 2.39.0
 
 ### Added

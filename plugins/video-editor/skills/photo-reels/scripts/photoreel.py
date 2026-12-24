@@ -59,7 +59,7 @@ in, waves to the flashes, and `title` lands at `at`. `stop`, `sign`, `shout`, `b
       "faces": ["talking", {"face": "laughing", "say": "word"}]}
 
 "tears": from `cry` it cries fountains, the water rises and it floats in a rubber ring. "pile": from `start`, messages, hearts and envelopes
-fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish", or video files, when they are
+fall on it up to the eyes; `items` can also be beauty products: "lipstick", "cream", "perfume", "serum", "polish", "spf", "mascara", "blush", "micellar" (water), "cotton" (pads), or video files, when they are
 written like one ("final_v2.mp4"). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on its cover, SKILL).
 "folders": two to four folders on a desk; at its word (`say`) each one opens and up to four `items` drop in: "clip" (a raw recording), "photo",
 "logo", "reel" (a finished video), a product, or a short text; {"item": "logo", "say": "word"} waits for its word. With `"out": true` they jump out.
@@ -67,6 +67,15 @@ written like one ("final_v2.mp4"). With `sweep`, a big manual lands at that word
 dressing table with a lit mirror, and at each of the `points` one of those products jumps up with its text and a `mark` (yes, no or ask). "game": it jumps over each obstacle at its word (1 s or more apart) and wins a coin; `title` ends the level at `at`.
 "change": it spins at `at` into the other clothes. An "outfit" is one added with `paperdoll.py --outfit`; without it, the first clothes. Any
 doll scene takes "outfit".
+
+     {"kind": "bed", "says": "...", "alarm": true, "title": "GRWM", "faces": ["surprised", {"face": "smiling", "say": "word"}]},
+     {"kind": "bed", "says": "...", "off": "word", "follow": {"big": "¡SÍGUEME!", "handle": "@sofia"}, "hold": 3, "faces": ["smiling"]},
+     {"kind": "walk", "says": "...", "place": "street", "shop": "SÚPER", "snow": true, "faces": ["smiling"]}
+
+"bed": a bedroom. With `alarm` it pops up from under the duvet while the clock rings; with `off` it is night, and after that word the lamp goes
+out, it slides down and a sleep mask covers its eyes (`"night": true`: night, with the lamp on). `follow` is written after the last word. The walk's `place`: "home" (a desk with a laptop) or
+"street" (a shop with the name in `shop`). In any doll scene, {"face": "smiling", "say": "word", "look": "dress"} wears the face of another
+outfit from that word, for example with its makeup.
 
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
      {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
@@ -107,12 +116,13 @@ W, H = 1080, 1920
 CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the width of the head on it, and where the hair starts
 RATE = 48000
 HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "vanity": 0.9, "folders": 1.0, "game": 1.3,
-        "change": 0.9, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
+        "change": 0.9, "bed": 0.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
-PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish")                       # drawn in PhotoReel.tsx
+PLACES = ("home", "street")                                                            # for the walk, drawn there too
+PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish", "spf", "mascara", "blush", "micellar", "cotton")                       # drawn in PhotoReel.tsx
 DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "folders": "stand", "game": "stand",
-        "change": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
+        "change": "stand", "bed": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -429,6 +439,8 @@ def faces_of(scene, words, names, where, start):
         faces.append({"face": f["face"], "at": round(at, 3)})
         if scene["kind"] in DOLL:
             faces[-1]["pose"] = f.get("pose") or DOLL[scene["kind"]]
+            if f.get("look"):
+                faces[-1]["look"] = f["look"]
     return sorted(faces, key=lambda f: f["at"])
 
 
@@ -457,7 +469,18 @@ def scene_props(scene, placed, assets, spec, where):
             for f in out["faces"]:
                 if f["pose"] not in wearing(name)["poses"]:
                     sys.exit(f'{where}: the doll has no pose called "{f["pose"]}" (there are: {", ".join(wearing(name)["poses"])}).')
+        for f in out["faces"]:
+            if "look" in f and not wearing(f["look"]).get("ownFaces"):
+                sys.exit(f'{where}: "look" is an outfit with faces of its own (paperdoll.py --own-faces); "{f["look"]}" has none.')
         out["outfit"] = worn[0]
+    def ask_to_follow(wait):
+        asked = {"big": scene["follow"]} if isinstance(scene["follow"], str) else scene["follow"]
+        at = round(words[-1][2] + wait, 3)
+        out["follow"] = {"big": asked["big"], "small": asked.get("small", ""), "handle": asked.get("handle", ""), "at": at}
+        if b - at < 1.8:
+            print(f'WARN {where}: "{asked["big"]}" is there for only {b - at:.1f} s: raise "hold" so it can be read.')
+        sfx.extend([("pop", at + 0.04, 0.45), ("sparkle", at + 0.15, 0.3)])
+
     if kind == "hook":
         out["title"] = need("title")
         out["until"] = round(said("until", min(b, words[0][2] + 0.1)), 3)
@@ -497,14 +520,16 @@ def scene_props(scene, placed, assets, spec, where):
     elif kind in ("walk", "carpet"):
         out["stop"] = round(min(a + 1.15, a + 0.6 * (b - a)), 3)            # it has walked in
         out["title"] = need("title") if kind == "carpet" else scene.get("title", "")
+        if kind == "walk" and scene.get("place"):
+            if scene["place"] not in PLACES:
+                sys.exit(f'{where}: "place" is one of {", ".join(PLACES)}.')
+            out["place"], out["shop"], out["snow"] = scene["place"], scene.get("shop", ""), bool(scene.get("snow"))
+            if len(out["shop"]) > 8:
+                print(f'WARN {where}: "{out["shop"]}" is long for the shop\'s sign: 8 characters or fewer read best.')
         out["titleAt"] = round(max(said("at", out["stop"]), a + 0.2), 3)
         sfx += [("pop", out["titleAt"] + 0.04, 0.42)] if out["title"] else []
         if scene.get("follow") and kind == "walk":
-            asked = {"big": scene["follow"]} if isinstance(scene["follow"], str) else scene["follow"]
-            out["follow"] = {"big": asked["big"], "small": asked.get("small", ""), "handle": asked.get("handle", ""), "at": round(words[-1][2] + 0.1, 3)}
-            if b - out["follow"]["at"] < 1.8:
-                print(f'WARN {where}: "{asked["big"]}" is there for only {b - out["follow"]["at"]:.1f} s: raise "hold" so it can be read.')
-            sfx += [("pop", out["follow"]["at"] + 0.04, 0.45), ("sparkle", out["follow"]["at"] + 0.15, 0.3)]
+            ask_to_follow(0.1)
         if kind == "carpet":
             sfx += [("shutter", out["stop"] + i * 0.62, 0.3) for i in range(int(max(0, b - out["stop"] - 0.2) / 0.62) + 1)]
             sfx += [("sparkle", out["titleAt"] + 0.1, 0.3)]
@@ -610,6 +635,15 @@ def scene_props(scene, placed, assets, spec, where):
         if worn[0] == worn[1]:
             sys.exit(f'{where}: "before" and "after" need different outfits.')
         sfx += [("whoosh", out["change"] - 0.1, 0.45), ("sparkle", out["change"] + 0.25, 0.4)]
+    elif kind == "bed":
+        out["title"], out["alarm"] = scene.get("title", ""), bool(scene.get("alarm"))
+        out["night"] = bool(scene.get("night") or scene.get("off"))
+        out["off"] = round(moment(words, scene["off"], where, end=True) + 0.15, 3) if scene.get("off") else None
+        if out["off"] is not None and b - out["off"] < 1.2:
+            print(f'WARN {where}: only {b - out["off"]:.1f} s are left after the light goes out: raise "hold".')
+        sfx += ([("ding:1.00", a + 0.05, 0.2)] if out["alarm"] else []) + ([("pop-soft", out["off"], 0.5)] if out["off"] is not None else [])
+        if scene.get("follow"):
+            ask_to_follow(0.65)                                      # after the caption of the last words
     elif kind == "helicopter":
         grips = wearing(worn[0]).get("grips", {})
         if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):

@@ -141,16 +141,17 @@ The head stays straight, except in `point` and `slip` (hanging by one arm), wher
 
 | Scene | The line | What happens |
 |---|---|---|
-| `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose. As the last scene, `follow` (`big`, `small`, `handle`) asks people to follow in letters, after the last word: give it `"hold": 2.5` |
+| `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose. As the last scene, `follow` (`big`, `small`, `handle`) asks people to follow in letters, after the last word: give it `"hold": 2.5`. `place` puts it at `home` (a desk with a laptop) or in the `street`, with a shop whose name is in `shop` (8 characters or fewer), and `"snow": true` |
 | `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes with a screech, and a word in a burst |
 | `lift` | Something there is no way out of | The doors close on a worried face with a ding and a thud; a shout and knocks come from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
 | `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
-| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish`; or video files (`final_v2.mp4`). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on the cover) |
+| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish`, `spf`, `mascara`, `blush`, `micellar`, `cotton`; or video files (`final_v2.mp4`). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on the cover) |
 | `vanity` | An opinion on products, or two to four short points about beauty | It sits at a dressing table with a lit mirror; at each word a product jumps up with its text and a tick, a cross or a question mark |
 | `folders` | How you organise something: two to four places and what goes in each | Folders land on a desk in front of it; at its word each one opens and up to four things drop in (`clip`, `photo`, `logo`, `reel`, a product or a short text), each on its own word if you give one; with `"out": true` they jump out |
 | `game` | Two to four steps or tips | It jumps over each one at its word and wins a coin; `title` ends the level at the `at` word |
 | `change` | "Me at work, me at home" | It spins at the `at` word into the other clothes, each with its label |
+| `bed` | The start or the end of a day, a "get ready with me" | With `alarm`, it pops up from under the duvet while the clock rings, with a `title` if you like. With `off`, it is night: after that word the lamp goes out, it slides down and a sleep mask covers its eyes; `follow` (`big`, `handle`) asks people to follow, with `"hold": 3`. Wear `home` pyjamas, not the towel (the mask goes where the eyes of the doll's own faces are) |
 
 The words need room: 1 s or more between the obstacles of `game`, and about 2 s after the `cry` word (raise `hold`, the seconds a scene stays
 after the voice, if the script says there is too little).
@@ -167,6 +168,13 @@ drawn on the cut-outs, after the touch-up, and `--own-faces` keeps it on that ou
 <face python> -I <skill>/scripts/softface.py cut/*.png --out cut-glam/ --level none --makeup glam
 <face python> -I <skill>/scripts/paperdoll.py bodies-dress.jpg --faces cut-glam/ ... --outfit dress --own-faces
 ```
+
+**Makeup going on.** In any doll scene, `{"face": "smiling", "say": "mascara", "look": "dress"}` wears the made-up face of another outfit from that word, so the natural face turns
+into the made-up one at the dressing table. The outfit needs its own faces (`--own-faces`).
+
+**A day in outfits** ("get ready with me"): `bed` with the alarm in `home` · `change` into `robe` · `vanity` with skincare · `change` into the day's clothes · `walk` at `home` ·
+`vanity` with makeup and `look` · `walk` in the `street` · `carpet` as the joke · `vanity` taking it off · `bed` with `off`. About 38 s. Ask what they really do in a day and which
+products they really use, and change the scenes to match.
 
 **A towel on the head, a hat.** An outfit whose hair changes needs only one photo of the user, looking straight: with one cut-out and one name, `--own-faces` uses it for
 every expression of that outfit. Give two prompts: the body (`robe`: thick white fluffy bathrobe closed high at the neck, belt, white slippers, on light blue) and an edit of
