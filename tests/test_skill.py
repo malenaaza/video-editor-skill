@@ -4517,6 +4517,20 @@ class SkillTest(unittest.TestCase):
         self.assertEqual(info["tilts"], {})
         run([*go, "stand,point,walk1,walk2", "--outfit", "finger"], cwd=folder)
         self.assertGreater(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["finger"]["tilts"]["point"], 5)
+        # a hand held no higher than the collar still goes over the hair
+        sheet = np.full((700, 800, 3), 232, np.uint8)
+        for i, hand in enumerate(((-85, 330), (-110, 124))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 330), (x + foot * 27, 620), blue, 44)
+            cv2.rectangle(sheet, (x - 55, 130), (x + 55, 340), green, -1)
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.polylines(sheet, [np.int32([(x - 50, 160), (x - 105, 230), (x + hand[0], hand[1])])], False, green, 24)
+            cv2.circle(sheet, (x + hand[0], hand[1]), 18, skin, -1)
+        cv2.imwrite(str(folder / "low.png"), sheet)
+        run([sys.executable, "run.py", "low.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses", "stand,wave",
+             "--outfit", "low"], cwd=folder)
+        self.assertEqual(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["low"]["hands"], ["wave"])
         # an outfit with its own faces (makeup) leaves the doll's first faces alone
         plain = (folder / "assets" / "head-calm.png").read_bytes()
         run([*go, "stand,wave,walk1,walk2", "--outfit", "gala", "--own-faces"], cwd=folder)

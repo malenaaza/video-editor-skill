@@ -558,7 +558,7 @@ def main():
         for deep in (0.08, 0.05, 0.02):                             # a raised hand is apart from the body there; a shoulder isn't
             label, stats = pieces(b[:NECK[1] + int(deep * TALL), :, 3] > 128)
             trunk = set(np.unique(label[NECK[1]:, NECK[0] - 20:NECK[0] + 21]))
-            up = np.isin(label, [i for i in range(1, len(stats)) if i not in trunk and stats[i][4] > 400 and stats[i][0] < NECK[0] and stats[i][1] < NECK[1]])
+            up = np.isin(label, [i for i in range(1, len(stats)) if i not in trunk and stats[i][4] > 400 and stats[i][0] < NECK[0] and stats[i][1] < NECK[1] + 0.04 * TALL])
             if up.any():
                 break
         raised = up.any() and not both and p not in grips
