@@ -4541,6 +4541,28 @@ class SkillTest(unittest.TestCase):
              "--outfit", "dress"], cwd=folder)
         feet = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["dress"]["feet"]
         self.assertAlmostEqual(feet["hips"], feet["stand"], delta=14)
+        # a dress of one colour has no waist: the step between the strides is joined under its hem
+        sheet = np.full((700, 1200, 3), 232, np.uint8)
+        for i, stride in enumerate((0, 60, 90)):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 440), (x + foot * (27 + stride), 625), skin, 28)
+                cv2.ellipse(sheet, (x + foot * (27 + stride), 640), (22, 10), 0, 0, 360, (40, 40, 40), -1)
+                cv2.line(sheet, (x + foot * 45, 150), (x + foot * 95, 330), green, 22)
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.rectangle(sheet, (x - 55, 130), (x + 55, 460), green, -1)
+        cv2.imwrite(str(folder / "gown.png"), sheet)
+        out = run([sys.executable, "run.py", "gown.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses",
+                   "stand,walk1,walk2", "--outfit", "gown"], cwd=folder)
+        self.assertNotIn("WARN", out)
+        self.assertEqual(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["gown"]["walk"], ["walk1", "step", "walk2", "step"])
+        wide = {}
+        for pose in ("step", "walk2"):
+            on = load(f"doll-gown-{pose}")[..., 3] > 128
+            low = np.flatnonzero(on[info["foot"] - 70:].any(axis=0))
+            wide[pose] = int(low[-1] - low[0])
+            self.assertTrue(on[info["neck"][1] + 10:].any(axis=1)[:info["foot"] - info["neck"][1] - 40].all(), pose)   # no gap at the hem
+        self.assertLess(wide["step"], 0.75 * wide["walk2"], wide)
         # the prompt for the body goes to the user without asking
         self.assertIn("give them the prompt below in the same answer", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
         with self.assertRaises(AssertionError) as c:

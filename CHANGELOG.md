@@ -19,6 +19,7 @@ What each update of the video-editor skill brings. Newest first.
   other poses.
 
 ### Fixed
+- **Walking in a dress:** the step with the legs together is now made for dresses and skirts too, joined under the hem, so the walk is smooth.
 - **Long hair with highlights** came out in ragged locks, with bits of the shirt. Each side is now one smooth, round lock.
 - **A dress with a belt, and the action poses:** the head could land on the waist or beside the collar. The collar is now found by its drawing.
   To get this in a doll you already have, run `paperdoll.py` again and copy the new `PhotoReel.tsx` into your Remotion project.

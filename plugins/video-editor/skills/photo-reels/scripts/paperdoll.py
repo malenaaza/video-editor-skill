@@ -249,6 +249,79 @@ def middle_step(walk, stand):
     return np.uint8(np.dstack([(rgb * 255 / np.maximum(alpha, 1)).clip(0, 255), alpha]))
 
 
+def skirt(body):
+    """(its lowest row in each column, -1 outside it; its left and right edge) for a dress or a skirt with bare legs below, or None."""
+    solid, at = body[..., 3] > 128, NECK[1] + int(0.45 * TALL)
+    patch = solid[at - 30:at + 30, NECK[0] - 25:NECK[0] + 26]
+    if patch.mean() < 0.7:
+        return None
+    colours = lab(body[..., :3])
+    cloth = np.median(colours[at - 30:at + 30, NECK[0] - 25:NECK[0] + 26][patch], axis=0)
+    on = cv2.morphologyEx(np.uint8(solid & (far(colours, cloth) < 30)), cv2.MORPH_OPEN, np.ones((5, 5), np.uint8))
+    on[:at - 30] = 0
+    label, _ = pieces(cv2.morphologyEx(on, cv2.MORPH_CLOSE, np.ones((9, 9), np.uint8)))
+    if not label[at, NECK[0]]:
+        return None
+    on = label == label[at, NECK[0]]
+    low = np.where(on.any(axis=0), H - 1 - on[::-1].argmax(axis=0), -1)
+    end = int(low.max())
+    low[low < end - 0.08 * TALL] = -1                               # a sleeve beside it
+    xs = np.flatnonzero(low > 0)
+    if not NECK[1] + 0.5 * TALL < end < NECK[1] + 0.88 * TALL or len(xs) < 40:
+        return None
+    return low, int(xs[0]), int(xs[-1])
+
+
+def skirt_step(walk):
+    """The same step for a dress: the walking pose with its own legs brought together from the knees, the back foot up. None if it can't be done."""
+    found = skirt(walk)
+    if found is None:
+        return None
+    low, x0, x1 = found
+    rows, cols = np.mgrid[:H, :W]
+    first, hem = int(low[low > 0].min()), int(low.max()) + 6
+    edge = np.where(low > 0, low + 5, first - 0.03 * TALL)          # with the drawn line of the hem
+    solid = (walk[..., 3] > 128) & (rows > edge[None]) & (cols > x0 - 0.3 * TALL) & (cols < x1 + 0.3 * TALL)
+    split, apart = np.full(H, -1.0), 0                              # between the legs, row by row
+    foot = int(np.flatnonzero(solid.any(axis=1))[-1])
+    for y in range(hem, foot - int(0.13 * TALL)):
+        xs = np.flatnonzero(solid[y])
+        gaps = np.flatnonzero(np.diff(xs) > 2) if len(xs) else []
+        if len(gaps) == 1:
+            split[y] = xs[gaps[0] + 1] - 2                          # the front leg's edge
+            apart = apart or y
+    if not apart or apart > hem + 0.12 * TALL:
+        return None
+    split[:apart] = split[apart]                                    # higher up the front leg is over the back one
+    label, _ = pieces(solid & (rows >= apart))
+    row = np.flatnonzero(solid[apart])
+    back, front = label == label[apart, row[0]], label == label[apart, row[-1]]
+    if (back & front).any():
+        return None
+    above = solid & (rows < apart)
+    clear = rows > edge[None] + 9                                   # without the hem's line, which would move with the leg
+    near = (rows < apart + 16) & (cols >= split[apart] - 7)  # nor the front leg's
+    back, front = (back | (above & (cols < split[:, None]))) & clear & ~near, front | (above & (cols >= split[:, None]))
+    out = np.zeros((H, W, 4), np.float32)
+    for leg, up, over in ((back, 0.04 * TALL, 0.022 * TALL), (front, 0, 0)):
+        soles = int(np.flatnonzero(leg.any(axis=1))[-1])
+        ankle = soles - int(0.13 * TALL)
+        centre = lambda y: float(np.flatnonzero(leg[y]).mean())
+        goal = 0.85 * (centre(apart + 6) - centre(ankle))           # the ankle goes under its knee; the foot keeps its shape
+        shift = over + goal * np.clip((rows + up - apart) / (ankle - apart), 0, 1)
+        part = np.float32(walk) * (cv2.dilate(np.uint8(leg), np.ones((5, 5), np.uint8)) > 0)[..., None]
+        part[..., :3] *= part[..., 3:] / 255
+        part = cv2.remap(part, np.float32(cols - shift), np.float32(rows + up), cv2.INTER_LINEAR)
+        out = part + out * (1 - part[..., 3:] / 255)
+    body = np.float32(walk)
+    body[..., 3] *= np.clip(edge[None] - rows + 0.5, 0, 1)
+    body[..., :3] *= body[..., 3:] / 255
+    out = body + out * (1 - body[..., 3:] / 255)
+    label, stats = pieces(out[..., 3] > 40)
+    out[label != 1 + int(np.argmax(stats[1:, 4]))] = 0              # crumbs
+    return np.uint8(np.dstack([out[..., :3] * 255 / np.maximum(out[..., 3:], 1), out[..., 3]]).clip(0, 255))
+
+
 def reach(body):
     """Lengthens the raised arms of a hanging pose until the hands are above the hair: (picture, [[x, y] of each hand])."""
     arms = np.uint8(body[:NECK[1] + 6, :, 3] > 60)
@@ -443,7 +516,9 @@ def main():
     if len(walk) == 2:
         step = middle_step(bodies[walk[1]], bodies["stand"])
         if step is None:
-            print("WARN the clothes have no clear waist, so there is no step between the two strides: look at the walk.")
+            step = skirt_step(bodies[walk[1]])
+        if step is None:
+            print("WARN the clothes have no clear waist or hem, so there is no step between the two strides: look at the walk.")
         else:
             bodies["step"] = step
             walk = [walk[0], "step", walk[1], "step"]
