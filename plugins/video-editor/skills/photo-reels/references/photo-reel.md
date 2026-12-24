@@ -171,7 +171,8 @@ drawn on the cut-outs, after the touch-up, and `--own-faces` keeps it on that ou
 **A towel on the head, a hat.** An outfit whose hair changes needs only one photo of the user, looking straight: with one cut-out and one name, `--own-faces` uses it for
 every expression of that outfit. Give two prompts: the body (`robe`: thick white fluffy bathrobe closed high at the neck, belt, white slippers, on light blue) and an edit of
 their own photo (same face, skin and light; all the hair inside a white towel turban, ears visible, the whole towel in the picture). Check that it is still their face. A tall
-towel leaves the picture: lower `--head` until the warning goes (about 0.285). Clothes and the wall must be off the cut-out before `paperdoll.py`, and the towel whole on both sides.
+towel leaves the picture: lower `--head` until the warning goes (about 0.285). Clothes and the wall must be off the cut-out before `paperdoll.py`, and the towel whole on both sides, with no bits of neck
+beside the chin. When the inside of an open collar comes out grey, paint it in the colour of the drawn hands.
 
 ### Action scenes, like in a spy film
 

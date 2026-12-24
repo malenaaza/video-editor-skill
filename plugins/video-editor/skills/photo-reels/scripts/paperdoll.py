@@ -365,6 +365,8 @@ def skirt_step(walk):
     body[..., 3] *= np.clip(edge[None] - rows + 0.5, 0, 1)
     under = ((out[..., 3] > 128) & (rows > edge[None]) & (rows < edge[None] + 16)).sum(axis=0) > 5
     scraps = ~(cv2.erode(np.uint8(under)[None], np.ones((1, 3), np.uint8))[0] > 0) & (low > 0)
+    old = ((walk[..., 3] > 128) & (rows > edge[None] + 3) & (rows < edge[None] + 12)).sum(axis=0) > 5
+    scraps &= cv2.dilate(np.uint8(old)[None], np.ones((1, 7), np.uint8))[0] > 0  # only where there was a leg
     line = cv2.erode(np.uint8(grey < 90), np.ones((2, 5), np.uint8))            # where no leg goes on below, keep only the hem's drawn line
     line = cv2.dilate(line, np.ones((2, 5), np.uint8)) > 0
     body[..., 3][scraps[None] & (rows > low[None] + 1) & ~line] = 0
