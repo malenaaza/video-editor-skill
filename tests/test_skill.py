@@ -4513,9 +4513,171 @@ class SkillTest(unittest.TestCase):
                 self.assertGreater(abs(gx - info["neck"][0]), 200)                                                      # beside the hair
                 self.assertLess(gy, hair + 60)                                                                          # and by its top
             self.assertTrue(on[info["neck"][1] + 6, info["neck"][0]], pose)                                             # the collar, not a hand
+        # the head leans only when it points; a wave stays straight (the same drawing, named both ways)
+        self.assertEqual(info["tilts"], {})
+        run([*go, "stand,point,walk1,walk2", "--outfit", "finger"], cwd=folder)
+        self.assertGreater(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["finger"]["tilts"]["point"], 5)
+        # a hand held no higher than the collar still goes over the hair
+        sheet = np.full((700, 800, 3), 232, np.uint8)
+        for i, hand in enumerate(((-85, 330), (-110, 124))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 330), (x + foot * 27, 620), blue, 44)
+            cv2.rectangle(sheet, (x - 55, 130), (x + 55, 340), green, -1)
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.polylines(sheet, [np.int32([(x - 50, 160), (x - 105, 230), (x + hand[0], hand[1])])], False, green, 24)
+            cv2.circle(sheet, (x + hand[0], hand[1]), 18, skin, -1)
+        cv2.imwrite(str(folder / "low.png"), sheet)
+        run([sys.executable, "run.py", "low.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses", "stand,wave",
+             "--outfit", "low"], cwd=folder)
+        self.assertEqual(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["low"]["hands"], ["wave"])
+        # an outfit with its own faces (makeup) leaves the doll's first faces alone
+        plain = (folder / "assets" / "head-calm.png").read_bytes()
+        run([*go, "stand,wave,walk1,walk2", "--outfit", "gala", "--own-faces"], cwd=folder)
+        gala = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]
+        self.assertTrue(gala["gala"]["ownFaces"] and "ownFaces" not in gala["work"])
+        self.assertTrue((folder / "assets" / "head-gala-calm-edge.png").is_file())
+        self.assertEqual((folder / "assets" / "head-calm.png").read_bytes(), plain)
+        # one photo (a towel on the head) stands in for every expression of that outfit
+        (folder / "one").mkdir(exist_ok=True)
+        shutil.copy(folder / "cut" / "2.png", folder / "one" / "1.png")
+        same = (folder / "run.py").read_text("utf-8").replace(repr([faces["1"], faces["2"]]), repr([faces["2"]] * 2))
+        (folder / "run_one.py").write_text(same, "utf-8")
+        run([sys.executable, "run_one.py", "bodies.png", "--faces", "one", "--names", "towel", "--to", "assets", "--poses", "stand,wave,walk1,walk2",
+             "--outfit", "robe", "--own-faces"], cwd=folder)
+        self.assertEqual((folder / "assets" / "head-robe-calm.png").read_bytes(), (folder / "assets" / "head-robe-happy.png").read_bytes())
+        self.assertEqual((folder / "assets" / "head-calm.png").read_bytes(), plain)
+        # a belt that cuts a dress in two: the collar is still at the top in every pose
+        sheet = np.full((700, 800, 3), 232, np.uint8)
+        for i, hips in enumerate((False, True)):
+            x = 200 + 400 * i
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.rectangle(sheet, (x - 50, 130), (x + 50, 250), green, -1)
+            cv2.rectangle(sheet, (x - 65, 262), (x + 65, 520), green, -1)
+            cv2.rectangle(sheet, (x - 50, 250), (x + 50, 262), (60, 180, 220), -1)
+            for side in (-1, 1):
+                arm = [(x + side * 45, 145), (x + side * 120, 210), (x + side * 55, 256)] if hips else [(x + side * 45, 145), (x + side * 85, 300)]
+                cv2.polylines(sheet, [np.int32(arm)], False, green, 22)
+                cv2.line(sheet, (x + side * 27, 520), (x + side * 27, 640), skin, 30)
+        cv2.imwrite(str(folder / "dress.png"), sheet)
+        run([sys.executable, "run.py", "dress.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses", "stand,hips",
+             "--outfit", "dress"], cwd=folder)
+        feet = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["dress"]["feet"]
+        self.assertAlmostEqual(feet["hips"], feet["stand"], delta=14)
+        # a dress of one colour has no waist: the step between the strides is joined under its hem
+        sheet = np.full((700, 1200, 3), 232, np.uint8)
+        for i, stride in enumerate((0, 60, 90)):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                cv2.line(sheet, (x + foot * 27, 440), (x + foot * (27 + stride), 625), skin, 28)
+                cv2.ellipse(sheet, (x + foot * (27 + stride), 640), (22, 10), 0, 0, 360, (40, 40, 40), -1)
+                cv2.line(sheet, (x + foot * 45, 150), (x + foot * 95, 330), green, 22)
+            cv2.rectangle(sheet, (x - 25, 100), (x + 25, 140), green, -1)
+            cv2.rectangle(sheet, (x - 55, 130), (x + 55, 460), green, -1)
+        cv2.imwrite(str(folder / "gown.png"), sheet)
+        out = run([sys.executable, "run.py", "gown.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses",
+                   "stand,walk1,walk2", "--outfit", "gown"], cwd=folder)
+        self.assertNotIn("WARN", out)
+        self.assertEqual(json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["gown"]["walk"], ["walk1", "step", "walk2", "step"])
+        wide = {}
+        for pose in ("step", "walk2"):
+            on = load(f"doll-gown-{pose}")[..., 3] > 128
+            low = np.flatnonzero(on[info["foot"] - 70:].any(axis=0))
+            wide[pose] = int(low[-1] - low[0])
+            self.assertTrue(on[info["neck"][1] + 10:].any(axis=1)[:info["foot"] - info["neck"][1] - 40].all(), pose)   # no gap at the hem
+        self.assertLess(wide["step"], 0.75 * wide["walk2"], wide)
+        # pyjamas, top and trousers in one colour with an open collar of another: the drawn edge of the jacket is the waist
+        pink, line, inside = (200, 180, 240), (50, 30, 80), (150, 120, 205)
+        sheet = np.full((700, 2000, 3), (200, 230, 215), np.uint8)
+        for i, (stride, hand) in enumerate(((0, (-85, 330)), (0, (-110, 90)), (75, (-85, 330)), (55, (-85, 330)), (0, None))):
+            x = 200 + 400 * i
+            for foot in (-1, 1):
+                ends = (x + foot * 27, 330), (x + foot * (27 + stride), 610)
+                cv2.line(sheet, *ends, line, 48)
+                cv2.line(sheet, *ends, pink, 42)
+                cv2.line(sheet, *[(a + foot * 17, b) for a, b in ends], (255, 255, 255), 7)            # a side stripe
+                cv2.ellipse(sheet, (x + foot * (27 + stride), 635), (30, 14), 0, 0, 360, (225, 235, 240), -1)
+            cv2.rectangle(sheet, (x - 48, 330), (x + 48, 420), pink, -1)
+            for side in (-1, 1):
+                end = (x + hand[0], hand[1]) if hand and side < 0 else (x + 85, 330)
+                arm = [(x + side * 45, 150), end] if hand else [(x + side * 45, 150), (x + side * 120, 220), (x + side * 60, 290)]
+                cv2.polylines(sheet, [np.int32(arm)], False, line, 30)
+                cv2.polylines(sheet, [np.int32(arm)], False, pink, 24)
+                cv2.circle(sheet, arm[-1], 15, skin, -1)
+            cv2.fillPoly(sheet, [np.int32([(x - 28, 100), (x + 28, 100), (x + 58, 135), (x + 58, 330), (x - 58, 330), (x - 58, 135)])], pink)
+            cv2.fillPoly(sheet, [np.int32([(x - 22, 104), (x + 22, 104), (x, 190)])], inside)
+            cv2.line(sheet, (x - 58, 330), (x + 58, 330), line, 5)
+        cv2.imwrite(str(folder / "home.png"), sheet)
+        out = run([sys.executable, "run.py", "home.png", "--faces", "cut", "--names", "calm,happy", "--to", "assets", "--poses",
+                   "stand,wave,walk1,walk2,hips", "--outfit", "home"], cwd=folder)
+        self.assertNotIn("WARN", out)
+        home = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))["outfits"]["home"]
+        self.assertEqual((home["walk"], home["hands"]), (["walk1", "step", "walk2", "step"], ["wave"]))     # no shoulder over the hair
+        step = load("doll-home-step")
+        stripe = ((step[..., :3].min(axis=2) > 240) & (step[..., 3] > 128))[info["foot"] - 420:info["foot"] - 120].sum(axis=1)
+        self.assertGreater(int(stripe.min()), 8)                                           # the stripes go all the way up
+        for pose in home["poses"]:
+            on = load(f"doll-home-{pose}")[info["neck"][1] + 12, :, 3] > 128
+            left = right = info["neck"][0]
+            while on[left]:
+                left -= 1
+            while on[right]:
+                right += 1
+            self.assertAlmostEqual((left + right) / 2, info["neck"][0], delta=8, msg=pose)                     # the head is over the collar
+        # the prompt for the body goes to the user without asking
+        self.assertIn("give them the prompt below in the same answer", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
         with self.assertRaises(AssertionError) as c:
             run([*go, "stand,wave"], cwd=folder)
         self.assertIn("4 bodies found", str(c.exception))
+
+    def test_99d5_photo_touch_up_softens_lines_and_keeps_moles(self):
+        np = self._numpy()
+        try:
+            import cv2
+        except ImportError:
+            self.skipTest("needs OpenCV")
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import paperdoll
+        import softface
+        face = np.full((600, 500, 3), (150, 175, 215), np.uint8)
+        cv2.line(face, (190, 150), (310, 150), (125, 150, 190), 2)                         # a line on the forehead
+        cv2.circle(face, (165, 360), 5, (50, 70, 110), -1)                                 # a mole
+        points = np.full((478, 2), (250, 300), np.float32)
+        for i, n in enumerate(paperdoll.OVAL):
+            a = 2 * np.pi * i / len(paperdoll.OVAL)
+            points[n] = (250 + 150 * np.sin(a), 300 - 200 * np.cos(a))
+        before = face.copy()
+        light, medium = (softface.soften(face, points, level).astype(int) for level in ("light", "medium"))
+        self.assertTrue((face == before).all())                                            # the original isn't changed
+        line = lambda p: 175 - int(p[150, 250, 1])
+        self.assertLess(line(light), 0.85 * line(face.astype(int)))
+        self.assertLess(line(medium), line(light))
+        self.assertGreater(line(medium), 0)
+        self.assertLess(abs(medium[360, 165] - before[360, 165].astype(int)).max(), 4)     # the mole stays
+        self.assertTrue((medium[:80] == before[:80]).all())                                # nothing outside the face
+        # makeup: red on the lips, nothing on the teeth, the forehead or the chin
+        ring = lambda ids, rx, ry, cy: [points.__setitem__(n, (250 + rx * np.cos(2 * np.pi * i / len(ids)), cy + ry * np.sin(2 * np.pi * i / len(ids))))
+                                        for i, n in enumerate(ids)]
+        ring(softface.LIPS, 60, 32, 400)
+        ring(softface.MOUTH, 40, 14, 400)
+        for lid, brow, x, way in ((*pair, x, way) for pair, x, way in zip(zip(softface.LIDS, softface.BROWS), (215, 285), (-1, 1))):
+            for i, n in enumerate(lid):
+                points[n] = (x + way * 6 * i, 250 - 10 * np.sin(np.pi * i / 8))
+            for i, n in enumerate(brow):
+                points[n] = (x + way * 12 * i, 215)
+        for ids, x, way in zip(softface.UNDER, (215, 285), (-1, 1)):
+            for i, n in enumerate(ids[1:-1], 1):
+                points[n] = (x + way * 6 * i, 250 + 8 * np.sin(np.pi * i / 8))
+        points[50], points[280] = (160, 320), (340, 320)
+        glam = softface.make_up(face, points, "glam").astype(int)
+        lashes = (glam[226:236, 160:220].sum(axis=2) < 300).any(axis=0)                    # separate dark lashes over the lid
+        self.assertGreater(int((np.diff(lashes.astype(int)) == 1).sum()), 2)
+        self.assertGreater(glam[424, 250, 2] - glam[424, 250, 1], 80)
+        self.assertLess(abs(glam[400, 250] - before[400, 250].astype(int)).max(), 3)
+        self.assertTrue((glam[:150] == before[:150]).all() and (glam[470:] == before[470:]).all())
+        for guide in ("photo-reel.md", "cutout-presenter.md"):
+            self.assertIn("softface.py", (PHOTO / "references" / guide).read_text("utf-8"))
+        self.assertIn("Offer all the outfits at the start", (PHOTO / "references" / "photo-reel.md").read_text("utf-8"))
 
     def test_99d4_paper_doll_scenes_follow_the_words(self):
         self._numpy()

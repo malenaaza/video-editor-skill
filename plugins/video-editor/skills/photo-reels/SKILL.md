@@ -40,7 +40,8 @@ If they only say "a Reel with my photos", suggest the first, and one or two doll
 5. **Take only the idea from another creator's video,** never their words, jokes, set or exact scenes.
 6. **Never overwrite a finished video:** add `-v2`, `-v3`.
 7. **Check every export** with `<editor>/scripts/checkexport.py`, look at frames of every scene, and transcribe the finished file again. Say plainly that you haven't heard it.
-8. **Never post for the user.** Give them the file, a caption with hashtags (`<editor>/references/posting.md`) and a frame for the cover.
+8. **When a picture is missing, give the prompt for it at once,** ready to paste in Google Flow (free daily credits), from the guide. Don't offer paid generators or connectors that spend credits unless the user asks.
+9. **Never post for the user.** Give them the file, a caption with hashtags (`<editor>/references/posting.md`) and a frame for the cover.
 
 When the user asks for a change, make it and add a dated line under "Notes from feedback" in `my-setup.md`. When something looks wrong that the skill should handle, or they wish it did something it doesn't, fix the video in front of you and follow `<editor>/references/feedback.md`. Never edit the skill's own files during a video. Updating ("update my skill") covers both skills at once: `<editor>/references/setup.md`, Updating the skill.
 

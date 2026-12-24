@@ -2,6 +2,32 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-24 · version 2.39.0
+
+### Added
+- **A touch-up for your photos** (`softface.py`): before cutting them out, Claude offers to soften fine lines and skin texture, light or medium, and
+  shows you the before and after. Moles, eyes, brows, lips and the shape of your face stay as they are.
+- **Makeup for the dressier outfits:** soft (rose lips, fine eyeliner) or glam (red lips, smoky eyes, a wing), with mascara. It follows every expression and stays on
+  the outfit you choose, so the doll in a hoodie keeps a natural face.
+- **A wardrobe for the paper doll:** the prompts for eleven outfits (everyday, work, dress, spy, home, sport, winter, beauty, chef, detective, party)
+  come all together at the start, so you have plenty to choose from.
+- **An outfit with one photo of its own:** a towel round your hair after the shower, or a hat. One picture is enough for that outfit.
+
+### Changed
+- **The prompt comes without asking:** when the paper doll has no body, or a Reel needs a picture you don't have, Claude gives you the prompt at once,
+  ready to paste in Google Flow, which is free. It no longer offers generators that spend credits unless you ask.
+- **The doll's head leans** away from the raised arm when it points a finger up, as it already did when it hangs by one arm. It stays straight in the
+  other poses.
+
+### Fixed
+- **Walking in a dress:** the step with the legs together is now made for dresses, skirts and long coats too, joined under the hem, so the walk is smooth.
+- **Pyjamas, tracksuits and open collars:** with top and trousers in one colour, or a collar with trimmings, the head sat off centre, a shoulder could
+  show over the hair and the walk missed its middle step. The collar is now found from the body's outline,
+  and side stripes stay whole in that step.
+- **Long hair with highlights** came out in ragged locks, with bits of the shirt. Each side is now one smooth, round lock.
+- **A dress with a belt, and the action poses:** the head could land on the waist or beside the collar. The collar is now found by its drawing.
+  To get this in a doll you already have, run `paperdoll.py` again and copy the new `PhotoReel.tsx` into your Remotion project.
+
 ## 2026-12-23 · version 2.38.0
 
 ### Added

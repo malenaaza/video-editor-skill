@@ -24,12 +24,22 @@ face against a real photo, and leave out any that doesn't clearly look like them
 the script and the AI label (step 6).
 
 Put the pictures in `faces/`, numbered in the order of the names below. If the generator returned one sheet with several faces, split it
-first (the first line; `2x3` is 2 columns and 3 rows, so a wide sheet of six is `3x2`). Then cut them out without trimming, so both files keep the same size:
+first (the first line; `2x3` is 2 columns and 3 rows, so a wide sheet of six is `3x2`). Cut them out without trimming, so both files keep the same size:
 
 ```
 <cutout python> -I <editor>/scripts/cutout.py sheet.jpg --split 2x3 --split-only --out faces/
 <cutout python> -I <editor>/scripts/cutout.py faces/*.png --out cut/
 ```
+
+**Offer a touch-up before cutting them out,** every time: "Shall I soften fine lines and skin texture a little: light, medium, or leave them?"
+(if `my-setup.md` says what they chose before, propose that). Show them the before and after, and save the answer there:
+
+```
+<face python> -I <skill>/scripts/softface.py faces/*.png --out soft/ --level light
+```
+
+It never changes the shape of the face, and moles, eyes, brows, lips and teeth stay. Then use `soft/` in place of `faces/` in the cutting line above and in `prepare`.
+Photos with a transparent background work too, so it can also be done after cutting out.
 
 Then make the stickers. Heads come out the same size and in the same place, so a change of expression doesn't jump:
 
@@ -79,8 +89,14 @@ ffmpeg -i out/reel.mp4 -i audio.m4a -filter_complex "[0:v]format=yuv420p,setpara
 ## 4. The paper doll (optional)
 
 The user's real face, big, on a small drawn body: it walks in, drives a car, gets shut in a lift, walks a red carpet. It is plainly a
-cartoon, which is the joke. It needs a picture of a body **without a head**. This prompt was used in Google Flow, **without** the user's
-photos as the reference; change the clothes to something they would wear, but keep a high collar or a hood, which hides the join:
+cartoon, which is the joke. It needs a picture of a body **without a head**.
+
+**If they have no body picture, give them the prompt below in the same answer,** ready to copy, with the clothes filled in, and say where to
+paste it: Google Flow (https://labs.google/fx/tools/flow), which has free daily credits. Never only say that the body is missing, and don't
+offer to make it with a paid generator or a connector that spends credits (Higgsfield, Kling...) unless they ask for it. The same goes
+for other outfits and for the expressions of step 1.
+
+This prompt was used in Google Flow, **without** the user's photos as the reference; change the clothes to something they would wear, but keep a high collar or a hood, which hides the join:
 
 > Paper doll body illustration, headless, no head and no neck skin, just the top of a high collar. Slim stylised woman's body with small
 > hands and small feet, smooth semi-realistic digital painting, soft shading. Outfit: [green hoodie, light blue wide-leg jeans, white
@@ -88,8 +104,32 @@ photos as the reference; change the clothes to something they would wear, but ke
 > sides, 2 waving with one hand, 3 pointing up with one finger, 4 walking to the right with a long step, 5 walking to the right with legs
 > passing each other, 6 hands on hips. Plain light grey background, no text, no shadows.
 
-For another outfit in the same drawing, use that sheet as the reference and ask for new clothes. With white shoes or cream clothes, ask for a
-plain light green background. After `prepare` (step 1), with the same `--to`:
+**Offer all the outfits at the start.** A wide wardrobe means a choice for every script, so on the first doll give the whole list below in one
+answer: each prompt complete, in its own block, with the clothes already filled in to the user's taste. They make the ones they like (the
+first is enough to begin), and each one becomes an `--outfit`. The everyday sheet comes first: for all the others, tell them to attach it as
+the reference, so the drawing stays the same. For the first one, use the prompt above.
+
+> Same headless paper doll body and same illustration style as the reference image, with a new outfit: [OUTFIT]. No head and no neck skin, just
+> the top of a high collar. One sheet with 6 full-body poses of exactly the same body and outfit, well separated, in 2 rows of 3: 1 standing
+> with arms at the sides, 2 waving with one hand, 3 pointing up with one finger, 4 walking to the right with a long step, 5 walking to the
+> right with legs passing each other, 6 hands on hips. Plain [BACKGROUND] background, no text, no shadows.
+
+| `--outfit` | [OUTFIT] | [BACKGROUND] | Good for |
+|---|---|---|---|
+| (the first) | green hoodie, light blue wide-leg jeans, white sneakers | light green | everyday, tutorials |
+| `work` | dark green turtleneck, cream wide-leg trousers, gold belt, black heels | light blue | advice, business |
+| `dress` | elegant black high-neck dress, long sleeves, thin black belt with a gold buckle, black heels | light grey | red carpet, launches |
+| `spy` | the action prompt, with its own poses (Action scenes, below) | light green | helicopter, lasers, countdown |
+| `home` | cosy pink pyjamas with a high collar, fluffy white slippers | light green | "me at home", tired, Sunday |
+| `sport` | zipped-up burgundy track jacket with a high collar, black leggings, white trainers | light green | challenges, the video game |
+| `winter` | camel wool coat, thick red scarf wrapped high round the neck, black trousers, brown boots | light grey | winter, travel, Christmas |
+| `beauty` | white high-collar spa tunic, white trousers, white clogs | light blue | the dressing table, products |
+| `chef` | white chef's jacket with a high collar, striped apron, black trousers, black clogs | light blue | recipes, "the recipe for..." |
+| `detective` | beige trench coat with the collar up, black trousers, black boots | light green | mysteries, "I found out..." |
+| `party` | gold sequin high-neck top, black wide-leg trousers, black heels | light blue | New Year, celebrations |
+
+With white shoes or cream clothes, ask for a
+plain light green or light blue background. After `prepare` (step 1), with the same `--to`:
 
 ```
 <face python> -I <skill>/scripts/paperdoll.py bodies.jpg --faces cut/ --names talking,surprised,worried,smiling,pointing,laughing --skip pointing --to remotion/public/photoreel
@@ -97,6 +137,7 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 
 `--skip` leaves out a face with a hand over the hair. Look at `paperdoll-check.png` with the user: the hair, the hands, the join under the chin
 (`--chin` moves the head down over the collar, `--head` sizes it) and the last pose, `step`, which is put together for the walk.
+The head stays straight, except in `point` and `slip` (hanging by one arm), where it leans away from the raised arm so the hair doesn't cover it.
 
 | Scene | The line | What happens |
 |---|---|---|
@@ -114,9 +155,24 @@ plain light green background. After `prepare` (step 1), with the same `--to`:
 The words need room: 1 s or more between the obstacles of `game`, and about 2 s after the `cry` word (raise `hold`, the seconds a scene stays
 after the voice, if the script says there is too little).
 
-**Other clothes.** Make a second body sheet with the first as the reference, and run the same command with it and a name:
+**Other clothes.** For each other body sheet from the list above, run the same command with it and a name:
 `paperdoll.py bodies-work.jpg ... --outfit work`, with the same faces and `--to`. Then write `"outfit": "work"` in any doll scene, or inside
 `before` or `after` in `change`. Without it, the doll wears the first clothes.
+
+**Makeup for the dressier outfits.** When there is a dress, a work suit, a party outfit or a smart coat, offer it: `soft` (rose lips, a little blush, a fine
+eyeliner, mascara), which suits `work`, or `glam` (red lips, smoky eyes, a wing, long lashes), which suits `dress` and `party`. Show the before and after first. It is
+drawn on the cut-outs, after the touch-up, and `--own-faces` keeps it on that outfit only, so the doll stays natural in the others:
+
+```
+<face python> -I <skill>/scripts/softface.py cut/*.png --out cut-glam/ --level none --makeup glam
+<face python> -I <skill>/scripts/paperdoll.py bodies-dress.jpg --faces cut-glam/ ... --outfit dress --own-faces
+```
+
+**A towel on the head, a hat.** An outfit whose hair changes needs only one photo of the user, looking straight: with one cut-out and one name, `--own-faces` uses it for
+every expression of that outfit. Give two prompts: the body (`robe`: thick white fluffy bathrobe closed high at the neck, belt, white slippers, on light blue) and an edit of
+their own photo (same face, skin and light; all the hair inside a white towel turban, ears visible, the whole towel in the picture). Check that it is still their face. A tall
+towel leaves the picture: lower `--head` until the warning goes (about 0.285). Clothes and the wall must be off the cut-out before `paperdoll.py`, and the towel whole on both sides, with no bits of neck
+beside the chin. When the inside of an open collar comes out grey, paint it in the colour of the drawn hands.
 
 ### Action scenes, like in a spy film
 

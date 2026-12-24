@@ -910,12 +910,12 @@ def story():
               "muestra antes del vídeo final. Si solo tienes una o dos fotos, pídele a Claude el prompt que crea las seis expresiones.")),
           P(L("<b>You as a paper doll.</b> Your real face, big, on a small drawn body that walks in, drives past signs with your points, gives its verdict at a dressing table, fills folders with what you name, gets shut "
               "in a lift, walks a red carpet, cries until it floats, disappears under your comments, jumps over your tips in a video game or "
-              "changes clothes in a spin. Say <b>\"make me a paper doll\"</b>: Claude gives you the prompt for the body, you make it in an "
-              "image generator with the clothes you like, and Claude puts your face on it and shows you before going on.",
+              "changes clothes in a spin. Say <b>\"make me a paper doll\"</b>: Claude gives you the prompt for the body, you make it in "
+              "Google Flow (free) with any of the eleven outfits it suggests, and Claude offers a light skin touch-up, and makeup for the dressier outfits, puts your face on it and shows you before going on.",
               "<b>Tú en muñeca de papel.</b> Tu cara real, grande, sobre un cuerpo pequeño dibujado que entra andando, conduce entre carteles con tus "
               "ideas, da su veredicto en un tocador, llena carpetas con lo que nombras, se queda encerrado en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios, salta tus "
               "consejos en un videojuego o cambia de ropa girando. Di <b>\"hazme en muñeca de papel\"</b>: Claude te da el prompt del "
-              "cuerpo, lo creas en un generador de imágenes con la ropa que quieras, y Claude le pone tu cara y te la enseña antes de seguir.")),
+              "cuerpo, lo creas en Google Flow (gratis) con cualquiera de los once conjuntos que te propone, y Claude te ofrece un retoque suave de la piel, y maquillaje para los conjuntos elegantes, le pone tu cara y te la enseña antes de seguir.")),
           P(L("<b>You in a spy film.</b> Hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, "
               "pulling off a mask, or a burning fuse that explodes into your title. Say <b>\"make me an action scene\"</b>: Claude gives you the "
               "prompt for the action outfit.",
