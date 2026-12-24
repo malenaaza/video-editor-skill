@@ -4538,6 +4538,15 @@ class SkillTest(unittest.TestCase):
         self.assertTrue(gala["gala"]["ownFaces"] and "ownFaces" not in gala["work"])
         self.assertTrue((folder / "assets" / "head-gala-calm-edge.png").is_file())
         self.assertEqual((folder / "assets" / "head-calm.png").read_bytes(), plain)
+        # one photo (a towel on the head) stands in for every expression of that outfit
+        (folder / "one").mkdir(exist_ok=True)
+        shutil.copy(folder / "cut" / "2.png", folder / "one" / "1.png")
+        same = (folder / "run.py").read_text("utf-8").replace(repr([faces["1"], faces["2"]]), repr([faces["2"]] * 2))
+        (folder / "run_one.py").write_text(same, "utf-8")
+        run([sys.executable, "run_one.py", "bodies.png", "--faces", "one", "--names", "towel", "--to", "assets", "--poses", "stand,wave,walk1,walk2",
+             "--outfit", "robe", "--own-faces"], cwd=folder)
+        self.assertEqual((folder / "assets" / "head-robe-calm.png").read_bytes(), (folder / "assets" / "head-robe-happy.png").read_bytes())
+        self.assertEqual((folder / "assets" / "head-calm.png").read_bytes(), plain)
         # a belt that cuts a dress in two: the collar is still at the top in every pose
         sheet = np.full((700, 800, 3), 232, np.uint8)
         for i, hips in enumerate((False, True)):

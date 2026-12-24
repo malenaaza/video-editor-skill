@@ -607,8 +607,11 @@ def main():
         bodies[p] = (b, hand if raised else None)
 
     heads, eyes, mine = {}, {}, f"{a.outfit}-" if a.own_faces else ""
+    if mine and len(names) == 1:                                    # one photo (a towel on the head, a hat) stands in for every expression
+        names, skip = json.loads((out / "doll.json").read_text("utf-8"))["faces"], []
+        files = files * len(names)
     if mine and set(names) - set(skip) != set(json.loads((out / "doll.json").read_text("utf-8"))["faces"]):
-        sys.exit("--own-faces needs the same expressions as the doll's first faces (the same --names and --skip).")
+        sys.exit("--own-faces needs the same expressions as the doll's first faces (the same --names and --skip), or just one photo for all of them.")
     for name, file in zip(names, files):
         if name in skip:
             continue

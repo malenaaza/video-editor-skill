@@ -11,6 +11,7 @@ What each update of the video-editor skill brings. Newest first.
   the outfit you choose, so the doll in a hoodie keeps a natural face.
 - **A wardrobe for the paper doll:** the prompts for eleven outfits (everyday, work, dress, spy, home, sport, winter, beauty, chef, detective, party)
   come all together at the start, so you have plenty to choose from.
+- **An outfit with one photo of its own:** a towel round your hair after the shower, or a hat. One picture is enough for that outfit.
 
 ### Changed
 - **The prompt comes without asking:** when the paper doll has no body, or a Reel needs a picture you don't have, Claude gives you the prompt at once,
