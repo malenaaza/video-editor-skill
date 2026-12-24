@@ -50,7 +50,7 @@ When the user asks for a change, make it and add a dated line under "Notes from 
 Show this when the user asks what you can do, in their language:
 
 - **A Reel from your pictures and voice:** a hook in huge letters, your pictures dropping in, a freeze with your name, you flying round a globe, a chat that types, and a call to action with your handle, in your colours and font
-- **You as a paper doll:** walking in and waving · driving past signs with your points, then braking · shut in a lift · on a red carpet · crying until you float · buried in comments or beauty products · at a dressing table, giving its verdict · with folders that open and fill up as you name them · jumping over your tips in a video game · changing clothes in a spin
+- **You as a paper doll:** walking in and waving · driving past signs with your points, then braking · shut in a lift · on a red carpet · crying until you float · buried in comments or beauty products · at a dressing table, giving its verdict · with folders that open and fill up as you name them · jumping over your tips in a video game · changing clothes in a spin · waking up and going to bed · working from home or walking to the shop · a whole "get ready with me" day
 - **You in a spy film:** hanging from a helicopter · coming down between lasers · cutting the wire at 00:01 · pulling off a mask · a burning fuse that explodes into your title
 - **You as a cut-out presenter:** a sticker or card for each idea, a checklist, a chat, things circling you or you circling a globe
 - **The prompts** to make your expressions and the doll's body in an image generator, if you only have one or two photos

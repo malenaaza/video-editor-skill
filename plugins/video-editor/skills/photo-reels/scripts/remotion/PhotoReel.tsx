@@ -2,7 +2,7 @@
 // letters, the photos dropping in, a freeze with the name, a flight round a turning globe, a chat request and a call to action.
 // Four more are for the paper doll of paperdoll.py (the real face on a small drawn body): walking in, driving past signs and braking,
 // the doors of a lift closing on it, a red carpet with camera flashes, crying until it floats, a pile of messages falling on it, a
-// video game with obstacles to jump, and a change of clothes.
+// video game with obstacles to jump, a change of clothes, and in bed at the start or the end of the day.
 // Every text, colour and time comes from props written by `photoreel.py build`, so this file only draws: never edit it for one
 // video. 1080x1920 at 30 fps; the top 205 px and the bottom 320 px have no text, for the apps' own buttons.
 //
@@ -23,7 +23,7 @@ import land from "world-atlas/land-110m.json";
 import { useBrandFont } from "./brandFont";
 
 type Word = [string, number, number];
-type Face = { face: string; at: number; pose?: string };
+type Face = { face: string; at: number; pose?: string; look?: string };
 type Clothes = { hands: string[]; walk: string[]; grips?: Record<string, number[][]>; feet?: Record<string, number>; tilts?: Record<string, number>; ownFaces?: boolean };
 type DollInfo = Clothes & { size: number[]; neck: number[]; foot: number; eyes?: Record<string, number[][]>; outfits?: Record<string, Clothes> };
 export type PhotoScene = { kind: string; from: number; to: number; words: Word[]; faces?: Face[]; [k: string]: any };
@@ -300,7 +300,7 @@ const CallToAction: React.FC<SceneProps> = ({ s, t, k }) => {
 // how far the head leans in a pose, so the hair doesn't cover a raised arm (paperdoll.py works it out)
 const restTilt = (d: DollInfo, pose: string, outfit?: string) => (outfit && d.outfits?.[outfit] ? d.outfits[outfit] : d).tilts?.[pose] ?? 0;
 // an outfit can have its own faces, with makeup
-const headOf = (d: DollInfo, face: string, outfit?: string) => `head-${outfit && d.outfits?.[outfit]?.ownFaces ? outfit + "-" : ""}${face}`;
+const headOf = (d: DollInfo, face: string, outfit?: string) => face.includes("/") ? `head-${face.replace("/", "-")}` : `head-${outfit && d.outfits?.[outfit]?.ownFaces ? outfit + "-" : ""}${face}`;
 // One pose with one head, its feet at (x, foot). The white edges go under everything, so the join under the chin stays clean.
 const Doll: React.FC<{ k: Look; face: string; pose: string; x: number; foot: number; size: number; tilt?: number; lean?: number; squash?: number; shadow?: boolean; outfit?: string; spin?: number; over?: React.ReactNode; low?: number; free?: boolean }> = ({ k, face, pose, x, foot, size, tilt = 0, lean = 0, squash = 0, shadow = true, outfit, spin = 1, over, low = 0, free }) => {
   const d = k.doll;
@@ -323,7 +323,8 @@ const Doll: React.FC<{ k: Look; face: string; pose: string; x: number; foot: num
     </div>
   );
 };
-const faceNow = (s: PhotoScene, t: number) => [...(s.faces ?? [])].reverse().find((f) => t >= f.at) ?? s.faces![0];
+// (with `look`, the face of another outfit: its makeup)
+const faceNow = (s: PhotoScene, t: number) => { const f = [...(s.faces ?? [])].reverse().find((q) => t >= q.at) ?? s.faces![0]; return f.look ? { ...f, face: `${f.look}/${f.face}` } : f; };
 // how the doll moves on the spot: it hops on each change, nods while the voice is heard and rocks when it waves
 const alive = (s: PhotoScene, t: number, f: Face) => {
   const since = t - f.at, talk = speaking(s.words, t) ? 1 : 0, waves = f.pose === "wave" ? 1 : 0;
@@ -339,11 +340,87 @@ const Steps: React.FC<{ k: Look; t: number; from: number; to: number; x0: number
   return <Doll k={k} outfit={outfit} face={face} pose={walk[n % walk.length]} x={x0 + (x1 - x0) * ramp(t, from, to, Easing.linear)} foot={foot - up * 14 * size} size={size} tilt={[3, 0, -3, 0][n % 4]} lean={[1.4, 0, -1.4, 0][n % 4]} />;
 };
 
+// Where the walk can happen, with `place`: a home office with a laptop, or a street with a shop (its name in `shop`; it snows with `snow`).
+const HomeOffice: React.FC<{ t: number }> = ({ t }) => (
+  <AbsoluteFill style={{ background: "repeating-linear-gradient(90deg,#ffe3ea 0 90px,#ffeef2 90px 180px)" }}>
+    <svg width="1080" height="1920" style={{ position: "absolute" }}><g stroke={LINE} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round">
+      <rect x="-10" y="1480" width="1100" height="460" fill="#e9c9a4" /><path d="M0 1590 H1080 M0 1720 H1080" strokeWidth="4" opacity=".25" /><rect x="-10" y="1450" width="1100" height="36" fill="#fff" />
+      <rect x="70" y="560" width="300" height="370" rx="14" fill="#bfe6fb" /><path d="M74 830 Q150 770 230 826 T366 812 L366 926 L74 926Z" fill="#9ad3a5" /><circle cx="292" cy="646" r="38" fill="#ffd45c" /><path d="M220 560 V930 M70 745 H370" /><path d="M48 540 Q100 760 40 960 M392 540 Q340 760 400 960" strokeWidth="34" stroke="#ff9db8" fill="none" />
+      <rect x="742" y="600" width="250" height="26" rx="6" fill="#c98f5c" /><rect x="764" y="500" width="30" height="100" fill="#8fcdb6" /><rect x="796" y="482" width="34" height="118" fill="#ffd45c" /><rect x="832" y="510" width="28" height="90" fill="#ff8fab" /><path d="M905 600 L895 556 L965 556 L955 600Z" fill="#e58a5a" /><path d="M930 556 Q890 500 912 470 Q934 500 930 556 Q940 490 972 486 Q968 536 930 556" fill="#5fbf86" />
+      <path d="M770 1290 L756 1640 M1040 1290 L1054 1640" strokeWidth="26" /><path d="M770 1290 L756 1640 M1040 1290 L1054 1640" strokeWidth="12" stroke="#c98f5c" /><rect x="720" y="1262" width="380" height="42" rx="10" fill="#c98f5c" />
+      <rect x="806" y="1078" width="236" height="164" rx="14" fill="#5a6480" /><rect x="822" y="1094" width="204" height="132" rx="6" fill="#dff1ff" /><path d="M842 1122 H942 M842 1152 H1002 M842 1182 H972" strokeWidth="9" stroke="#8aa6d8" /><path d="M780 1262 L800 1240 L1048 1240 L1068 1262Z" fill="#c7cede" />
+      <path d="M738 1206 h46 v56 h-46Z" fill={"#ff8fab"} /><path d={`M752 1190 q${8 * Math.sin(t * 4)} -18 0 -34 M770 1190 q${-8 * Math.sin(t * 4)} -18 0 -34`} fill="none" strokeWidth="5" opacity=".5" />
+    </g></svg>
+  </AbsoluteFill>
+);
+const Street: React.FC<{ k: Look; t: number; go: number; shop: string; snow?: boolean }> = ({ k, t, go, shop, snow }) => (
+  <AbsoluteFill style={{ background: "linear-gradient(#a9cdee,#e3f1fb 60%)" }}>
+    <svg width="1080" height="1920" style={{ position: "absolute" }}><g stroke={LINE} strokeWidth="8" strokeLinejoin="round">
+      <g transform={`translate(${-go * 260} 0)`}>
+        {[[-40, 330, 760, "#f6c9a8"], [290, 300, 660, "#c9b8ea"]].map(([x, w, y, c], i) => <g key={i}><rect x={x as number} y={y as number} width={w as number} height={1500 - (y as number)} fill={c as string} />{[0, 1, 2].flatMap((a) => [0, 1].map((b) => <rect key={`${a}${b}`} x={(x as number) + 50 + b * 125} y={(y as number) + 60 + a * 170} width="80" height="110" rx="8" fill="#fff6d2" />))}</g>)}
+        <rect x="590" y="820" width="820" height="680" fill="#fff" /><rect x="570" y="760" width="860" height="140" rx="16" fill="#2fae7b" />
+        <text x="1158" y="858" textAnchor="middle" style={k.font} fontSize={fit(shop, 250, 78)} fill="#fff" stroke="none">{shop}</text>
+        {Array.from({ length: 8 }, (_, i) => <path key={i} d={`M${590 + i * 102} 900 h102 v56 q-51 44 -102 0Z`} fill={i % 2 ? "#fff" : "#2fae7b"} />)}
+        <rect x="640" y="1030" width="330" height="330" rx="10" fill="#d5ebf2" /><rect x="1030" y="1030" width="300" height="470" fill="#bfe6fb" /><path d="M1180 1030 V1500" />
+        <path d="M650 1300 H960 V1352 H650Z" fill="#c98f5c" />{[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={690 + i * 58} cy="1284" r="28" fill={["#ff5b5b", "#ffb13b", "#7ccf6a", "#ff5b5b", "#ffb13b"][i]} />)}
+      </g>
+      <rect x="-10" y="1496" width="1100" height="250" fill="#d5d8e2" /><rect x="-10" y="1746" width="1100" height="190" fill="#7d869c" /><path d={`M${-go * 260 - 40} 1840 H1200`} stroke="#fff" strokeWidth="14" strokeDasharray="110 80" />
+    </g>
+    {snow && Array.from({ length: 34 }, (_, i) => <circle key={i} cx={(i * 173 + Math.sin(t * 1.5 + i) * 26) % 1080} cy={(i * 271 + t * (120 + (i % 4) * 45)) % 1500} r={6 + (i % 3) * 3} fill="#fff" opacity=".95" />)}</svg>
+  </AbsoluteFill>
+);
+
+// The bedroom, at the start and the end of the day. `off`: the light goes out and the doll slides under the duvet.
+const Bed: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), night = !!s.night, off = s.off ? ramp(t, s.off, s.off + 0.35) : 0, down = s.off ? ramp(t, s.off - 0.1, s.off + 0.7) : 0;
+  const ring = s.alarm ? Math.sin(t * 60) * 7 : 0, u = t - s.from, rise = s.alarm ? 1 - pop(t, s.from + 0.05, 10, 150) : 0;
+  const m = alive(s, t, f), eyes = k.doll?.eyes?.[f.face.split("/").pop()!];
+  const mask = eyes && (          // a sleep mask: on the forehead, and over the eyes when the light goes out
+    <svg width={k.doll!.size[0]} height={k.doll!.size[1]} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
+      <g transform={`translate(${(eyes[0][0] + eyes[1][0]) / 2} ${(eyes[0][1] + eyes[1][1]) / 2 - (1 - down) * 128})`} stroke={LINE} strokeWidth="6" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M-122 -8 Q-136 -12 -146 -20 M122 -8 Q136 -12 146 -20" strokeWidth="16" />
+        <path d="M-122 -14 Q-118 -46 -66 -46 Q-30 -46 0 -36 Q30 -46 66 -46 Q118 -46 122 -14 Q122 46 66 48 Q26 48 0 14 Q-26 48 -66 48 Q-122 46 -122 -14Z" fill={k.accent} />
+        {[-66, 66].map((x) => <path key={x} d={`M${x - 28} -2 Q${x} 26 ${x + 28} -2 M${x - 18} 12 l-7 10 M${x} 14 v12 M${x + 18} 12 l7 10`} fill="none" stroke="#fff" />)}
+      </g>
+    </svg>
+  );
+  return (
+    <AbsoluteFill style={{ background: night ? "repeating-linear-gradient(90deg,#8d82c4 0 90px,#978ccd 90px 180px)" : "repeating-linear-gradient(90deg,#ffdbe6 0 90px,#ffe7ee 90px 180px)" }}>
+      <svg width="1080" height="1920" style={{ position: "absolute" }}><g stroke={LINE} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round">
+        <g transform="translate(0 60)"><rect x="60" y="500" width="300" height="350" rx="14" fill={night ? "#26306b" : "#bfe6fb"} />
+        {night ? <g><path d="M232 584 A66 66 0 1 0 306 676 A54 54 0 0 1 232 584Z" fill="#fff3c4" />{[[110, 560], [130, 760], [320, 780], [180, 540]].map(([x, y], i) => <circle key={i} cx={x} cy={y} r={5 + 2 * Math.sin(t * 3 + i)} fill="#fff" stroke="none" />)}</g>
+          : <g><circle cx="210" cy="690" r="58" fill="#ffd45c" />{Array.from({ length: 10 }, (_, i) => <path key={i} d="M0 -80 V-104" transform={`translate(210 690) rotate(${i * 36 + t * 20})`} stroke="#ffb13b" strokeWidth="12" />)}</g>}
+        <path d="M210 500 V850 M60 675 H360" opacity=".55" /><path d="M40 480 Q96 690 30 880 M380 480 Q324 690 390 880" strokeWidth="36" stroke="#ff9db8" fill="none" /><path d="M14 478 H406" strokeWidth="14" /></g>
+        <path d="M130 1700 V1080 Q130 900 310 900 H770 Q950 900 950 1080 V1700Z" fill="#e9a9bd" /><path d="M186 1700 V1096 Q186 956 326 956 H754 Q894 956 894 1096 V1700Z" fill="#f6c6d4" />
+        <path d="M250 1190 Q240 1090 340 1096 H740 Q840 1090 830 1190 L840 1370 Q836 1430 760 1424 H320 Q244 1430 240 1370Z" fill="#fff" />
+      </g></svg>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose="stand" x={540} foot={2215 + rise * 330 + down * 110} size={1.02} shadow={false} {...m} lean={0} over={night && eyes ? mask : undefined} />
+      <svg width="1080" height="1920" style={{ position: "absolute" }}><g stroke={LINE} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M96 1960 V1520 Q96 1424 200 1420 Q370 1452 540 1420 Q710 1452 880 1420 Q984 1424 984 1520 V1960Z" fill={k.accent} />
+        <path d="M96 1560 V1520 Q96 1424 200 1420 Q370 1452 540 1420 Q710 1452 880 1420 Q984 1424 984 1520 V1560 Q760 1604 540 1570 Q320 1604 96 1560Z" fill="#fff" />
+        {[[230, 1690], [430, 1760], [640, 1680], [850, 1750], [300, 1860], [740, 1860]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y})`} d="M0 24 C-40 -4 -26 -30 -10 -26 Q-2 -24 0 -14 Q2 -24 10 -26 C26 -30 40 -4 0 24Z" fill="#fff" stroke="none" opacity=".75" />)}
+        <rect x="900" y="1300" width="230" height="640" rx="14" fill="#c98f5c" /><rect x="930" y="1360" width="170" height="130" rx="10" fill="#dba671" />
+        {night && <g><path d="M985 1300 V1200" strokeWidth="14" /><path d="M930 1200 L952 1080 H1018 L1040 1200Z" fill={off > 0.5 ? "#a99b86" : "#ffe9a8"} /></g>}
+      </g></svg>
+      {s.alarm && <svg width="1080" height="1920" style={{ position: "absolute" }}><g transform={`translate(974 1212) rotate(${ring})`} stroke={LINE} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round">
+        <path d="M-44 70 L-56 88 M44 70 L56 88" strokeWidth="14" /><circle cx="-46" cy="-66" r="30" fill="#ffc83d" /><circle cx="46" cy="-66" r="30" fill="#ffc83d" /><circle r="82" fill="#ff5b6e" /><circle r="58" fill="#fff" /><path d="M0 0 L-22 32 M0 0 V-42" strokeWidth="10" />
+      </g>{[0, 1].map((i) => <path key={i} d={`M${862 - i * 26} ${1130 - i * 22} Q${842 - i * 30} ${1180 - i * 4} ${858 - i * 30} ${1230 + i * 14}`} fill="none" stroke={k.accent} strokeWidth="11" strokeLinecap="round" opacity={(u * 5 + i * 0.5) % 1 < 0.6 ? 1 : 0.15} />)}</svg>}
+      {night && <AbsoluteFill style={{ background: `radial-gradient(circle at 985px 1150px, rgba(255,225,150,.42), rgba(30,25,80,.22) 620px)`, opacity: 1 - off }} />}
+      {night && <AbsoluteFill style={{ background: "#0d1240", opacity: off * 0.62 }} />}
+      {off > 0.5 && [0, 1, 2].map((i) => { const q = ((t - s.off) * 0.55 + i / 3) % 1; return <div key={i} style={{ position: "absolute", left: 700 + q * 130 + Math.sin(q * 8) * 16, top: 1010 - q * 260, opacity: Math.sin(q * Math.PI), transform: `rotate(${8 + q * 10}deg)` }}><Big k={k} size={50 + q * 60} color="#fff" edge={NIGHT}>Z</Big></div>; })}
+      <Captions words={s.words} t={t} k={k} top={s.title || night ? 262 : 300} size={s.title ? 72 : 92} dark={night} />
+      {s.title && <Row top={345} move={`scale(${1.35 - 0.35 * ramp(u, 0, 0.18)}) rotate(-3deg)`}><Big k={k} size={fit(s.title, 900, 130)} color={k.accent}>{s.title}</Big></Row>}
+      {s.follow && t >= s.follow.at && <Row top={236} move={`scale(${pop(t, s.follow.at, 9, 170) * (1 + 0.025 * Math.sin((t - s.follow.at) * 7))}) rotate(-2deg)`}><Big k={k} size={fit(s.follow.big, 860, 150)} color={night ? k.gold : k.accent} edge={night ? NIGHT : "#fff"}>{s.follow.big}</Big></Row>}
+      {s.follow?.handle && t >= s.follow.at + 0.25 && <Row top={418} move={`scale(${pop(t, s.follow.at + 0.25)})`}><div style={{ ...k.font, background: "#fff", color: k.ink, fontSize: fit(s.follow.handle, 700, 60), lineHeight: 1.1, padding: "16px 48px", borderRadius: 60, whiteSpace: "nowrap" }}>{s.follow.handle}</div></Row>}
+    </AbsoluteFill>
+  );
+};
+
 const Walk: React.FC<SceneProps> = ({ s, t, k }) => {
   const f = faceNow(s, t), size = 0.9, foot = 1700, title = s.title && t >= s.titleAt;
   return (
     <AbsoluteFill style={{ backgroundColor: "#cbb7e8", backgroundImage: "linear-gradient(rgba(255,255,255,.35) 3px,transparent 3px),linear-gradient(90deg,rgba(255,255,255,.35) 3px,transparent 3px)", backgroundSize: "72px 72px" }}>
-      <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: "#efe6dc", borderTop: "10px solid #d9cbbd", boxSizing: "border-box" }} />
+      {s.place === "home" ? <HomeOffice t={t} /> : s.place === "street" ? <Street k={k} t={t} go={ramp(t, s.from, s.to, Easing.linear)} shop={s.shop ?? ""} snow={s.snow} /> : <div style={{ position: "absolute", left: 0, top: 1480, width: 1080, height: 440, background: "#efe6dc", borderTop: "10px solid #d9cbbd", boxSizing: "border-box" }} />}
       {t < s.stop ? <Steps k={k} t={t} from={s.from} to={s.stop} x0={-170} x1={540} foot={foot} size={size} face={f.face} outfit={s.outfit} />
         : <Doll k={k} face={f.face} outfit={s.outfit} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} {...alive(s, t, f)} />}
       <Captions words={s.words} t={t} k={k} top={title ? 236 : 290} size={title ? 70 : 92} />
@@ -524,7 +601,7 @@ const Tears: React.FC<SceneProps> = ({ s, t, k }) => {
   // the water reaches the waist as the ring appears, then both go up together
   const level = 1960 - 700 * ramp(t, cry + 0.2, s.ring + 0.12, Easing.inOut(Easing.quad)) - lift, afloat = ramp(t, s.ring - 0.1, s.ring + 0.5);
   const bob = afloat * Math.sin(t * 3.4) * 16, foot = 1640 + bob - lift, waist = foot - size * 520, strength = ramp(t, cry, cry + 0.3);
-  const eyes = k.doll?.eyes?.[f.face] ?? [];
+  const eyes = k.doll?.eyes?.[f.face.split("/").pop()!] ?? [];
   // two fountains, in the head's own coordinates, so they move with it
   const fountain = eyes.map(([x, y], i) => {
     const q = i ? 1 : -1, far = 250 * strength, top = 120 * strength;
@@ -567,6 +644,11 @@ const PRODUCTS: Record<string, (k: Look, n: number) => React.ReactNode> = {
   cream: (k, n) => <g><rect x="-92" y="-22" width="184" height="104" rx="26" fill={n % 2 ? "#fff" : "#e9f3ee"} /><rect x="-98" y="-74" width="196" height="54" rx="14" fill={n % 2 ? k.accent : "#8fcdb6"} /><path d="M-44 20 L44 20 M-28 44 L28 44" stroke={LINE} strokeWidth="8" strokeLinecap="round" opacity=".45" /></g>,
   perfume: (k, n) => <g><rect x="-30" y="-110" width="60" height="46" rx="10" fill="#f3cf7a" /><rect x="-16" y="-68" width="32" height="20" fill="#fff" /><rect x="-74" y="-50" width="148" height="150" rx="26" fill={n % 2 ? "#cfe4ff" : tint(k.accent, 32)} /><path d="M-70 22 L70 22 L70 74 Q70 96 48 96 L-48 96 Q-70 96 -70 74Z" fill={n % 2 ? "#8fbdf2" : tint(k.accent, 62)} stroke="none" /><path d="M-50 -22 L-50 8" stroke="#fff" strokeWidth="10" strokeLinecap="round" /></g>,
   serum: (k, n) => <g><path d="M-16 -70 Q-26 -124 0 -126 Q26 -124 16 -70Z" fill={LINE} /><rect x="-32" y="-72" width="64" height="34" rx="6" fill="#f3cf7a" /><path d="M-32 -38 L32 -38 Q58 -26 58 4 L58 82 Q58 104 36 104 L-36 104 Q-58 104 -58 82 L-58 4 Q-58 -26 -32 -38Z" fill={n % 2 ? "#e8a15c" : "#9fd8c4"} /><rect x="-40" y="16" width="80" height="54" rx="8" fill="#fff" /><path d="M-22 36 L22 36 M-14 52 L14 52" stroke={LINE} strokeWidth="6" strokeLinecap="round" opacity=".5" /></g>,
+  spf: (k, n) => <g><path d="M-56 -112 L56 -112 L46 70 L-46 70Z" fill="#ffd45c" /><path d="M-56 -112 L56 -112 L55 -92 L-55 -92Z" fill="#fff" /><rect x="-40" y="70" width="80" height="38" rx="8" fill="#ff9f43" /><circle cx="0" cy="-22" r="24" fill="#fff" />{[0, 45, 90, 135, 180, 225, 270, 315].map((a) => <path key={a} d="M0 -34 L0 -44" transform={`translate(0 -22) rotate(${a})`} stroke="#fff" strokeWidth="8" strokeLinecap="round" />)}</g>,
+  mascara: (k, n) => <g><rect x="-70" y="-20" width="46" height="126" rx="14" fill={k.accent} /><rect x="-62" y="-36" width="30" height="18" fill="#f3cf7a" /><g transform="rotate(14 40 0)"><rect x="16" y="-10" width="46" height="112" rx="14" fill={k.accent} /><path d="M39 -10 L39 -118" strokeWidth="9" /><path d="M39 -56 L39 -116" strokeWidth="30" strokeLinecap="round" strokeDasharray="5 6" /></g></g>,
+  blush: (k, n) => <g><circle cx="-14" cy="22" r="80" fill="#fff" /><circle cx="-14" cy="22" r="58" fill="#ff9aa8" /><path d="M-46 4 Q-34 -18 -10 -20" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" /><g transform="rotate(38 60 -30)"><rect x="50" y="-20" width="24" height="112" rx="12" fill="#f3cf7a" /><path d="M44 -22 L80 -22 Q100 -76 62 -108 Q24 -76 44 -22Z" fill="#f7b8c2" /></g></g>,
+  micellar: (k, n) => <g><rect x="-24" y="-122" width="48" height="36" rx="8" fill="#fff" /><path d="M-32 -86 L32 -86 Q56 -76 56 -48 L56 82 Q56 104 34 104 L-34 104 Q-56 104 -56 82 L-56 -48 Q-56 -76 -32 -86Z" fill="#cfeaf7" /><path d="M-52 -30 L52 -30 L52 82 Q52 100 34 100 L-34 100 Q-52 100 -52 82Z" fill="#9fd3ee" stroke="none" /><rect x="-38" y="0" width="76" height="56" rx="8" fill="#fff" /><path d="M-20 20 L20 20 M-12 38 L12 38" strokeWidth="6" strokeLinecap="round" opacity=".5" /></g>,
+  cotton: (k, n) => <g><ellipse cx="-26" cy="40" rx="72" ry="56" fill="#fff" /><ellipse cx="20" cy="-12" rx="76" ry="62" fill="#fff" /><path d="M-8 -26 Q16 -48 44 -28 M0 6 Q22 -8 46 2" fill="none" stroke="#e58a9a" strokeWidth="13" strokeLinecap="round" /></g>,
   polish: (k, n) => <g><path d="M-22 -24 L-17 -112 L17 -112 L22 -24Z" fill={LINE} /><path d="M-30 -26 L30 -26 Q62 -14 62 24 L62 62 Q62 88 36 88 L-36 88 Q-62 88 -62 62 L-62 24 Q-62 -14 -30 -26Z" fill={n % 2 ? "#b58ae0" : "#ff7f93"} /><path d="M-40 18 L-40 50" stroke="#fff" strokeWidth="10" strokeLinecap="round" opacity=".75" /></g>,
 };
 const Product: React.FC<{ what: string; k: Look; n: number; high?: number }> = ({ what, k, n, high = 215 }) => (
@@ -735,7 +817,7 @@ const Vanity: React.FC<SceneProps> = ({ s, t, k }) => {
             <div style={{ display: "flex", justifyContent: "center", filter: EDGE }}><Product what={p.item} k={k} n={i} high={290} /></div>
             <div style={{ position: "relative", marginTop: -6, background: "#fff", border: `9px solid ${color}`, borderRadius: 34, padding: "18px 14px 20px", display: "flex", flexDirection: "column", alignItems: "center", boxShadow: "0 10px 20px rgba(60,20,50,.25)" }}>
               {lines.map((l, j) => <div key={j} style={{ ...k.font, fontSize: size, lineHeight: 1.06, color: k.ink, whiteSpace: "nowrap" }}>{l}</div>)}
-              <svg width="104" height="104" viewBox="-52 -52 104 104" style={{ position: "absolute", right: i % 2 ? undefined : -14, left: i % 2 ? -14 : undefined, top: -78, transform: `scale(${pop(t, p.at + 0.18, 9, 220)})` }}><circle r="44" fill={color} stroke="#fff" strokeWidth="8" /><path d={path} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              <svg width="104" height="104" viewBox="-52 -52 104 104" style={{ position: "absolute", right: i % 2 ? undefined : -14, left: i % 2 ? -14 : undefined, top: -98, transform: `scale(${pop(t, p.at + 0.18, 9, 220)})` }}><circle r="44" fill={color} stroke="#fff" strokeWidth="8" /><path d={path} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
           </div>
         );
@@ -995,7 +1077,7 @@ const Fuse: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
-const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, folders: Folders, game: Game, change: Change, helicopter: Helicopter, lasers: Lasers, mask: Mask, countdown: Countdown, fuse: Fuse };
+const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, folders: Folders, game: Game, change: Change, helicopter: Helicopter, lasers: Lasers, mask: Mask, countdown: Countdown, fuse: Fuse, bed: Bed };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();
