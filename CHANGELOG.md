@@ -2,6 +2,15 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-25 · version 2.42.0
+
+### Added
+- **Ten scenes for people who edit videos, with the paper doll:** walking on a timeline while the "ehs" are cut out and the video gets shorter
+  (`timeline`), a request typed to Claude that puts the clips in order (`prompt`), take 1, take 9, take 27 (`takes`), an export stuck at 99 % with
+  cobwebs (`rendering`), a crash without saving and the copy that comes back (`crash`), raw against edited with a switch (`grade`), a green screen
+  that takes you to Paris, a beach, the moon or a city (`greenscreen`), the camera and the lights flying off to leave your pictures and your voice
+  (`nocamera`), a client's messages while the file name grows (`client`), and three views that become a million (`viral`).
+
 ## 2026-12-25 · version 2.41.0
 
 ### Added

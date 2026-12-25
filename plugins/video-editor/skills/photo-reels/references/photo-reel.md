@@ -202,6 +202,25 @@ screen comes from the spec, so write it in the user's language. An example of ea
 
 Prices, products and results are said as the user's own: use the ones they give, and don't invent a before and after that isn't true for a product.
 
+### The life of a video editor
+
+Ten scenes for accounts about editing, AI tools or making content. As before, the words are said in the scene and every text comes from the spec.
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `timeline` | "It cuts the pauses for me" | It walks on three to six `clips`; those with `say` are cut out by scissors at that word, the rest close up and the length goes from `long` to `short` |
+| `prompt` | Showing that you just ask for it | `message` (60 characters at most) is typed until `send`, and then six clips that were all over the place go into a row |
+| `takes` | "I got it at the first try" | The clapperboard snaps at each word with the `number` you give; at `good` it falls away and `title` appears |
+| `rendering` | Waiting | The bar stops at 99 % at `stuck`, night falls, cobwebs grow and a spider comes down; `done` (optional) ends it |
+| `crash` | "And I hadn't saved" | The screen goes blue at `crash` with `message`; at `back` (optional) it turns green with `title` |
+| `grade` | What editing does | A crooked grey picture; at `at` a switch gives it colour, a zoom and `text` as a caption. `before` and `after` are the labels of the switch |
+| `greenscreen` | AI backgrounds, travelling without moving | A green cloth, and then `paris`, `beach`, `moon` or `city` at each word, with a `text` if you like |
+| `nocamera` | "I didn't film this" | The camera, the light and the microphone fly off at `away`; pictures of its faces and a voice stay |
+| `client` | Jokes for other editors | Up to four `messages` arrive, the coffees pile up and the name of the file grows (`files`, or `final_v2.mp4` and so on) |
+| `viral` | Results, the end of a story | The counter shows `start`, and at `at` it runs up to `end` between hearts |
+
+The numbers of `viral` and the lengths of `timeline` are read as true: use the user's real ones, or make it plain that it is a joke or a dream.
+
 ### Action scenes, like in a spy film
 
 | Scene | The line | What happens |

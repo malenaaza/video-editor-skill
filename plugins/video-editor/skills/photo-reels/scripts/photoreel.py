@@ -99,6 +99,28 @@ curtain that shuts and opens at each word, and a `score`. "shop": up to six prod
 `before` and `after` take an `outfit`, a `look` or both. "coffee": the cup and a battery fill up until `wake`. "treadmill": up to four points get a tick at
 their word; at `at` it stops. "dinner": the bill drops in at `bill`. "sofa": the clock runs from `start` to `end`, where it arrives at the word `late`.
 
+The life of somebody who edits videos:
+
+     {"kind": "timeline", "says": "...", "clips": ["HOLA", {"text": "EH...", "say": "word"}, "IDEA", {"text": "PAUSA", "say": "word"}, "FIN"], "long": "1:30", "short": "0:30",
+      "faces": ["smiling"]},
+     {"kind": "prompt", "says": "...", "message": "Quita las pausas y ponle subtítulos", "send": "word", "faces": ["talking", {"face": "laughing", "say": "word"}]},
+     {"kind": "takes", "says": "...", "label": "TOMA", "takes": [{"number": 1, "say": "word"}, {"number": 27, "say": "word"}], "good": "word", "title": "¡LA BUENA!", "faces": ["worried"]},
+     {"kind": "rendering", "says": "...", "label": "EXPORTANDO", "stuck": "word", "done": "word", "title": "¡LISTO!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
+     {"kind": "crash", "says": "...", "crash": "word", "message": "NO GUARDASTE", "back": "word", "title": "COPIA RECUPERADA", "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "grade", "says": "...", "at": "word", "before": "ANTES", "after": "DESPUÉS", "text": "¡HOLA!", "faces": ["worried", {"face": "laughing", "say": "word"}]},
+     {"kind": "greenscreen", "says": "...", "places": [{"place": "paris", "say": "word", "text": "PARÍS"}, {"place": "moon", "say": "word"}], "faces": ["smiling"]},
+     {"kind": "nocamera", "says": "...", "away": "word", "title": "SIN GRABAR", "faces": ["smiling"]},
+     {"kind": "client", "says": "...", "messages": [{"text": "un cambio pequeñito", "say": "word"}, {"text": "más grande", "say": "word"}], "files": ["final.mp4", "final_v2.mp4", "final_v3.mp4"],
+      "faces": ["smiling", {"face": "worried", "say": "word"}]},
+     {"kind": "viral", "says": "...", "start": 3, "end": 1000000, "label": "VISITAS", "at": "word", "faces": ["worried", {"face": "laughing", "say": "word"}]}
+
+"timeline": it walks on three to six clips; the ones with "say" are cut out at their word, and the length goes from `long` to `short`. "prompt": the message
+is typed until `send`, and then the clips go into a row (`who`: the name on the chat, "Claude" if you say nothing). "takes": up to six; without `good` it
+ends on the last one. "rendering": the bar reaches 99 % at `stuck`; `done` ends it. "crash": the screen goes blue at `crash`; `back` brings the work back.
+"grade": a switch at `at` turns a crooked grey video into an edited one, with `text` as its caption. "greenscreen": up to four places: paris, beach, moon,
+city. "nocamera": the camera, the light and the microphone fly off at `away`; pictures of its faces and a voice stay. "client": up to four messages; `files`
+is what the screen shows before the first and after each. "viral": the counter goes from `start` to `end` from the word `at`.
+
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
      {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
      {"kind": "countdown", "says": "...", "seconds": 59, "cut": "word", "wires": ["HOY", "MAÑANA"], "win": "¡PUBLICADO!",
@@ -139,14 +161,17 @@ CANVAS, HEAD, HAIR = (1160, 1240), 620, 60       # the sticker's canvas, the wid
 RATE = 48000
 HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "cta": 1.3, "walk": 0.5, "drive": 1.1, "lift": 1.9, "carpet": 1.4, "tears": 1.7, "pile": 1.0, "vanity": 0.9, "folders": 1.0, "game": 1.3,
         "change": 0.9, "bed": 0.6, "shower": 1.0, "call": 1.4, "fitting": 0.9, "shop": 1.2, "unboxing": 1.3, "split": 1.4,
-        "coffee": 1.0, "treadmill": 0.9, "dinner": 1.4, "sofa": 1.2, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
+        "coffee": 1.0, "treadmill": 0.9, "dinner": 1.4, "sofa": 1.2, "timeline": 1.2, "prompt": 1.6, "takes": 1.2, "rendering": 1.3, "crash": 1.3, "grade": 1.4,
+        "greenscreen": 1.0, "nocamera": 1.6, "client": 1.1, "viral": 1.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
 PLACES = ("home", "street")                                                            # for the walk, drawn there too
+BACKDROPS = ("paris", "beach", "moon", "city")                                          # for the green screen, drawn there too
 PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish", "spf", "mascara", "blush", "micellar", "cotton")                       # drawn in PhotoReel.tsx
 DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "folders": "stand", "game": "stand",
         "change": "stand", "bed": "stand", "shower": "stand", "call": "stand", "fitting": "stand", "shop": "stand", "unboxing": "stand", "split": "stand",
-        "coffee": "stand", "treadmill": "stand", "dinner": "stand", "sofa": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
+        "coffee": "stand", "treadmill": "stand", "dinner": "stand", "sofa": "stand", "timeline": "stand", "prompt": "stand", "takes": "stand", "rendering": "stand",
+        "crash": "stand", "grade": "stand", "greenscreen": "stand", "nocamera": "stand", "client": "stand", "viral": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -512,6 +537,17 @@ def scene_props(scene, placed, assets, spec, where):
                 sys.exit(f'{where}: "item" is one of {", ".join(PRODUCTS)}.')
         return [(q["item"], moment(words, q["say"], where) if q.get("say") else None, q) for q in listed]
 
+    def in_order(key, most, least=1):
+        """A list whose things each have their word: every word is looked for after the one before, so the same one can be said twice."""
+        listed, times = need(key), []
+        if not least <= len(listed) <= most:
+            sys.exit(f'{where}: "{key}" takes {least} to {most}.')
+        for q in listed:
+            if not isinstance(q, dict) or not q.get("say"):
+                sys.exit(f'{where}: each of "{key}" needs its word, "say".')
+            times.append(round(moment([w for w in words if not times or w[1] > times[-1]], q["say"], where), 3))
+        return list(zip(listed, times))
+
     def room_after(at, seconds, what):
         if b - at < seconds:
             print(f'WARN {where}: only {b - at:.1f} s are left after {what}: raise "hold".')
@@ -770,6 +806,78 @@ def scene_props(scene, placed, assets, spec, where):
         out["start"], out["end"] = clock[0], clock[1] + (1440 if clock[1] <= clock[0] else 0)        # past midnight
         room_after(out["late"], 1.1, "the clock stops")
         sfx += [(f"ticking:{max(0.5, out['late'] - a - 0.4):.2f}", a + 0.4, 0.2), ("ding:1.00", out["late"], 0.16)] + ([("pop", out["late"] + 0.28, 0.4)] if out["shout"] else [])
+    elif kind == "timeline":
+        clips, last = [], -1.0
+        for q in need("clips"):
+            q = {"text": q} if isinstance(q, str) else q
+            at = round(moment([w for w in words if w[1] > last], q["say"], where), 3) if q.get("say") else None
+            last = last if at is None else at
+            clips.append({"text": q["text"], "at": at})
+        cuts = [q["at"] for q in clips if q["at"] is not None]
+        if not 3 <= len(clips) <= 6 or not cuts or len(cuts) == len(clips):
+            sys.exit(f'{where}: three to six clips, some with "say" (they are cut out at that word) and some without.')
+        out["clips"] = clips
+        for key, usual in (("long", "1:30"), ("short", "0:30")):
+            length = re.fullmatch(r"(\d+):([0-5]\d)", scene.get(key, usual))
+            if not length:
+                sys.exit(f'{where}: "{key}" is a length, for example "{usual}".')
+            out[key] = int(length[1]) * 60 + int(length[2])
+        room_after(cuts[-1], 1.1, "the last cut")
+        sfx += [("shutter", at, 0.5) for at in cuts] + [("whoosh-soft", at + 0.2, 0.35) for at in cuts] + [("sparkle", cuts[-1] + 0.6, 0.4)]
+    elif kind == "prompt":
+        out["message"], out["send"], out["who"] = need("message"), round(moment(words, need("send"), where), 3), scene.get("who", "Claude")
+        if len(out["message"]) > 60:
+            sys.exit(f"{where}: the message has {len(out['message'])} characters: 60 at most, or it doesn't fit.")
+        room_after(out["send"], 1.6, "the message is sent")
+        sfx += [("pop", out["send"], 0.45), ("whoosh", out["send"] + 0.2, 0.4)] + [("pop-soft", out["send"] + 0.55 + i * 0.07, 0.26) for i in range(6)] + [("sparkle", out["send"] + 0.95, 0.4)]
+    elif kind == "takes":
+        out["takes"] = [{"number": str(q.get("number", i + 1)), "at": at} for i, (q, at) in enumerate(in_order("takes", 6))]
+        out["good"], out["label"], out["title"] = round(moment(words, scene["good"], where), 3) if scene.get("good") else None, scene.get("label", "TAKE"), scene.get("title", "")
+        if out["title"] and out["good"] is None:
+            sys.exit(f'{where}: "title" is shown on the good take: say when with "good".')
+        sfx += [("shutter", q["at"], 0.6) for q in out["takes"]] + ([("whoosh", out["good"], 0.4), ("sparkle", out["good"] + 0.1, 0.4)] if out["good"] is not None else [])
+    elif kind == "rendering":
+        out["stuck"], out["done"] = round(moment(words, need("stuck"), where), 3), round(moment(words, scene["done"], where), 3) if scene.get("done") else None
+        out["label"], out["title"] = need("label"), scene.get("title", "")
+        if out["done"] is not None and out["done"] <= out["stuck"]:
+            sys.exit(f'{where}: "done" comes after "stuck".')
+        end = out["done"] or b
+        if end - out["stuck"] < 1.2:
+            print(f'WARN {where}: only {end - out["stuck"]:.1f} s at 99 %: the cobwebs need 1.2 s or more.')
+        sfx += [(f"ticking:{max(0.5, end - out['stuck'] - 0.2):.2f}", out["stuck"] + 0.2, 0.16)] + ([("ding:1.00", out["done"], 0.16), ("sparkle", out["done"] + 0.1, 0.4)] if out["done"] is not None else [])
+    elif kind == "crash":
+        out["crash"], out["message"] = round(moment(words, need("crash"), where), 3), need("message")
+        out["back"], out["title"] = round(moment(words, scene["back"], where), 3) if scene.get("back") else None, scene.get("title", "")
+        if out["back"] is not None and (out["back"] <= out["crash"] or not out["title"]):
+            sys.exit(f'{where}: "back" comes after "crash" and needs a "title".')
+        sfx += [("shutter", out["crash"], 0.6), ("descent:0.90", out["crash"] + 0.05, 0.2)] + ([("ding:1.00", out["back"], 0.16), ("sparkle", out["back"] + 0.1, 0.4)] if out["back"] is not None else [])
+    elif kind == "grade":
+        out["at"], out["text"] = round(moment(words, need("at"), where), 3), scene.get("text", "")
+        out["before"], out["after"] = scene.get("before", ""), scene.get("after", "")
+        room_after(out["at"], 1.4, "the switch")
+        sfx += [("pop", out["at"], 0.45), ("whoosh", out["at"] + 0.05, 0.4), ("sparkle", out["at"] + 0.25, 0.4)] + ([("pop-soft", out["at"] + 0.4, 0.4)] if out["text"] else [])
+    elif kind == "greenscreen":
+        out["places"] = []
+        for q, at in in_order("places", 4):
+            if q.get("place") not in BACKDROPS:
+                sys.exit(f'{where}: "place" is one of {", ".join(BACKDROPS)}.')
+            out["places"].append({"place": q["place"], "at": at, "text": q.get("text", "")})
+        sfx += [("whoosh", q["at"], 0.42) for q in out["places"]] + [("pop-soft", q["at"] + 0.16, 0.36) for q in out["places"] if q["text"]]
+    elif kind == "nocamera":
+        out["away"], out["title"] = round(moment(words, need("away"), where), 3), scene.get("title", "")
+        room_after(out["away"], 1.8, "the gear flies off")
+        sfx += [("whoosh", out["away"] + 0.1 + i * 0.12, 0.35) for i in range(3)] + [("pop-soft", out["away"] + 0.59 + i * 0.12, 0.38) for i in range(4)] + [("pop", out["away"] + 1.09, 0.4)]
+    elif kind == "client":
+        out["messages"] = [{"text": q["text"], "at": at} for q, at in in_order("messages", 4)]
+        out["files"] = scene.get("files") or ["final.mp4"] + [f"final_v{i + 2}.mp4" for i in range(len(out["messages"]))]
+        sfx += [("pop", q["at"] + 0.02, 0.45) for q in out["messages"]]
+    elif kind == "viral":
+        out["at"], out["label"], out["comma"] = round(moment(words, need("at"), where), 3), scene.get("label", ""), spec.get("language", "es") != "en"
+        out["start"], out["end"] = scene.get("start", 3), need("end")
+        if not (isinstance(out["start"], int) and isinstance(out["end"], int) and 0 <= out["start"] < out["end"]):
+            sys.exit(f'{where}: "start" and "end" are whole numbers, and the end is higher.')
+        room_after(out["at"], 1.5, "the counter starts")
+        sfx += [("whoosh", out["at"], 0.42), ("sparkle", out["at"] + 0.1, 0.38)] + [("pop-soft", out["at"] + 0.2 + i * 0.2, 0.26) for i in range(int(max(0, b - 0.8 - out["at"]) / 0.2))] + [("ding:1.00", max(out["at"] + 0.8, b - 0.5), 0.16)]
     elif kind == "helicopter":
         grips = wearing(worn[0]).get("grips", {})
         if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):

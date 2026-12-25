@@ -4863,6 +4863,57 @@ class SkillTest(unittest.TestCase):
                 props(**scene)
             self.assertIn(message, str(c.exception))
 
+    def test_99d7_paper_doll_editor_scenes_follow_the_words(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm"], "poses": ["stand"], "hands": [], "walk": ["stand"], "outfits": {}}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def both(language="es", **scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, {"names": [], "doll": doll}, {"language": language}, "Scene 1")
+
+        def props(**scene):
+            return both(**scene)[0]
+        line, sounds = both(kind="timeline", clips=["A", {"text": "EH", "say": "this"}, "B", {"text": "UM", "say": "this"}], long="1:05", short="0:20")
+        self.assertEqual([q["at"] for q in line["clips"]], [None, 2.0, None, 3.0])                         # the same word twice, in order
+        self.assertEqual((line["long"], line["short"]), (65, 20))
+        self.assertEqual([q[1] for q in sounds if q[0] == "shutter"], [2.0, 3.0])
+        ask = props(kind="prompt", message="cut it", send="two")
+        self.assertEqual((ask["send"], ask["message"], ask["who"]), (1.0, "cut it", "Claude"))
+        takes = props(kind="takes", takes=[{"number": 1, "say": "this"}, {"number": 27, "say": "this"}], good="four", title="YES")
+        self.assertEqual((takes["takes"], takes["good"]), ([{"number": "1", "at": 2.0}, {"number": "27", "at": 3.0}], 4.0))
+        bar, sounds = both(kind="rendering", label="EXPORT", stuck="two", done="four")
+        self.assertEqual((bar["stuck"], bar["done"]), (1.0, 4.0))
+        self.assertIn(("ticking:2.80", 1.2, 0.16), sounds)                                                 # until it is done
+        self.assertIsNone(props(kind="rendering", label="EXPORT", stuck="two")["done"])
+        crash = props(kind="crash", crash="two", message="NO", back="four", title="YES")
+        self.assertEqual((crash["crash"], crash["back"]), (1.0, 4.0))
+        grade = props(kind="grade", at="two", before="A", after="B", text="C")
+        self.assertEqual((grade["at"], grade["before"], grade["after"], grade["text"]), (1.0, "A", "B", "C"))
+        green = props(kind="greenscreen", places=[{"place": "paris", "say": "this"}, {"place": "moon", "say": "this", "text": "M"}])["places"]
+        self.assertEqual([(q["place"], q["at"], q["text"]) for q in green], [("paris", 2.0, ""), ("moon", 3.0, "M")])
+        self.assertEqual(props(kind="nocamera", away="two")["away"], 1.0)
+        client = props(kind="client", messages=[{"text": "bigger", "say": "one"}, {"text": "smaller", "say": "two"}])
+        self.assertEqual(client["files"], ["final.mp4", "final_v2.mp4", "final_v3.mp4"])
+        viral = props(kind="viral", at="two", end=5000)
+        self.assertEqual((viral["at"], viral["start"], viral["end"], viral["comma"]), (1.0, 3, 5000, True))
+        self.assertFalse(both("en", kind="viral", at="two", end=5000)[0]["comma"])                         # 5.000 or 5,000
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for place in photoreel.BACKDROPS:
+            self.assertIn(f"  {place}: (t) =>", drawn)
+        for scene, message in (({"kind": "timeline", "clips": ["A", "B", "C"]}, "three to six clips"),
+                               ({"kind": "timeline", "clips": ["A", "B", {"text": "C", "say": "one"}], "long": "90"}, "is a length"),
+                               ({"kind": "prompt", "message": "x" * 61, "send": "two"}, "60 at most"),
+                               ({"kind": "takes", "takes": [{"number": 1}]}, '"say"'), ({"kind": "takes", "takes": [{"say": "one"}], "title": "A"}, '"good"'),
+                               ({"kind": "rendering", "label": "A", "stuck": "four", "done": "two"}, 'after "stuck"'),
+                               ({"kind": "crash", "crash": "two", "message": "A", "back": "four"}, 'needs a "title"'),
+                               ({"kind": "greenscreen", "places": [{"place": "mars", "say": "one"}]}, "paris, beach"),
+                               ({"kind": "client", "messages": [{"text": "A", "say": "one"}] * 5}, "1 to 4"),
+                               ({"kind": "viral", "at": "two", "end": 2}, "whole numbers"), ({"kind": "nocamera"}, '"away"')):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
+
     def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
         folder = self.dir / "quickcuts_phone"
         folder.mkdir(exist_ok=True)
