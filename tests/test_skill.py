@@ -4899,6 +4899,8 @@ class SkillTest(unittest.TestCase):
         self.assertEqual((viral["at"], viral["start"], viral["end"], viral["comma"]), (1.0, 3, 5000, True))
         self.assertFalse(both("en", kind="viral", at="two", end=5000)[0]["comma"])                         # 5.000 or 5,000
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for together in ("list", "clips", "points", "items"):                                              # texts seen together share one size
+            self.assertIn(f"fitAll({together}.map((q) => q.text)", drawn)
         for place in photoreel.BACKDROPS:
             self.assertIn(f"  {place}: (t) =>", drawn)
         for scene, message in (({"kind": "timeline", "clips": ["A", "B", "C"]}, "three to six clips"),

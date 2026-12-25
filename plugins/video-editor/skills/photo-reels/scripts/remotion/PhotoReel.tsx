@@ -45,6 +45,8 @@ const EDGE = "drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0
 // the size at which a line fits (heavy fonts: a capital is about 0.76 of the size wide, a small letter 0.62)
 const fit = (text: string, width: number, max: number) =>
   Math.min(max, width / Math.max(0.1, Array.from(text).reduce((n, c) => n + (c === " " ? 0.4 : /[a-z.,;:!¡'|ñáéíóú]/.test(c) ? 0.62 : 0.76), 0)));
+// one size for texts that are seen together: the one at which the longest fits
+const fitAll = (texts: string[], width: number, max: number) => Math.min(...texts.map((q) => fit(q, width, max)));
 const speaking = (words: Word[], t: number) => words.some(([, a, b]) => t >= a - 0.03 && t <= b + 0.06);
 
 const Big: React.FC<{ k: Look; size: number; color?: string; edge?: string; children: React.ReactNode }> = ({ k, size, color, edge = "#fff", children }) => (
@@ -1231,7 +1233,7 @@ const Unboxing: React.FC<SceneProps> = ({ s, t, k }) => {
       {items.map((p, i) => {
         const q = ramp(t, p.at, p.at + 0.55, Easing.out(Easing.cubic)), [x, y] = spots[i]; if (t < p.at) return null;
         return <div key={i} style={{ position: "absolute", left: 540 + (x - 540) * q - 150, top: 1230 + (y - 1230) * q - Math.sin(q * Math.PI) * 170 - 110 + 10 * Math.sin(t * 2.6 + i), width: 300, display: "flex", flexDirection: "column", alignItems: "center", transform: `scale(${0.3 + 0.7 * q}) rotate(${(1 - q) * 300 + (i % 2 ? 6 : -6)}deg)` }}>
-          <div style={{ filter: EDGE }}><Product what={p.item} k={k} n={i} high={200} /></div>{p.text && <div style={{ ...k.font, background: "#fff", border: `6px solid ${LINE}`, borderRadius: 20, padding: "4px 16px", fontSize: fit(p.text, 220, 46), color: k.ink, whiteSpace: "nowrap" }}>{p.text}</div>}</div>;
+          <div style={{ filter: EDGE }}><Product what={p.item} k={k} n={i} high={200} /></div>{p.text && <div style={{ ...k.font, background: "#fff", border: `6px solid ${LINE}`, borderRadius: 20, padding: "4px 16px", fontSize: fitAll(items.map((q) => q.text), 220, 46), color: k.ink, whiteSpace: "nowrap" }}>{p.text}</div>}</div>;
       })}
       <Captions words={s.words} t={t} k={k} top={250} size={88} />
       <Label k={k} text={s.title} at={O + 0.2} t={t} top={350} />
@@ -1247,7 +1249,7 @@ const Split: React.FC<SceneProps> = ({ s, t, k }) => {
       <Doll k={k} outfit={q.outfit} face={q.look ? `${q.look}/${f.face.split("/").pop()}` : f.face} pose="stand" x={540} foot={2830} size={size} shadow={false} {...m} />
     </AbsoluteFill>
   );
-  const tag = (text: string, x: number, after: boolean) => text && <div style={{ position: "absolute", left: x - 230, top: 1480, width: 460, display: "flex", justifyContent: "center" }}><div style={{ ...k.font, background: after ? k.accent : "#fff", color: after ? "#fff" : LINE, border: `8px solid ${LINE}`, borderRadius: 24, padding: "10px 30px", fontSize: fit(text, 370, 74), lineHeight: 1.1, whiteSpace: "nowrap" }}>{text}</div></div>;
+  const tag = (text: string, x: number, after: boolean) => text && <div style={{ position: "absolute", left: x - 230, top: 1480, width: 460, display: "flex", justifyContent: "center" }}><div style={{ ...k.font, background: after ? k.accent : "#fff", color: after ? "#fff" : LINE, border: `8px solid ${LINE}`, borderRadius: 24, padding: "10px 30px", fontSize: fitAll([s.before.label, s.after.label], 370, 74), lineHeight: 1.1, whiteSpace: "nowrap" }}>{text}</div></div>;
   const settled = ramp(t, A + 1.25, A + 1.75);
   return (
     <AbsoluteFill>
@@ -1297,7 +1299,7 @@ const Treadmill: React.FC<SceneProps> = ({ s, t, k }) => {
       {!over && <Draw>{[0, 1, 2, 3].map((i) => { const z = (t * 1.1 + i / 4) % 1; return <path key={i} transform={`translate(${x - 130 - z * 120} ${760 - Math.sin(z * Math.PI) * 90 + z * 90 + i * 24}) rotate(40)`} d="M0 -24 Q22 8 0 22 Q-22 8 0 -24Z" fill="#7cc8f2" strokeWidth="5" opacity={1 - z} />; })}</Draw>}
       <Draw><rect x="70" y="1586" width="740" height="66" rx="33" fill="#2b3147" />{Array.from({ length: 9 }, (_, i) => { const a = ((i * 80 - run) % 720 + 720) % 720; return <path key={i} d={`M${90 + a * 0.97} 1602 l-14 34`} stroke="#8a93a6" strokeWidth="7" />; })}<circle cx="103" cy="1619" r="17" fill="#dfe6ee" /><circle cx="777" cy="1619" r="17" fill="#dfe6ee" /></Draw>
       {points.map((p, i) => t >= p.at && <div key={i} style={{ position: "absolute", left: 584, top: 572 + i * (points.length > 3 ? 116 : 128), width: 420, height: 100, display: "flex", alignItems: "center", gap: 18, transformOrigin: "0 50%", transform: `scale(${pop(t, p.at)})` }}>
-        <svg width="78" height="78" viewBox="-52 -52 104 104" style={{ flex: "none" }}><circle r="46" fill="#2fae7b" /><path d={MARKS.yes[1]} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg><div style={{ ...k.font, fontSize: fit(p.text, 312, 66), color: k.ink, whiteSpace: "nowrap" }}>{p.text}</div></div>)}
+        <svg width="78" height="78" viewBox="-52 -52 104 104" style={{ flex: "none" }}><circle r="46" fill="#2fae7b" /><path d={MARKS.yes[1]} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg><div style={{ ...k.font, fontSize: fitAll(points.map((q) => q.text), 312, 66), color: k.ink, whiteSpace: "nowrap" }}>{p.text}</div></div>)}
       {over && <Burst x={x} y={800} u={t - end!} k={k} />}
       <Captions words={s.words} t={t} k={k} top={262} size={90} />
       {end !== null && <Label k={k} text={s.title} at={end + 0.1} t={t} top={350} size={76} />}
@@ -1377,7 +1379,7 @@ const Timeline: React.FC<SceneProps> = ({ s, t, k }) => {
         const u = c.at === null ? -1 : t - c.at - 0.1, off = u > 0, color = off ? "#e5405e" : CLIPS[i % CLIPS.length];
         return <div key={i} style={{ position: "absolute", left: placed[i], top: 1256 + (off ? u * u * 1500 - u * 160 : 0), width: w, height: 244, transform: off ? `rotate(${u * 60}deg)` : undefined, opacity: off ? 1 - ramp(u, 0.5, 0.8) : 1, zIndex: off ? 1 : undefined }}>
           <svg width={w} height="244" style={{ position: "absolute", overflow: "visible" }}><g {...S9} strokeWidth="6"><rect x="4" y="0" width={w - 8} height="130" rx="16" fill={color} /><rect x="4" y="152" width={w - 8} height="88" rx="16" fill={off ? "#a02a43" : "#3f8f7c"} /><Wave x={14} y={196} w={w - 28} high={62} n={Math.round(w / 15)} seed={i * 2} /></g></svg>
-          <div style={{ ...k.font, position: "absolute", top: 36, width: w, textAlign: "center", fontSize: fit(c.text, w - 40, 54), lineHeight: 1.1, color: off ? "#fff" : LINE, whiteSpace: "nowrap" }}>{c.text}</div></div>;
+          <div style={{ ...k.font, position: "absolute", top: 36, width: w, textAlign: "center", fontSize: fitAll(clips.map((q) => q.text), w - 40, 54), lineHeight: 1.1, color: off ? "#fff" : LINE, whiteSpace: "nowrap" }}>{c.text}</div></div>;
       })}
       <Draw>{clips.map((c, i) => c.at !== null && t > c.at - 0.35 && t < c.at + 0.3 && <Scissors key={i} x={placed[i] + w / 2} y={1236 + 70 * ramp(t, c.at - 0.3, c.at) - 300 * ramp(t, c.at + 0.12, c.at + 0.3)} open={t < c.at ? Math.abs(Math.cos((t - c.at) * 14)) : 0} />)}</Draw>
       <div style={{ position: "absolute", left: 0, top: 1518, width: 1080, display: "flex", justifyContent: "center" }}><div style={{ ...k.font, background: "#0f1424", border: `6px solid ${going ? "#8a97bd" : "#4fd18b"}`, borderRadius: 22, padding: "2px 36px", fontSize: 68, lineHeight: 1.15, color: going ? "#fff" : "#7df0b0", transform: `scale(${1 + 0.16 * pop(t, end) * Math.max(0, 1 - (t - end) * 2)})` }}>{stamp}</div></div>
@@ -1496,7 +1498,7 @@ const Grade: React.FC<SceneProps> = ({ s, t, k }) => {
       </div>
       <svg width="1080" height="1920" style={{ position: "absolute" }}>{u > 0.2 && [[120, 460], [950, 560], [110, 1130], [965, 1230], [930, 390], [150, 800]].map(([x, y], i) => <path key={i} transform={`translate(${x} ${y}) scale(${Math.abs(Math.sin(t * 3 + i * 1.3)) * 1.5})`} d="M0 -34 L8 -8 L34 0 L8 8 L0 34 L-8 8 L-34 0 L-8 -8Z" fill={k.gold} stroke={LINE} strokeWidth="4" />)}</svg>
       <Draw><rect x="390" y="1420" width="300" height="140" rx="70" fill={on > 0.5 ? "#2fae7b" : "#8a93a6"} /><circle cx={460 + 160 * on} cy="1490" r="52" fill="#fff" /></Draw>
-      {[[s.before, 210, on < 0.5], [s.after, 870, on >= 0.5]].map(([text, x, lit]) => text && <div key={x as number} style={{ position: "absolute", left: (x as number) - 160, top: 1450, width: 320, textAlign: "center", opacity: lit ? 1 : 0.4 }}><div style={{ display: "flex", justifyContent: "center" }}><Big k={k} size={Math.min(...[s.before, s.after].map((q) => fit(q || " ", 270, 72)))} color={lit ? k.accent : k.ink}>{text}</Big></div></div>)}
+      {[[s.before, 210, on < 0.5], [s.after, 870, on >= 0.5]].map(([text, x, lit]) => text && <div key={x as number} style={{ position: "absolute", left: (x as number) - 160, top: 1450, width: 320, textAlign: "center", opacity: lit ? 1 : 0.4 }}><div style={{ display: "flex", justifyContent: "center" }}><Big k={k} size={fitAll([s.before, s.after], 270, 72)} color={lit ? k.accent : k.ink}>{text}</Big></div></div>)}
       <Burst x={540} y={900} u={t - A} k={k} big={1.4} />
       <Captions words={s.words} t={t} k={k} top={250} size={88} />
     </AbsoluteFill>
@@ -1560,7 +1562,7 @@ const Client: React.FC<SceneProps> = ({ s, t, k }) => {
       <div style={{ ...k.font, position: "absolute", left: 270, top: 1330, width: 540, height: 210, display: "flex", alignItems: "center", justifyContent: "center", color: k.gold, fontSize: fit(name, 480, 76), whiteSpace: "nowrap", transform: `scale(${n ? 0.8 + 0.2 * pop(t, last + 0.15) : 1})` }}>{name}</div>
       {list.map((m, i) => t >= m.at && <div key={i} style={{ position: "absolute", left: 80 + (i % 2) * 70 + (i === n - 1 ? buzz : 0), top: 346 + i * 118, transformOrigin: "0 100%", transform: `scale(${pop(t, m.at)})`, display: "flex", alignItems: "center", gap: 16 }}>
         <svg width="92" height="92" viewBox="-46 -46 92 92"><circle r="41" fill={k.gold} stroke={LINE} strokeWidth="7" /><circle cy="-9" r="14" fill="#fff" stroke={LINE} strokeWidth="5" /><path d="M-24 25 Q-22 9 0 9 Q22 9 24 25" fill="#fff" stroke={LINE} strokeWidth="5" /></svg>
-        <div style={{ ...k.font, background: "#fff", border: `7px solid ${LINE}`, borderRadius: "34px 34px 34px 8px", padding: "12px 32px", fontSize: fit(m.text, 660, 58), lineHeight: 1.15, color: k.ink, whiteSpace: "nowrap" }}>{m.text}</div></div>)}
+        <div style={{ ...k.font, background: "#fff", border: `7px solid ${LINE}`, borderRadius: "34px 34px 34px 8px", padding: "12px 32px", fontSize: fitAll(list.map((q) => q.text), 690, 58), lineHeight: 1.15, color: k.ink, whiteSpace: "nowrap" }}>{m.text}</div></div>)}
       <Captions words={s.words} t={t} k={k} top={246} size={80} />
     </AbsoluteFill>
   );
