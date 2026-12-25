@@ -2194,6 +2194,30 @@ const AppShade: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
+// It sees a colour in the app and only imagines it: in the dream it looks wonderful.
+const Imagine: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), list = s.shades as (Shade & { text: string; price: string; item: string; dot: string; at: number })[], n = list.reduce((c, p, i) => (t >= p.at ? i : c), -1), now = list[Math.max(0, n)], q = n < 0 ? 0 : pop(t, list[0].at), last = list[list.length - 1].at, bob = 8 * Math.sin(t * 1.6);
+  const puffs = [[300, 640, 130], [400, 540, 140], [560, 500, 150], [730, 520, 150], [850, 620, 140], [870, 780, 145], [790, 920, 135], [620, 960, 140], [440, 940, 140], [310, 800, 145]];
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(rgba(255,255,255,.6) 9px,transparent 10px) 0 0/90px 90px, ${tint("#c08bf0", 36)}` }}>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={250} foot={1720} size={0.46} {...alive(s, t, f)} />
+      <div style={{ position: "absolute", left: 0, top: bob, width: 1080, height: 1920, transform: `scale(${q})`, transformOrigin: "270px 1060px" }}>
+        <Draw>{puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r} fill="#fff" />)}<circle cx="300" cy="1010" r="30" fill="#fff" /></Draw>
+        <svg width="1080" height="1920" style={{ position: "absolute" }}>{puffs.map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r - 4} fill="#fff" />)}<ellipse cx="585" cy="730" rx="330" ry="270" fill="#fff" /><ellipse cx="585" cy="720" rx="330" ry="270" fill={tint(k.accent, 28)} /></svg>
+        <div style={{ position: "absolute", left: 235, top: 420, width: 700, height: 560, overflow: "hidden", WebkitMaskImage: "linear-gradient(#000 84%,transparent)", maskImage: "linear-gradient(#000 84%,transparent)" }}><Doll k={k} outfit={s.outfit} face={s.dream} pose="stand" x={350} foot={1296} size={0.92} shadow={false} tilt={4 * Math.sin(t * 1.8)} over={n >= 0 && <Makeup k={k} face={s.dream} outfit={s.outfit} on={now} q={ramp(t, now.at, now.at + 0.25)} />} /></div>
+        <Draw>{[[300, 560], [880, 600], [285, 850], [895, 850]].map(([x, y], i) => <Star key={i} x={x} y={y} size={0.5 + 0.6 * Math.abs(Math.sin(t * 3 + i * 1.7))} fill={i % 2 ? "#ff8fab" : k.gold} />)}</Draw>
+      </div>
+      <Handset x={600} y={1140} w={390} h={540}>
+        <AbsoluteFill style={{ background: "#f8f5fd" }} />
+        <div style={{ position: "absolute", left: 81, top: 48, width: 184, transform: `scale(${n < 0 ? 1 : 0.8 + 0.2 * pop(t, now.at)})` }}><Product what={now.item} k={k} n={0} high={184} /></div>
+        <div style={{ position: "absolute", left: 0, top: 250, width: "100%", textAlign: "center", ...k.font, color: k.ink, whiteSpace: "nowrap" }}><div style={{ width: 78, height: 78, borderRadius: 39, background: now.dot, border: `6px solid ${LINE}`, boxSizing: "border-box", margin: "0 auto 10px" }} /><div style={{ fontSize: fitAll(list.map((p) => p.text), 300, 58), lineHeight: "66px" }}>{now.text}</div><div style={{ fontSize: 46, lineHeight: "56px", color: "#7a7293" }}>{now.price}</div></div>
+      </Handset>
+      <Captions words={s.words} t={t} k={k} top={236} size={84} />
+      <Label k={k} text={s.title} at={last + 0.4} t={t} top={346} size={76} />
+    </AbsoluteFill>
+  );
+};
+
 // The mirror in the shop, with its merciless lights: each colour gets its mark.
 const Mirror: React.FC<SceneProps> = ({ s, t, k }) => {
   const f = faceNow(s, t), list = s.shades as (Shade & { text: string; dot: string; mark: string; at: number })[], n = list.reduce((c, p, i) => (t >= p.at ? i : c), -1), now = list[n], bad = now?.mark === "no", u = now ? t - now.at : 9, last = list[list.length - 1].at, shake = bad && u > 0.3 && u < 0.75 ? 9 * Math.sin(t * 60) : 0;
@@ -2251,7 +2275,7 @@ const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos,
   grapes: Grapes, newyear: NewYear, resolutions: Resolutions,
   cabin: Cabin, fireplace: Fireplace, frozen: Frozen, snowman: Snowman, sled: Sled, snowedin: SnowedIn,
   storefront: Storefront, swatches: Swatches, perfumes: Perfumes, receipt: Receipt, bags: Bags, soldout: SoldOut,
-  shopapp: ShopApp, pickup: Pickup, appshade: AppShade, mirror: Mirror, reality: Reality, wipe: WipeOff };
+  shopapp: ShopApp, pickup: Pickup, appshade: AppShade, imagine: Imagine, mirror: Mirror, reality: Reality, wipe: WipeOff };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();

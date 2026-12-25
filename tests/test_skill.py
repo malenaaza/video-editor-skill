@@ -5045,15 +5045,17 @@ class SkillTest(unittest.TestCase):
         seen = props(kind="mirror", shades=shades)["shades"]
         self.assertEqual([(q["dot"], q["mark"], q["at"]) for q in seen], [("#c8102e", "yes", 0.0), ("#2563ff", "no", 1.0)])
         self.assertNotIn("mark", props(kind="appshade", shades=shades)["shades"][0])
+        dream = props(kind="imagine", shades=[{**shades[0], "price": 25}, {**shades[1], "item": "blush"}])
+        self.assertEqual(([(q["item"], q["price"]) for q in dream["shades"]], dream["dream"]), ([("lipstick", "25"), ("blush", "")], "calm"))
         both = props(kind="reality", at="two", left={"label": "A", "lips": "#c8102e"}, right={"label": "B", "skin": "#e8812f"})
         self.assertEqual((both["at"], both["left"]["lips"], both["right"]["skin"]), (1.0, "#c8102e", "#e8812f"))
         wipe = props(kind="wipe", color="#d81b52", rubs=["this", "this"])
         self.assertEqual((wipe["color"], wipe["rubs"]), ("#d81b52", [2.0, 3.0]))
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
-        for kind in "shopapp pickup appshade mirror reality wipe".split():
+        for kind in "shopapp pickup appshade imagine mirror reality wipe".split():
             self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
         for scene, message in (({**order, "order": "one"}, "after the last thing"), ({"kind": "mirror", "shades": [{"text": "A", "say": "one"}]}, "each shade needs a colour"),
-                               ({"kind": "wipe", "color": "red", "rubs": ["one"]}, "#c8102e"),
+                               ({"kind": "imagine", "shades": shades, "dream": "sad"}, "one of the doll's faces"), ({"kind": "wipe", "color": "red", "rubs": ["one"]}, "#c8102e"),
                                ({"kind": "wipe", "made": {**doll, "paint": {}}, "color": "#d81b52", "rubs": ["one"]}, "make it again")):
             with self.assertRaises(SystemExit) as c:
                 props(**scene)

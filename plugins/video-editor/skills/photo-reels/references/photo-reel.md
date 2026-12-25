@@ -280,6 +280,7 @@ Offer a coat for the scenes outside and pyjamas or a tracksuit for those inside.
 | `shopapp` | Wish lists, ordering | Up to eight `items` go in the bag at their words, and `button` is pressed at `order` |
 | `pickup` | Click and collect | The `number` waits on the screen until `ready`, and the bag comes over the counter |
 | `appshade` | Virtual try-on | Up to five `shades` on its face in a phone, all of them flattering |
+| `imagine` | Falling for a colour nobody has tried | It sees each of `shades` on the phone, and in a thought bubble it looks wonderful. Use it instead of `appshade` when the user doesn't try colours on in the app |
 | `mirror` | Real try-on | The same in the shop's mirror, with a `mark` for each |
 | `reality` | "What I ordered, what I got" | `left` alone, and from `at` also `right`, side by side |
 | `wipe` | Long-lasting lipstick, regrets | The `color` spreads with each of `rubs` |
