@@ -5045,8 +5045,8 @@ class SkillTest(unittest.TestCase):
         seen = props(kind="mirror", shades=shades)["shades"]
         self.assertEqual([(q["dot"], q["mark"], q["at"]) for q in seen], [("#c8102e", "yes", 0.0), ("#2563ff", "no", 1.0)])
         self.assertNotIn("mark", props(kind="appshade", shades=shades)["shades"][0])
-        dream = props(kind="imagine", shades=[{**shades[0], "price": 25}, {**shades[1], "item": "blush"}])
-        self.assertEqual(([(q["item"], q["price"]) for q in dream["shades"]], dream["dream"]), ([("lipstick", "25"), ("blush", "")], "calm"))
+        dream = props(kind="imagine", name="S", shades=[{**shades[0], "price": 25}, {**shades[1], "item": "blush"}])
+        self.assertEqual(([(q["item"], q["price"]) for q in dream["shades"]], dream["dream"], dream["name"]), ([("lipstick", "25"), ("blush", "")], "calm", "S"))
         both = props(kind="reality", at="two", left={"label": "A", "lips": "#c8102e"}, right={"label": "B", "skin": "#e8812f"})
         self.assertEqual((both["at"], both["left"]["lips"], both["right"]["skin"]), (1.0, "#c8102e", "#e8812f"))
         wipe = props(kind="wipe", color="#d81b52", rubs=["this", "this"])

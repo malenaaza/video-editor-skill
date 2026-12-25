@@ -179,14 +179,14 @@ From the shop's app to the shop, with colours on the doll's own lips, lids, chee
       "done": "¡PEDIDO HECHO!", "title": "optional", "faces": ["smiling"]},
      {"kind": "pickup", "says": "...", "name": "LA TIENDA", "number": "A-27", "wait": "PREPARANDO", "ready": "word", "label": "¡LISTO!", "title": "optional", "faces": ["worried", {"face": "laughing", "say": "word"}]},
      {"kind": "appshade", "says": "...", "name": "PRUÉBATELO", "shades": [{"text": "CORAL", "lips": "#e8604c", "say": "word"}], "title": "¡ME QUEDA GENIAL!", "faces": ["smiling"]},
-     {"kind": "imagine", "says": "...", "shades": [{"text": "CORAL", "item": "lipstick", "price": "25 €", "lips": "#d9503f", "say": "word"}], "dream": "laughing", "title": "optional", "faces": ["smiling"]},
+     {"kind": "imagine", "says": "...", "name": "LA TIENDA", "shades": [{"text": "CORAL", "item": "lipstick", "price": "25 €", "lips": "#d9503f", "say": "word"}], "dream": "laughing", "title": "optional", "faces": ["smiling"]},
      {"kind": "mirror", "says": "...", "shades": [{"text": "CORAL", "lips": "#ff5a1f", "mark": "no", "say": "word"}, {"text": "AZUL", "lids": "#2f6bff", "mark": "no", "say": "word"}], "title": "¡HORROR!", "faces": ["worried"]},
      {"kind": "reality", "says": "...", "at": "word", "left": {"label": "EN LA APP", "lips": "#d9405f"}, "right": {"label": "EN MÍ", "lips": "#ff5a1f", "skin": "#e88a3c"}, "title": "optional", "faces": ["smiling", {"face": "worried", "say": "word"}]},
      {"kind": "wipe", "says": "...", "color": "#d81b52", "rubs": ["word", "word"], "title": "¡NO SALE!", "faces": ["worried"]},
      {"kind": "checkout", "says": "...", "name": "LA TIENDA", "price": "25 €", "pay": "word", "label": "¡MÍO!", "wears": {"lips": "#b4506a"}, "title": "optional", "follow": {"big": "¡SÍGUEME!", "handle": "@sofia"}, "hold": 3, "faces": ["smiling"]}
 
 "shopapp": up to eight things go in the bag, and the button is pressed at `order`. "pickup": the bag comes over the counter at `ready`. "imagine": it sees each shade in the app and only
-imagines it on, in a thought bubble with the face `dream`. In "appshade", "imagine" and "mirror" (up to five) and "reality", a shade has one or more of `lips`, `lids`, `cheeks` and `skin` (the foundation), each a colour like "#c8102e"; in "mirror" also a `mark`: yes, no
+imagines it on, in a thought bubble (until the first one the phone is big, with the shop's `name`: say there which app it is) with the face `dream`. In "appshade", "imagine" and "mirror" (up to five) and "reality", a shade has one or more of `lips`, `lids`, `cheeks` and `skin` (the foundation), each a colour like "#c8102e"; in "mirror" also a `mark`: yes, no
 or ask. "checkout": it pays at `pay` with the shade still on (`wears`), and `follow` (both optional) can end the video there. "wipe": the lipstick spreads with each of `rubs` (one to four). These need a doll made by a paperdoll.py of version 2.43 or later.
 
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
