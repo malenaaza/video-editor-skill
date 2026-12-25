@@ -995,13 +995,14 @@ def scene_props(scene, placed, assets, spec, where):
         if beat < 0.27:
             print(f'WARN {where}: twelve strokes in {beat * 11:.1f} s: leave 3 s or more, or the grapes are a blur.')
         room_after(out["twelve"], 1.6, "the last stroke")
-        sfx += [("ding:1.00", out["start"] + i * beat, 0.16) for i in range(12)] + [("whoosh", out["twelve"] + 0.12, 0.42), ("sparkle", out["twelve"] + 0.2, 0.42)]
+        sfx += [(f"chime:{min(2.5, max(1.0, beat * 3.5)):.2f}", out["start"] + i * beat, 0.24) for i in range(11)]
+        sfx += [(f"chime:{min(2.5, b - out['twelve']):.2f}", out["twelve"], 0.32), (f"fireworks:{b - out['twelve'] - 0.12:.2f}", out["twelve"] + 0.12, 0.34), ("sparkle", out["twelve"] + 0.2, 0.36)]
     elif kind == "newyear":
         out["at"], out["title"] = round(moment(words, need("at"), where), 3), scene.get("title", "")
         out["year"] = need("year")
         out["old"] = scene.get("old") or int(out["year"]) - 1
         room_after(out["at"], 1.8, "the year changes")
-        sfx += [("whoosh", out["at"], 0.45), ("ding:1.00", out["at"] + 0.4, 0.2), ("sparkle", out["at"] + 0.45, 0.42), ("pop", out["at"] + 0.54, 0.36)]
+        sfx += [(f"chime:{min(2.5, b - out['at']):.2f}", out["at"], 0.3), (f"fireworks:{b - out['at'] - 0.05:.2f}", out["at"] + 0.05, 0.34), ("ding:1.00", out["at"] + 0.4, 0.2), ("sparkle", out["at"] + 0.45, 0.42), ("pop", out["at"] + 0.54, 0.36)]
     elif kind == "resolutions":
         out["title"], found = need("title"), in_order("points", 5)
         out["points"] = [{"text": q["text"], "mark": marked(q), "at": at, "until": round(min(at + 0.75, found[i + 1][1] - 0.15 if i + 1 < len(found) else b), 3)} for i, (q, at) in enumerate(found)]

@@ -13,6 +13,8 @@
   doors        lift doors sliding for that long, then the thud as they meet (0.4 s more)
   descent      the lift going down for that long, with knocks from inside
   water        a shower, or coffee pouring, for that long
+  chime        one stroke of a big clock, ringing for that long
+  fireworks    bangs and crackles for that long, each when photoreel.py draws a firework
 
 Most of each sound is above 150 Hz, because phone speakers play nothing lower. Mix them at about 0.1 to 0.4 under a voice. photoreel.py adds
 them to its scenes by itself. Needs NumPy.
@@ -213,8 +215,44 @@ def water(seconds, rate=48000):
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
+def chime(seconds, rate=48000):
+    """One stroke of a tower clock: the parts of a big bell, a minor third among them, that beat slowly as they die away."""
+    t, rng = np.arange(int(seconds * rate)) / rate, np.random.default_rng(31)
+    out = np.zeros(len(t))
+    for part, level, ring in ((0.5, 0.42, 1.0), (1, 0.6, 0.7), (1.2, 0.42, 0.55), (1.5, 0.2, 0.36), (2, 0.5, 0.4), (2.5, 0.16, 0.22), (3, 0.2, 0.17), (4.2, 0.12, 0.09)):
+        for apart in (1, 1.0022):
+            out += 0.5 * level * np.sin(2 * np.pi * 330 * part * apart * t) * np.exp(-t / (ring * seconds / 2.5))
+    out += 0.3 * band(rng.standard_normal(len(t)), 500, 3500, rate) * np.exp(-t / 0.012)              # the hammer
+    out *= np.minimum(t / 0.002, 1) * np.interp(t, [0, seconds * 0.75, seconds], [1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def burst_times(seconds):
+    """When each firework opens and how big it is, the same as Fireworks in PhotoReel.tsx: seven, 0.21 s apart, again every 1.5 s."""
+    return sorted((round(i * 0.21 + turn * 1.5, 2), 0.8 + (i % 3) * 0.25) for turn in range(int(seconds / 1.5) + 1) for i in range(7) if i * 0.21 + turn * 1.5 < seconds - 0.1)
+
+
+def fireworks(seconds, rate=48000):
+    """A bang for each firework, deeper and louder the bigger it is, with the crackle of its sparks."""
+    n, rng = int(seconds * rate), np.random.default_rng(37)
+    out, size = np.zeros(n), int(1.1 * rate)
+    u = np.arange(size) / rate
+    for at, big in burst_times(seconds):
+        level, tone = {0: 0.4, 1: 0.65, 2: 1.0}[round((big - 0.8) / 0.25)], 100 / big
+        one = 0.7 * np.sin(2 * np.pi * (tone * u + 4.5 * (1 - np.exp(-u / 0.05)))) * np.exp(-u / 0.16)
+        one += 0.45 * band(rng.standard_normal(size), 160, 1300, rate) * np.exp(-u / 0.13) + 0.4 * band(rng.standard_normal(size), 700, 5000, rate) * np.exp(-u / 0.02)
+        for spark in rng.uniform(0.16, 0.95, 26):
+            i, long = int(spark * rate), int(rng.uniform(0.002, 0.007) * rate)
+            one[i:i + long] += rng.uniform(0.05, 0.2) * (1.1 - spark) * rng.standard_normal(long)
+        begin = int(at * rate)
+        out[begin:begin + size] += (level * np.tanh(1.2 * one) * np.minimum(u / 0.002, 1) * np.interp(u, [0, 0.9, 1.1], [1, 1, 0]))[:n - begin]
+    out = np.tanh(out) * np.interp(np.arange(n) / rate, [0, max(seconds - 0.35, seconds / 2), seconds], [1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
 SOUNDS = {"helicopter": helicopter, "fuse": fuse, "lasers": lasers, "ticking": ticking, "rubber": rubber,
-          "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent, "water": water}
+          "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent, "water": water,
+          "chime": chime, "fireworks": fireworks}
 
 
 def write(path, name, seconds):

@@ -11,6 +11,7 @@ What each update of the video-editor skill brings. Newest first.
   close (`suitcase`), a wheel that picks the look and changes the makeup (`wheel`) and a live video with questions (`live`).
 - **Three scenes for New Year's Eve:** the twelve grapes with the twelve strokes (`grapes`), the year turning over with a toast and fireworks
   (`newyear`), and the list of resolutions, with the ones that will not last crossed out (`resolutions`).
+- **Two new sounds,** the stroke of a big clock (`chime`) and fireworks (`fireworks`), with a bang for each one on screen.
 
 ## 2026-12-25 · version 2.42.0
 

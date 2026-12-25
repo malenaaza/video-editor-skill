@@ -4779,7 +4779,7 @@ class SkillTest(unittest.TestCase):
         self.assertEqual([q[:2] for q in driving], [("car:3.00", 0.0), ("screech:0.55", 3.0)])               # the engine stops when it brakes
         self.assertLess({"ding:1.00", "doors:0.85", "descent:3.15"}, set(names(kind="lift", close="three", shout="HELP")))    # shut at 2.85 of 6
         self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
-        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0), ("water", 2.0)):
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0), ("water", 2.0), ("chime", 2.0), ("fireworks", 2.0)):
             script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
             self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
@@ -4952,9 +4952,11 @@ class SkillTest(unittest.TestCase):
         live = props(kind="live", label="LIVE", questions=[{"name": "Ana", "text": "Hi", "say": "two"}], end=1340)
         self.assertEqual((live["questions"][0]["at"], live["end"]), (1.0, 1340))
         grapes, sounds = both(kind="grapes", start="one", twelve="four")
-        strokes = [q[1] for q in sounds if q[0] == "ding:1.00"]
+        strokes = [q[1] for q in sounds if q[0].startswith("chime:")]
+        self.assertIn(("fireworks:3.88", 4.12, 0.34), sounds)                                                # to the end of the scene
         self.assertEqual((len(strokes), strokes[0], round(strokes[-1], 3)), (12, 0.0, 4.0))                    # twelve, the last on its word
-        year = props(kind="newyear", at="two", year=2027)
+        year, sounds = both(kind="newyear", at="two", year=2027)
+        self.assertIn("fireworks:6.95", [q[0] for q in sounds])
         self.assertEqual((year["old"], year["year"], year["at"]), (2026, 2027, 1.0))
         goals = props(kind="resolutions", title="T", points=[{"text": "A", "say": "one"}, {"text": "B", "mark": "no", "say": "two"}])["points"]
         self.assertEqual([(q["at"], q["until"]) for q in goals], [(0.0, 0.75), (1.0, 1.75)])

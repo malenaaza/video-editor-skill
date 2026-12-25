@@ -101,7 +101,7 @@ plugins/video-editor/
                            they matter, about 5 times faster); feather.py (the skin mask fades out gradually
                            over the forehead, with no line near the hairline);
                            settings.py reads each video's retouch.json
-      sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) action.py (a helicopter, a burning fuse, lasers, a ticking clock, rubber, a car and its tyres, a lift, running water, as long as their scene) and typing.py (key clicks
+      sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) action.py (a clock striking, fireworks, a helicopter, a burning fuse, lasers, a ticking clock, rubber, a car and its tyres, a lift, running water, as long as their scene) and typing.py (key clicks
                            for a typewriter title)
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion
