@@ -5,7 +5,7 @@
 // video game with obstacles to jump, a change of clothes, in bed at the start or the end of the day, and everyday life
 // (shower, video call, fitting room, shop, parcel, before and after, coffee, treadmill, dinner, sofa), and the life of an editor (timeline, a request to Claude, takes, an export stuck at 99 %,
 // a crash, raw against edited, green screen, no camera, a client's messages, a video that goes viral),
-// more beauty (face mask, routine, sun cream, scales, podium, magnifying glass, old products, suitcase, wheel, live), New Year's Eve, a cabin in the snow, and a beauty shop.
+// more beauty (face mask, routine, sun cream, scales, podium, magnifying glass, old products, suitcase, wheel, live), New Year's Eve, a cabin in the snow, a beauty shop, and its app.
 // Every text, colour and time comes from props written by `photoreel.py build`, so this file only draws: never edit it for one
 // video. 1080x1920 at 30 fps; the top 205 px and the bottom 320 px have no text, for the apps' own buttons.
 //
@@ -28,7 +28,7 @@ import { useBrandFont } from "./brandFont";
 type Word = [string, number, number];
 type Face = { face: string; at: number; pose?: string; look?: string };
 type Clothes = { hands: string[]; walk: string[]; grips?: Record<string, number[][]>; feet?: Record<string, number>; tilts?: Record<string, number>; ownFaces?: boolean };
-type DollInfo = Clothes & { faces?: string[]; size: number[]; neck: number[]; foot: number; eyes?: Record<string, number[][]>; outfits?: Record<string, Clothes> };
+type DollInfo = Clothes & { faces?: string[]; size: number[]; neck: number[]; foot: number; eyes?: Record<string, number[][]>; paint?: Record<string, any>; outfits?: Record<string, Clothes> };
 export type PhotoScene = { kind: string; from: number; to: number; words: Word[]; faces?: Face[]; [k: string]: any };
 export type PhotoReelProps = {
   scenes: PhotoScene[]; total: number; folder: string; accent: string; gold: string; ink: string; fontFile?: string; doll?: DollInfo | null;
@@ -2108,13 +2108,150 @@ const SoldOut: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
+// ---- trying colours on: the app and the shop ----------------------------------------------------------------------------
+
+type Shade = { lips?: string; lids?: string; cheeks?: string; skin?: string };
+// Makeup drawn exactly on the doll's own lips, lids, cheeks and skin (the places are in doll.json). `mess` smears the lips.
+const Makeup: React.FC<{ k: Look; face: string; outfit?: string; on: Shade; q?: number; mess?: number }> = ({ k, face, outfit, on, q = 1, mess = 0 }) => {
+  const d = k.doll!, p = d.paint?.[headOf(d, face, outfit).slice(5)] ?? d.paint?.[face.split("/").pop()!];
+  if (!p) return null;
+  const line = (a: number[][]) => "M" + a.map((z) => z.join(" ")).join("L") + "Z", mx = (p.lips[0][0] + p.lips[10][0]) / 2, my = p.lips.reduce((z: number, a: number[]) => z + a[1], 0) / p.lips.length, id = React.useId().replace(/:/g, "");
+  return (
+    <svg width="760" height="1560" style={{ position: "absolute", overflow: "visible" }}><defs><filter id={`${id}a`}><feGaussianBlur stdDeviation="1.4" /></filter><filter id={`${id}b`} x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4.5" /></filter><filter id={`${id}c`} x="-100%" y="-100%" width="300%" height="300%"><feGaussianBlur stdDeviation="13" /></filter>
+      <mask id={`${id}m`} maskUnits="userSpaceOnUse" x="0" y="0" width="760" height="760"><rect width="760" height="760" fill="#fff" />{p.eyes.map((e: number[][], i: number) => <path key={i} d={line(e)} fill="#000" />)}<path d={line(p.mouth)} fill="#000" /></mask></defs>
+      <g mask={`url(#${id}m)`} opacity={q}>
+        {on.skin && <g mask={`url(#${id}m)`}><path d={line(p.skin)} fill={on.skin} opacity=".5" filter={`url(#${id}b)`} /></g>}
+        {on.cheeks && p.cheeks.map(([x, y]: number[], i: number) => <ellipse key={i} cx={x} cy={y} rx="36" ry="27" fill={on.cheeks} opacity=".72" filter={`url(#${id}c)`} />)}
+        {on.lids && p.lids.map((e: number[][], i: number) => <path key={i} d={line(e)} fill={on.lids} opacity=".8" filter={`url(#${id}b)`} />)}
+        {mess > 0 && on.lips && <g filter={`url(#${id}c)`} fill={on.lips} opacity=".8"><ellipse cx={mx + 10 * mess} cy={my + 4} rx={58 + 70 * mess} ry={26 + 40 * mess} /></g>}
+        {on.lips && <path d={line(p.lips)} fill={on.lips} opacity=".84" filter={`url(#${id}a)`} />}
+      </g></svg>
+  );
+};
+const Handset: React.FC<{ x: number; y: number; w: number; h: number; children?: React.ReactNode }> = ({ x, y, w, h, children }) => <div style={{ position: "absolute", left: x, top: y, width: w, height: h, borderRadius: 66, background: "#232946", border: `8px solid ${LINE}`, boxSizing: "border-box", boxShadow: "0 18px 34px rgba(40,20,60,.3)" }}><div style={{ position: "absolute", left: 14, top: 14, right: 14, bottom: 14, borderRadius: 46, background: "#fff", overflow: "hidden" }}>{children}</div><div style={{ position: "absolute", left: w / 2 - 68, top: 24, width: 120, height: 24, borderRadius: 12, background: "#232946" }} /></div>;
+const BagIcon: React.FC<{ size?: number }> = ({ size = 1 }) => <g transform={`scale(${size})`}><path d="M-20 -22 Q-20 -52 0 -52 Q20 -52 20 -22" fill="none" strokeWidth="9" /><path d="M-38 -24 H38 L32 40 H-32Z" fill="#fff" /></g>;
+
+// Looking through the shop's app: each product goes into the bag at its word, and the order is placed at `order`.
+const ShopApp: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), items = s.items as { item: string; text: string; price: string; at: number }[], O = s.order as number, done = t >= O, n = items.filter((p) => t >= p.at + 0.3).length, X = 418, Y = 440, W = 620, H = 1180, high = 252, rows = Math.ceil(items.length / 2), now = items.reduce((c, p, i) => (t >= p.at - 0.35 ? i : c), 0);
+  const row = (i: number) => Math.max(0, Math.min(rows - 3, Math.floor(i / 2) - 1)), scroll = items.reduce((z, p, i) => z + (i ? (row(i) - row(i - 1)) * high * ramp(t, p.at - 0.35, p.at) : 0), 0), press = t > O - 0.12 && t < O + 0.12 ? 0.93 : 1;
+  const names = fitAll(items.map((p) => p.text), 215, 40), last = items[now];
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(rgba(255,255,255,.6) 9px,transparent 10px) 0 0/90px 90px, ${tint("#c08bf0", 36)}` }}>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={200} foot={1660} size={0.62} {...alive(s, t, f)} />
+      <Handset x={X} y={Y} w={W} h={H}>
+        <div style={{ position: "absolute", left: 0, top: 168, width: "100%", height: H }}><div style={{ position: "absolute", left: 0, top: -scroll }}>{items.map((p, i) => { const got = t >= p.at, q = pop(t, p.at); return <div key={i} style={{ position: "absolute", left: 14 + (i % 2) * 282, top: 10 + Math.floor(i / 2) * high, width: 270, height: high - 14, borderRadius: 28, background: got ? tint(k.accent, 24) : "#f4f2fa", border: `5px solid ${got ? k.accent : "#e2deee"}`, boxSizing: "border-box", transform: `scale(${got ? 0.94 + 0.06 * q : 1})` }}>
+          <div style={{ position: "absolute", left: 62, top: 2, width: 136 }}><Product what={p.item} k={k} n={i} high={136} /></div>
+          <div style={{ position: "absolute", left: 0, top: 134, width: 260, textAlign: "center", ...k.font, color: k.ink, lineHeight: 1.12, whiteSpace: "nowrap" }}><div style={{ fontSize: names, height: 46, lineHeight: "46px" }}>{p.text}</div><div style={{ fontSize: 40, color: "#7a7293" }}>{p.price}</div></div>
+          {got && <svg width="64" height="64" viewBox="-52 -52 104 104" style={{ position: "absolute", right: -4, top: -4, transform: `scale(${q})` }}><circle r="44" fill={MARKS.yes[0]} stroke="#fff" strokeWidth="8" /><path d={MARKS.yes[1]} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>}</div>; })}</div></div>
+        <div style={{ position: "absolute", left: 0, top: 0, width: "100%", height: 168, background: "#fff", borderBottom: "5px solid #e2deee", boxSizing: "border-box" }}><div style={{ position: "absolute", left: 34, top: 62, height: 90, lineHeight: "90px", ...k.font, fontSize: fit(s.name, 360, 66), color: k.ink, whiteSpace: "nowrap" }}>{s.name}</div>
+          <svg width="130" height="120" viewBox="-65 -60 130 120" style={{ position: "absolute", right: 14, top: 44 }}><g {...S9} strokeWidth="7"><BagIcon /></g>{n > 0 && <g transform={`translate(34 -20) scale(${pop(t, items[n - 1].at + 0.3)})`}><circle r="25" fill={k.accent} /></g>}</svg>{n > 0 && <div style={{ position: "absolute", right: 20, top: 63, width: 50, textAlign: "center", ...k.font, fontSize: 34, lineHeight: "42px", color: "#fff" }}>{n}</div>}</div>
+        <div style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: 170, background: "#fff", borderTop: "5px solid #e2deee", display: "flex", alignItems: "center", justifyContent: "center" }}><div style={{ ...k.font, width: 510, height: 112, borderRadius: 34, background: done ? MARKS.yes[0] : LINE, color: "#fff", display: "flex", alignItems: "center", justifyContent: "center", fontSize: fitAll([s.button, s.done], 430, 54), whiteSpace: "nowrap", transform: `scale(${press})` }}>{done ? s.done : s.button}</div></div>
+      </Handset>
+      {t >= last.at && t < last.at + 0.32 && (() => { const z = (t - last.at) / 0.32, i = now, x0 = X + 160 + (i % 2) * 282, y0 = Y + 270 + Math.floor(i / 2) * high - scroll; return <div style={{ position: "absolute", left: x0 + (X + W - 110 - x0) * z - 60, top: y0 + (Y + 90 - y0) * z - Math.sin(z * Math.PI) * 90 - 60, transform: `scale(${1 - 0.55 * z})`, filter: EDGE }}><Product what={last.item} k={k} n={i} high={130} /></div>; })()}
+      <Burst x={730} y={1510} u={t - O} k={k} />
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={O + 0.25} t={t} top={346} size={76} />
+    </AbsoluteFill>
+  );
+};
+
+// Picking the order up in the shop: the number is on the screen, and the bag comes over the counter at `ready`.
+const Pickup: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), A = s.ready as number, on = t >= A, come = ramp(t, A + 0.1, A + 0.5, Easing.out(Easing.back(1.3)));
+  return (
+    <AbsoluteFill style={{ background: "repeating-linear-gradient(90deg,#efe6fb 0 90px,#f6f0fd 90px 180px)" }}>
+      <Shelves k={k} x={470} w={570} rows={[1010, 1190]} from={2} />
+      <Draw><path d="M620 480 V560 M890 480 V560" strokeWidth="14" /><rect x="470" y="540" width="570" height="290" rx="34" fill={on ? MARKS.yes[0] : "#232946"} /><rect x="-10" y="1640" width="1100" height="310" fill="#fff" /></Draw>
+      <div style={{ position: "absolute", left: 470, top: 552, width: 570, height: 270, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", ...k.font, color: "#fff", whiteSpace: "nowrap", lineHeight: 1.12 }}><div style={{ fontSize: fitAll([s.wait, s.label], 480, 58), color: on ? "#fff" : k.gold }}>{on ? s.label : s.wait}{!on && [0, 1, 2].map((i) => <span key={i} style={{ opacity: Math.floor(t * 3) % 3 >= i ? 1 : 0 }}>.</span>)}</div><div style={{ fontSize: 130, transform: `scale(${on ? 1 + 0.06 * Math.sin(t * 12) : 1})` }}>{s.number}</div></div>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={228} foot={1720 - (on && t < A + 0.5 ? Math.sin(((t - A) / 0.5) * Math.PI) * 70 : 0)} size={0.7} {...alive(s, t, f)} />
+      {on && <div style={{ position: "absolute", left: 1140 - 500 * come, top: 1010, width: 250, height: 330, transformOrigin: "50% 100%", transform: `rotate(${10 * (1 - come)}deg)` }}><svg width="250" height="330" style={{ position: "absolute", overflow: "visible" }}><g {...S9}><path d="M76 90 Q80 6 125 6 Q170 6 174 90" fill="none" strokeWidth="14" /><path d="M10 82 H240 L232 326 H18Z" fill={k.accent} /><path d="M52 82 L70 48 L98 74 L126 40 L152 74 L182 48 L198 82Z" fill="#fff" strokeWidth="6" /><path d="M10 82 H240" /></g></svg><div style={{ position: "absolute", left: 20, top: 130, width: 210, height: 140, display: "flex", alignItems: "center", justifyContent: "center" }}><Big k={k} size={fit(s.name, 185, 54)}>{s.name}</Big></div></div>}
+      <Draw><rect x="450" y="1336" width="650" height="46" rx="12" fill="#fff" /><rect x="480" y="1382" width="620" height="300" fill={tint(k.accent, 50)} />{[620, 780, 940].map((x) => <path key={x} d={`M${x} 1392 V1672`} strokeWidth="5" opacity=".4" />)}</Draw>
+      <Burst x={770} y={1180} u={t - A - 0.4} k={k} />
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={A + 0.5} t={t} top={360} />
+    </AbsoluteFill>
+  );
+};
+
+// Shades on the phone's camera: in the app everything looks lovely.
+const AppShade: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), list = s.shades as (Shade & { text: string; dot: string; at: number })[], n = list.reduce((c, p, i) => (t >= p.at ? i : c), -1), now = list[n], last = list[list.length - 1].at, gap = Math.min(150, 560 / list.length);
+  return (
+    <AbsoluteFill>
+      <Rays t={t} a={tint(k.accent, 30)} b={tint(k.accent, 16)} />
+      <Handset x={180} y={440} w={720} h={1180}>
+        <AbsoluteFill style={{ background: "linear-gradient(#ffe3ef,#e9dcff)" }} />
+        <div style={{ position: "absolute", left: -202, top: -462, width: 1080, height: 1920 }}><Doll k={k} outfit={s.outfit} face={f.face} pose="stand" x={540} foot={2560} size={1.42} shadow={false} tilt={3 * Math.sin(t * 1.8)} over={now && <Makeup k={k} face={f.face} outfit={s.outfit} on={now} q={ramp(t, now.at, now.at + 0.25)} />} /></div>
+        <AbsoluteFill style={{ background: "radial-gradient(circle at 50% 36%,rgba(255,255,255,.22),transparent 62%)" }} />
+        <div style={{ position: "absolute", left: 0, bottom: 0, width: "100%", height: 300, background: "rgba(255,255,255,.94)", borderTop: `6px solid ${LINE}` }}><div style={{ height: 116, display: "flex", alignItems: "center", justifyContent: "center", ...k.font, fontSize: fitAll(list.map((p) => p.text), 560, 68), color: k.ink, whiteSpace: "nowrap" }}>{now ? now.text : s.name}</div><div style={{ display: "flex", justifyContent: "center", gap: gap - 104 }}>{list.map((p, i) => <div key={i} style={{ width: 104, height: 104, borderRadius: 52, background: p.dot, border: `${i === n ? 12 : 6}px solid ${i === n ? k.gold : "#fff"}`, outline: `5px solid ${LINE}`, boxSizing: "border-box", transform: `scale(${i === n ? 0.86 + 0.14 * pop(t, p.at) : 0.84})` }} />)}</div></div>
+      </Handset>
+      {n >= 0 && <Draw>{[[250, 620], [830, 680], [265, 1080], [822, 1120], [330, 800]].map(([x, y], i) => <Star key={i} x={x} y={y} size={0.5 + 0.6 * Math.abs(Math.sin(t * 3 + i * 1.7))} fill={i % 2 ? "#fff" : k.gold} />)}</Draw>}
+      {n >= 0 && [0, 1, 2, 3, 4].map((i) => { const z = ((t - list[0].at) * 0.6 + i / 5) % 1; return <div key={i} style={{ position: "absolute", left: (i % 2 ? 862 : 40) + 30 * Math.sin(z * 8 + i), top: 1360 - z * 620, opacity: Math.min(1, (1 - z) * 3) * Math.min(1, z * 6), transform: "scale(.6)" }}><Item what="heart" k={k} n={i} /></div>; })}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={last + 0.4} t={t} top={350} size={80} />
+    </AbsoluteFill>
+  );
+};
+
+// The mirror in the shop, with its merciless lights: each colour gets its mark.
+const Mirror: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), list = s.shades as (Shade & { text: string; dot: string; mark: string; at: number })[], n = list.reduce((c, p, i) => (t >= p.at ? i : c), -1), now = list[n], bad = now?.mark === "no", u = now ? t - now.at : 9, last = list[list.length - 1].at, shake = bad && u > 0.3 && u < 0.75 ? 9 * Math.sin(t * 60) : 0;
+  return (
+    <AbsoluteFill style={{ background: "repeating-linear-gradient(90deg,#2f2a4a 0 90px,#373156 90px 180px)" }}>
+      <Draw><rect x="110" y="440" width="860" height="1070" rx="70" fill={k.accent} /><rect x="184" y="514" width="712" height="922" rx="40" fill="#dff1f7" /></Draw>
+      <div style={{ position: "absolute", left: 188, top: 518, width: 704, height: 914, borderRadius: 36, overflow: "hidden", background: "linear-gradient(160deg,#d8ecf4,#f3fbff)" }}><div style={{ position: "absolute", left: -188 + shake, top: -518, width: 1080, height: 1920 }}><Doll k={k} outfit={s.outfit} face={f.face} pose="stand" x={540} foot={2625} size={1.42} shadow={false} {...alive(s, t, f)} over={now && <Makeup k={k} face={f.face} outfit={s.outfit} on={now} q={ramp(t, now.at, now.at + 0.22)} />} /></div>
+        {bad && <AbsoluteFill style={{ background: "#b9d86a", opacity: 0.13 + (Math.floor(t * 13) % 5 === 0 ? 0.1 : 0) }} />}<div style={{ position: "absolute", left: 40, top: -80, width: 90, height: 1200, background: "rgba(255,255,255,.28)", transform: "rotate(18deg)" }} /></div>
+      <Draw>{[0, 1, 2, 3, 4, 5, 6].map((i) => [147, 933].map((x) => <circle key={`${x}${i}`} cx={x} cy={560 + i * 140} r="27" fill={bad && Math.floor(t * 13 + i) % 7 === 0 ? "#cfc9b0" : "#fff6c9"} strokeWidth="7" />))}{[0, 1, 2, 3, 4].map((i) => <circle key={i} cx={290 + i * 125} cy="477" r="27" fill="#fff6c9" strokeWidth="7" />)}<rect x="60" y="1510" width="960" height="60" rx="18" fill="#fff" /><rect x="-10" y="1570" width="1100" height="380" fill="#4a4270" /></Draw>
+      {now && <div style={{ position: "absolute", left: 200, top: 1322, width: 680, display: "flex", justifyContent: "center", transform: `scale(${pop(t, now.at)})` }}><div style={{ ...k.font, background: "#fff", color: k.ink, border: `8px solid ${LINE}`, borderRadius: 26, padding: "8px 26px", fontSize: fitAll(list.map((p) => p.text), 420, 62), lineHeight: 1.2, whiteSpace: "nowrap", display: "flex", alignItems: "center", gap: 18 }}><div style={{ width: 56, height: 56, borderRadius: 28, background: now.dot, border: `5px solid ${LINE}`, boxSizing: "border-box" }} />{now.text}</div></div>}
+      {now && u > 0.35 && <div style={{ position: "absolute", left: 760, top: 560, transform: `scale(${pop(t, now.at + 0.35) * 2}) rotate(8deg)` }}><Mark mark={now.mark} /></div>}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} dark />
+      <Label k={k} text={s.title} at={last + 0.75} t={t} top={350} />
+    </AbsoluteFill>
+  );
+};
+
+// The same shade in the app and in real life, side by side from `at`.
+const Reality: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), A = s.at as number, q = ramp(t, A, A + 0.35), wide = 1080 - 540 * q, first = (s.faces as Face[])[0].face, tag = fitAll([s.left.label, s.right.label], 380, 72);
+  const half = (p: Shade & { label: string }, left: boolean) => { const w = left ? wide : 540; return <div style={{ position: "absolute", left: left ? 0 : wide, top: 0, width: w, height: 1920, overflow: "hidden", background: left ? `linear-gradient(${tint(k.accent, 40)},${tint("#c08bf0", 40)})` : "repeating-linear-gradient(90deg,#a9b59a 0 90px,#b3bea5 90px 180px)" }}>
+    {left && <svg width="1080" height="1920" style={{ position: "absolute" }}>{Array.from({ length: 12 }, (_, i) => <circle key={i} cx={(i * 197) % 1080} cy={420 + ((i * 331) % 1100)} r={26 + (i % 3) * 22} fill="#fff" opacity=".28" />)}</svg>}
+    <Doll k={k} outfit={s.outfit} face={left ? first : f.face} pose="stand" x={w / 2 + (left ? 0 : t < A + 0.8 && t > A + 0.3 ? 7 * Math.sin(t * 60) : 0)} foot={2420 - 150 * (left ? q : 1)} size={1.36 - 0.24 * (left ? q : 1)} shadow={false} {...(left ? { tilt: 3 * Math.sin(t * 1.8) } : alive(s, t, f))} over={<Makeup k={k} face={left ? first : f.face} outfit={s.outfit} on={p} />} />
+    {!left && <AbsoluteFill style={{ background: "#9db05a", opacity: 0.16 + (Math.floor(t * 13) % 6 === 0 ? 0.1 : 0) }} />}
+    <div style={{ position: "absolute", left: 0, top: 1450, width: w, display: "flex", justifyContent: "center" }}><div style={{ ...k.font, background: left ? k.accent : "#fff", color: left ? "#fff" : k.ink, border: `8px solid ${LINE}`, borderRadius: 24, padding: "8px 28px", fontSize: tag, lineHeight: 1.15, whiteSpace: "nowrap" }}>{p.label}</div></div></div>; };
+  return (
+    <AbsoluteFill>
+      {half(s.left, true)}{q > 0 && half(s.right, false)}
+      <Draw>{[[110, 700], [430, 640], [90, 1160], [455, 1230]].map(([x, y], i) => <Star key={i} x={x * (wide / 540)} y={y} size={0.5 + 0.6 * Math.abs(Math.sin(t * 3 + i * 1.7))} fill={i % 2 ? "#fff" : k.gold} />)}</Draw>
+      {q > 0 && <div style={{ position: "absolute", left: wide - 7, top: 0, width: 14, height: 1920, background: "#fff" }} />}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={A + 0.5} t={t} top={360} />
+    </AbsoluteFill>
+  );
+};
+
+// It rubs and rubs with cotton, and the colour only spreads.
+const WipeOff: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), rubs = s.rubs as number[], last = rubs[rubs.length - 1], mess = rubs.reduce((z, a) => z + ramp(t, a, a + 0.5), 0) / rubs.length, now = [...rubs].reverse().find((a) => t >= a), u = now === undefined ? 9 : t - now, used = rubs.filter((a) => t >= a + 0.55).length, size = 1.28, foot = 2520, my = foot - (1505 - 500) * size;
+  return (
+    <AbsoluteFill style={{ background: "repeating-linear-gradient(90deg,#cfeee4 0 90px,#def5ee 90px 180px)" }}>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose="stand" x={540} foot={foot} size={size} shadow={false} {...alive(s, t, f)} tilt={u < 0.55 ? 5 * Math.sin(u * 30) : 0} over={<Makeup k={k} face={f.face} outfit={s.outfit} on={{ lips: s.color }} mess={mess} />} />
+      {u < 0.55 && <Draw><g transform={`translate(${540 + 120 * Math.sin(u * 30)} ${my + 18 * Math.cos(u * 30)}) rotate(${20 * Math.sin(u * 30)})`}><ellipse rx="82" ry="62" fill="#fff" /><ellipse rx="50" ry="35" fill={s.color} stroke="none" opacity={0.3 + 0.6 * mess} /></g></Draw>}
+      <Draw><rect x="-10" y="1500" width="1100" height="56" fill="#fff" /><rect x="-10" y="1556" width="1100" height="400" fill="#e9c9a4" />{Array.from({ length: used * 2 }, (_, i) => { const x = i % 2 ? 960 - Math.floor(i / 4) * 130 : 120 + Math.floor(i / 4) * 130, y = 1478 - (Math.floor(i / 2) % 2) * 50; return <g key={i}><ellipse cx={x} cy={y} rx="70" ry="27" fill="#fff" /><ellipse cx={x} cy={y - 3} rx="42" ry="13" fill={s.color} stroke="none" opacity=".8" /></g>; })}</Draw>
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={last + 0.6} t={t} top={350} />
+    </AbsoluteFill>
+  );
+};
+
 const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, drive: Drive, lift: Lift, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, folders: Folders, game: Game, change: Change, helicopter: Helicopter, lasers: Lasers, mask: Mask, countdown: Countdown, fuse: Fuse, bed: Bed,
   shower: Shower, call: Call, fitting: Fitting, shop: Shop, unboxing: Unboxing, split: Split, coffee: Coffee, treadmill: Treadmill, dinner: Dinner, sofa: Sofa,
   timeline: Timeline, prompt: Prompt, takes: Takes, rendering: Rendering, crash: Crash, grade: Grade, greenscreen: GreenScreen, nocamera: NoCamera, client: Client, viral: Viral,
   facemask: FaceMask, routine: Routine, shield: Shield, balance: Balance, podium: Podium, magnifier: Magnifier, expired: Expired, suitcase: Suitcase, wheel: LookWheel, live: Live,
   grapes: Grapes, newyear: NewYear, resolutions: Resolutions,
   cabin: Cabin, fireplace: Fireplace, frozen: Frozen, snowman: Snowman, sled: Sled, snowedin: SnowedIn,
-  storefront: Storefront, swatches: Swatches, perfumes: Perfumes, receipt: Receipt, bags: Bags, soldout: SoldOut };
+  storefront: Storefront, swatches: Swatches, perfumes: Perfumes, receipt: Receipt, bags: Bags, soldout: SoldOut,
+  shopapp: ShopApp, pickup: Pickup, appshade: AppShade, mirror: Mirror, reality: Reality, wipe: WipeOff };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();

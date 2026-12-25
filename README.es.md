@@ -72,6 +72,7 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 - Nochevieja: las doce uvas con las doce campanadas, el cambio de año con brindis y fuegos artificiales, y los propósitos que no van a durar
 - Una cabaña en la nieve: la nieve que cae del tejado, la chimenea que calienta la sala, un bloque de hielo que rompe una crema, un muñeco de nieve con labios rojos, un viaje en trineo y una puerta tapada por la nieve
 - De compras en la tienda de belleza: «solo voy a mirar», tonos de labial en el brazo, demasiados perfumes, el tique, las bolsas y el último que quedaba
+- De la app a la tienda: pedir con el móvil y recogerlo, y probar colores en los labios, los ojos y la piel de la muñeca, preciosos en la app y horribles en el espejo
 - Tú en una película de espías: colgada de un helicóptero hasta que se te resbala una mano, bajando entre láseres, cortando el cable a 00:01, quitándote una máscara de goma con otra de tus caras debajo, o una mecha que arde y explota en tu título
 - Un retoque suave de tus fotos antes de convertirlas en Reel, muñeca de papel o pegatinas: líneas y piel más suaves, con tus lunares y tus rasgos como son, y maquillaje suave o glamuroso para los conjuntos más elegantes
 - Tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)

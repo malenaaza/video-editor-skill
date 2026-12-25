@@ -73,6 +73,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 - New Year's Eve: twelve grapes with twelve strokes, the year turning over with a toast and fireworks, and the resolutions that will not last
 - A cabin in the snow: snow sliding off the roof, a fire that warms the room, a block of ice that a cream breaks, a snowman with lipstick, a sledge ride and a door blocked by snow
 - A trip to the beauty shop: "I'm only looking", lipstick shades on the arm, too many perfumes, the receipt, the bags and the last one on the shelf
+- From the app to the shop: ordering on the phone and picking it up, and trying colours on the doll's own lips, eyes and skin, lovely in the app and awful in the mirror
 - You in a spy film: hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, pulling off a rubber mask with another of your faces under it, or a burning fuse that explodes into your title
 - A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are, and soft or glam makeup for the dressier outfits
 - You as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)

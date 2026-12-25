@@ -273,6 +273,22 @@ Offer a coat for the scenes outside and pyjamas or a tracksuit for those inside.
 | `bags` | Hauls | Up to seven `bags` land around it |
 | `soldout` | The one you wanted | At `gone` somebody's hand takes the last `item`, and `title` stays on the shelf |
 
+### From the app to the shop
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `shopapp` | Wish lists, ordering | Up to eight `items` go in the bag at their words, and `button` is pressed at `order` |
+| `pickup` | Click and collect | The `number` waits on the screen until `ready`, and the bag comes over the counter |
+| `appshade` | Virtual try-on | Up to five `shades` on its face in a phone, all of them flattering |
+| `mirror` | Real try-on | The same in the shop's mirror, with a `mark` for each |
+| `reality` | "What I ordered, what I got" | `left` alone, and from `at` also `right`, side by side |
+| `wipe` | Long-lasting lipstick, regrets | The `color` spreads with each of `rubs` |
+
+A shade has `lips`, `lids`, `cheeks` and `skin` (foundation), one or more. For a flattering one take colours near the natural ones (lips `#c9304f`,
+cheeks `#f08bab`); for a disaster, loud ones (lips `#ff6a13`, lids `#2563ff`, skin `#e8812f`). The joke is the colour or the lighting, never the person's
+features. With `mark` "no" on a real product, the user must have tried it: otherwise leave its name out. If photoreel.py says that the doll was made
+before colours could be tried on, make it again with paperdoll.py, the first clothes and then each outfit, with the same pictures and names.
+
 The name of the shop is written in plain letters: never copy a brand's logo or its stores. The prices, the shades and their names must be real, and add
 up to the total. If the shop or a brand paid for the video or gave the products, the user has to say so (Instagram's paid partnership label).
 

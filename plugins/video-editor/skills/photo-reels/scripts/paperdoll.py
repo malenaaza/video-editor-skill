@@ -470,6 +470,25 @@ def only_head(cut, points):
     return np.dstack([cut[..., :3], np.uint8(np.minimum(line, cut[..., 3] / 255) * 255)]), middle, float(chin[1]), wide
 
 
+PAINT = {"lips": (61, 146, 91, 181, 84, 17, 314, 405, 321, 375, 291, 409, 270, 269, 267, 0, 37, 39, 40, 185),
+         "mouth": (78, 95, 88, 178, 87, 14, 317, 402, 318, 324, 308, 415, 310, 311, 312, 13, 82, 81, 80, 191),
+         "lidA": (33, 246, 161, 160, 159, 158, 157, 173, 133), "browA": (55, 65, 52, 53, 46), "lowA": (155, 154, 153, 145, 144, 163, 7),
+         "lidB": (263, 466, 388, 387, 386, 385, 384, 398, 362), "browB": (285, 295, 282, 283, 276), "lowB": (382, 381, 380, 374, 373, 390, 249)}
+
+
+def paint_places(points, put):
+    """Where makeup goes on this head, for the scenes that try colours on: the lips, the mouth inside them, the lids up to near the brows, the
+    open eyes, the cheeks and the whole face. `put` takes a point of the photo to the doll's picture."""
+    at = lambda ids: [put(points[i]) for i in ids]
+    lids = []
+    for side in "AB":
+        lid, brow = np.float32(at(PAINT["lid" + side])), np.float32(at(PAINT["brow" + side]))
+        near = np.float32([lid[np.argmin(np.abs(lid[:, 0] - x))] for x in brow[:, 0]])
+        lids.append(np.round(np.vstack([lid, near + 0.62 * (brow - near)]), 1).tolist())
+    return {"lips": at(PAINT["lips"]), "mouth": at(PAINT["mouth"]), "lids": lids, "eyes": [at(PAINT["lid" + side] + PAINT["low" + side]) for side in "AB"],
+            "cheeks": at((50, 280)), "skin": at(OVAL)}
+
+
 def turned(alpha, tilt):
     """The head's shape, tilted as PhotoReel does it (degrees, clockwise, round the neck)."""
     return cv2.warpAffine(alpha, cv2.getRotationMatrix2D((NECK[0], NECK[1] + 20), -tilt, 1), (W, H))
@@ -608,7 +627,7 @@ def main():
             write(out / f"doll-{tag}{p}-hand.png", hand)
         bodies[p] = (b, hand if raised else None)
 
-    heads, eyes, mine = {}, {}, f"{a.outfit}-" if a.own_faces else ""
+    heads, eyes, paint, mine = {}, {}, {}, f"{a.outfit}-" if a.own_faces else ""
     if mine and len(names) == 1:                                    # one photo (a towel on the head, a hat) stands in for every expression
         names, skip = json.loads((out / "doll.json").read_text("utf-8"))["faces"], []
         files = files * len(names)
@@ -631,8 +650,9 @@ def main():
         if page[0, :, 3].max() > 128:
             print(f"WARN {name}: the hair leaves the picture at the top: use a smaller --head.")
         heads[name] = page
-        eyes[name] = [[round(float(NECK[0] + (points[i][0] - middle) * k), 1), round(float(NECK[1] + a.chin * TALL + (points[i][1] - chin) * k), 1)]
-                      for i in (145, 374)]                          # the lower lids, for the tears
+        put = lambda p: [round(float(NECK[0] + (p[0] - middle) * k), 1), round(float(NECK[1] + a.chin * TALL + (p[1] - chin) * k), 1)]
+        eyes[name] = [put(points[i]) for i in (145, 374)]           # the lower lids, for the tears
+        paint[mine + name] = paint_places(points, put)
         write(out / f"head-{mine}{name}.png", page)
         write(out / f"head-{mine}{name}-edge.png", outline(page[..., 3]))
         shade = np.zeros((H, W, 4), np.uint8)
@@ -650,8 +670,9 @@ def main():
         info.setdefault("outfits", {})[a.outfit] = clothes
         if not mine:
             info["faces"], info["eyes"] = list(heads), eyes
+        info["paint"] = {**info.get("paint", {}), **paint}
     else:
-        info = {"size": [W, H], "neck": list(NECK), "foot": NECK[1] + TALL, "faces": list(heads), "eyes": eyes, **clothes}
+        info = {"size": [W, H], "neck": list(NECK), "foot": NECK[1] + TALL, "faces": list(heads), "eyes": eyes, "paint": paint, **clothes}
     (out / "doll.json").write_text(json.dumps(info), "utf-8")
 
     small, shown = (W // 2, H // 2), list(heads)

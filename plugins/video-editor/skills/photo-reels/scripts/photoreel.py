@@ -173,6 +173,20 @@ Shopping for beauty (the name of the shop is yours to write):
 "storefront": the doors open at `open` and the light pulls it in. "swatches": up to five shades on the arm; `at` and `pick` (optional) choose one, and `skin` is the
 colour of the arm. "perfumes": two to five sprays. "receipt": up to six items, and the total at `at`. "bags": up to seven. "soldout": a hand takes it at `gone`.
 
+From the shop's app to the shop, with colours on the doll's own lips, lids, cheeks and skin:
+
+     {"kind": "shopapp", "says": "...", "name": "LA TIENDA", "items": [{"item": "lipstick", "text": "LABIAL", "price": "25 €", "say": "word"}], "order": "word", "button": "RECOGER EN TIENDA",
+      "done": "¡PEDIDO HECHO!", "title": "optional", "faces": ["smiling"]},
+     {"kind": "pickup", "says": "...", "name": "LA TIENDA", "number": "A-27", "wait": "PREPARANDO", "ready": "word", "label": "¡LISTO!", "title": "optional", "faces": ["worried", {"face": "laughing", "say": "word"}]},
+     {"kind": "appshade", "says": "...", "name": "PRUÉBATELO", "shades": [{"text": "CORAL", "lips": "#e8604c", "say": "word"}], "title": "¡ME QUEDA GENIAL!", "faces": ["smiling"]},
+     {"kind": "mirror", "says": "...", "shades": [{"text": "CORAL", "lips": "#ff5a1f", "mark": "no", "say": "word"}, {"text": "AZUL", "lids": "#2f6bff", "mark": "no", "say": "word"}], "title": "¡HORROR!", "faces": ["worried"]},
+     {"kind": "reality", "says": "...", "at": "word", "left": {"label": "EN LA APP", "lips": "#d9405f"}, "right": {"label": "EN MÍ", "lips": "#ff5a1f", "skin": "#e88a3c"}, "title": "optional", "faces": ["smiling", {"face": "worried", "say": "word"}]},
+     {"kind": "wipe", "says": "...", "color": "#d81b52", "rubs": ["word", "word"], "title": "¡NO SALE!", "faces": ["worried"]}
+
+"shopapp": up to eight things go in the bag, and the button is pressed at `order`. "pickup": the bag comes over the counter at `ready`. In "appshade" and "mirror" (up
+to five) and "reality", a shade has one or more of `lips`, `lids`, `cheeks` and `skin` (the foundation), each a colour like "#c8102e"; in "mirror" also a `mark`: yes, no
+or ask. "wipe": the lipstick spreads with each of `rubs` (one to four). These need a doll made by a paperdoll.py of version 2.43 or later.
+
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
      {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
      {"kind": "countdown", "says": "...", "seconds": 59, "cut": "word", "wires": ["HOY", "MAÑANA"], "win": "¡PUBLICADO!",
@@ -217,7 +231,7 @@ HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "c
         "greenscreen": 1.0, "nocamera": 1.6, "client": 1.1, "viral": 1.6, "facemask": 1.2, "routine": 1.1, "shield": 1.4, "balance": 1.5, "podium": 1.5,
         "magnifier": 1.1, "expired": 1.4, "suitcase": 1.4, "wheel": 1.6, "live": 1.1, "grapes": 2.2, "newyear": 2.2, "resolutions": 1.1,
         "cabin": 1.5, "fireplace": 1.5, "frozen": 1.4, "snowman": 1.4, "sled": 1.5, "snowedin": 1.5, "storefront": 1.9, "swatches": 1.2, "perfumes": 1.5, "receipt": 1.6,
-        "bags": 1.5, "soldout": 1.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
+        "bags": 1.5, "soldout": 1.6, "shopapp": 1.3, "pickup": 1.5, "appshade": 1.4, "mirror": 1.7, "reality": 1.6, "wipe": 1.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
 PLACES = ("home", "street")                                                            # for the walk, drawn there too
@@ -230,7 +244,8 @@ DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "t
         "crash": "stand", "grade": "stand", "greenscreen": "stand", "nocamera": "stand", "client": "stand", "viral": "stand", "facemask": "stand", "routine": "stand",
         "shield": "stand", "balance": "stand", "podium": "stand", "magnifier": "stand", "expired": "stand", "suitcase": "stand", "wheel": "stand", "live": "stand", "grapes": "stand",
         "newyear": "stand", "resolutions": "stand", "cabin": "stand", "fireplace": "stand", "frozen": "stand", "snowman": "stand", "sled": "stand", "snowedin": "stand",
-        "storefront": "stand", "swatches": "stand", "perfumes": "stand", "receipt": "stand", "bags": "stand", "soldout": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
+        "storefront": "stand", "swatches": "stand", "perfumes": "stand", "receipt": "stand", "bags": "stand", "soldout": "stand", "shopapp": "stand", "pickup": "stand", "appshade": "stand",
+        "mirror": "stand", "reality": "stand", "wipe": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -603,7 +618,7 @@ def scene_props(scene, placed, assets, spec, where):
         listed, times = need(key), []
         if not least <= len(listed) <= most:
             sys.exit(f'{where}: "{key}" takes {least} to {most}.')
-        for q in ({"say": x} if isinstance(x, str) and key == "sprays" else x for x in listed):
+        for q in ({"say": x} if isinstance(x, str) and key in ("sprays", "rubs") else x for x in listed):
             if not isinstance(q, dict) or not q.get("say"):
                 sys.exit(f'{where}: each of "{key}" needs its word, "say".')
             times.append(round(moment([w for w in words if not times or w[1] > times[-1]], q["say"], where), 3))
@@ -613,6 +628,20 @@ def scene_props(scene, placed, assets, spec, where):
         if q.get("item") not in PRODUCTS:
             sys.exit(f'{where}: "item" is one of {", ".join(PRODUCTS)}.')
         return q["item"]
+
+    def colour(value):
+        if not isinstance(value, str) or not re.fullmatch(r"#[0-9a-fA-F]{6}", value):
+            sys.exit(f'{where}: a colour is written like "#c8102e".')
+        return value
+
+    def shade(q):
+        """The colours to put on the doll's face, and the one to show in the dot."""
+        if not doll.get("paint"):
+            sys.exit(f'{where}: this doll was made before colours could be tried on: make it again with paperdoll.py, all its outfits.')
+        found = {part: colour(q[part]) for part in ("lips", "lids", "cheeks", "skin") if q.get(part)}
+        if not found:
+            sys.exit(f'{where}: each shade needs a colour for "lips", "lids", "cheeks" or "skin".')
+        return {**found, "dot": next(found[part] for part in ("skin", "lids", "lips", "cheeks") if part in found)}
 
     def marked(q):
         if q.get("mark", "yes") not in ("yes", "no", "ask"):
@@ -1116,6 +1145,36 @@ def scene_props(scene, placed, assets, spec, where):
         out["item"], out["gone"], out["title"], out["label"] = product(scene), round(moment(words, need("gone"), where), 3), need("title"), scene.get("label", "")
         room_after(out["gone"], 1.3, "it is taken")
         sfx += [("sparkle", a + 0.2, 0.3), ("whoosh", out["gone"] + 0.2, 0.45), ("thump:0.60", out["gone"] + 0.45, 0.36)]
+    elif kind == "shopapp":
+        out["items"] = [{"item": product(q), "text": q.get("text", ""), "price": str(q.get("price", "")), "at": at} for q, at in in_order("items", 8)]
+        out["order"], out["name"], out["button"], out["done"], out["title"] = round(moment(words, need("order"), where), 3), need("name"), need("button"), need("done"), scene.get("title", "")
+        if out["order"] <= out["items"][-1]["at"]:
+            sys.exit(f'{where}: "order" comes after the last thing.')
+        room_after(out["order"], 1.0, "the order is placed")
+        sfx += [("pop-soft", q["at"] + 0.04, 0.42) for q in out["items"]] + [("pop", out["order"], 0.42), ("sparkle", out["order"] + 0.1, 0.42)]
+    elif kind == "pickup":
+        out["ready"], out["number"], out["name"] = round(moment(words, need("ready"), where), 3), str(need("number")), need("name")
+        out["wait"], out["label"], out["title"] = need("wait"), need("label"), scene.get("title", "")
+        room_after(out["ready"], 1.2, "the order is ready")
+        sfx += [("ding:1.00", out["ready"], 0.2), ("whoosh-soft", out["ready"] + 0.25, 0.4), ("sparkle", out["ready"] + 0.45, 0.4)]
+    elif kind in ("appshade", "mirror"):
+        out["shades"] = [{**shade(q), "text": q.get("text", ""), "at": at, **({"mark": marked(q)} if kind == "mirror" else {})} for q, at in in_order("shades", 5)]
+        out["title"], out["name"] = scene.get("title", ""), scene.get("name", "")
+        room_after(out["shades"][-1]["at"], 1.2, "the last shade")
+        if kind == "appshade":
+            sfx += [("pop-soft", q["at"] + 0.03, 0.42) for q in out["shades"]] + [("sparkle", q["at"] + 0.12, 0.34) for q in out["shades"]]
+        else:
+            sfx += [("whoosh-soft", q["at"] + 0.05, 0.34) for q in out["shades"]] + [("sparkle" if q["mark"] == "yes" else "thump:0.60", q["at"] + 0.4, 0.4) for q in out["shades"]]
+    elif kind == "reality":
+        out["at"], out["title"] = round(moment(words, need("at"), where), 3), scene.get("title", "")
+        for side in ("left", "right"):
+            out[side] = {**shade(need(side)), "label": scene[side].get("label", "")}
+        room_after(out["at"], 1.4, "both are seen")
+        sfx += [("sparkle", a + 0.25, 0.32), ("whoosh", out["at"] + 0.15, 0.42), ("thump:0.60", out["at"] + 0.35, 0.42)]
+    elif kind == "wipe":
+        out["color"], out["rubs"], out["title"] = shade({"lips": need("color")})["lips"], [at for _, at in in_order("rubs", 4)], scene.get("title", "")
+        room_after(out["rubs"][-1], 1.3, "the last rub")
+        sfx += [("whoosh-soft", at + d, 0.36) for at in out["rubs"] for d in (0.08, 0.3)] + [("thump:0.60", out["rubs"][-1] + 0.62, 0.36)]
     elif kind == "helicopter":
         grips = wearing(worn[0]).get("grips", {})
         if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):

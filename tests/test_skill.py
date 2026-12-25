@@ -4462,6 +4462,8 @@ class SkillTest(unittest.TestCase):
         self.assertEqual((info["hands"], info["faces"]), (["wave"], ["calm", "happy"]))    # only the raised hand goes over the hair
         for left, right in info["eyes"].values():                                         # where the tears come from
             self.assertTrue(left[0] == right[0] and 200 < left[1] < info["neck"][1])      # (the drawn face has both in its middle)
+        self.assertEqual(set(info["paint"]), {"calm", "happy"})                           # where the makeup goes
+        self.assertEqual({k: len(v) for k, v in info["paint"]["calm"].items()}, {"lips": 20, "mouth": 20, "lids": 2, "eyes": 2, "cheeks": 2, "skin": 36})
         before = (folder / "assets" / "doll-stand.png").read_bytes()
         run([*go, "stand,wave,walk1,walk2", "--outfit", "work"], cwd=folder)
         more = json.loads((folder / "assets" / "doll.json").read_text("utf-8"))
@@ -5022,6 +5024,37 @@ class SkillTest(unittest.TestCase):
                                ({"kind": "perfumes", "sprays": ["one"]}, "2 to 5"),
                                ({"kind": "receipt", "items": [{"text": "A", "say": "four"}], "at": "one", "total": 1}, "after the last item"),
                                ({"kind": "soldout", "item": "soap", "gone": "two", "title": "T"}, "lipstick")):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
+
+    def test_99d10_paper_doll_tries_colours_on_from_the_app_to_the_shop(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm"], "poses": ["stand"], "hands": [], "walk": ["stand"], "outfits": {}, "paint": {"calm": {}}}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def props(made=doll, **scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, {"names": [], "doll": made}, {"language": "es"}, "Scene 1")[0]
+        order = {"kind": "shopapp", "name": "S", "button": "B", "done": "D", "items": [{"item": "cream", "text": "A", "price": 9, "say": "this"}, {"item": "serum", "text": "B", "say": "this"}]}
+        app = props(**order, order="four")
+        self.assertEqual(([(q["item"], q["price"], q["at"]) for q in app["items"]], app["order"]), ([("cream", "9", 2.0), ("serum", "", 3.0)], 4.0))
+        pick = props(kind="pickup", name="S", number=27, wait="W", ready="four", label="L")
+        self.assertEqual((pick["number"], pick["ready"]), ("27", 4.0))
+        shades = [{"text": "A", "lips": "#c8102e", "say": "one"}, {"text": "B", "lips": "#c8102e", "lids": "#2563ff", "say": "two", "mark": "no"}]
+        seen = props(kind="mirror", shades=shades)["shades"]
+        self.assertEqual([(q["dot"], q["mark"], q["at"]) for q in seen], [("#c8102e", "yes", 0.0), ("#2563ff", "no", 1.0)])
+        self.assertNotIn("mark", props(kind="appshade", shades=shades)["shades"][0])
+        both = props(kind="reality", at="two", left={"label": "A", "lips": "#c8102e"}, right={"label": "B", "skin": "#e8812f"})
+        self.assertEqual((both["at"], both["left"]["lips"], both["right"]["skin"]), (1.0, "#c8102e", "#e8812f"))
+        wipe = props(kind="wipe", color="#d81b52", rubs=["this", "this"])
+        self.assertEqual((wipe["color"], wipe["rubs"]), ("#d81b52", [2.0, 3.0]))
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for kind in "shopapp pickup appshade mirror reality wipe".split():
+            self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
+        for scene, message in (({**order, "order": "one"}, "after the last thing"), ({"kind": "mirror", "shades": [{"text": "A", "say": "one"}]}, "each shade needs a colour"),
+                               ({"kind": "wipe", "color": "red", "rubs": ["one"]}, "#c8102e"),
+                               ({"kind": "wipe", "made": {**doll, "paint": {}}, "color": "#d81b52", "rubs": ["one"]}, "make it again")):
             with self.assertRaises(SystemExit) as c:
                 props(**scene)
             self.assertIn(message, str(c.exception))
