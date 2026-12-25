@@ -2,6 +2,15 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-25 · version 2.41.0
+
+### Added
+- **Ten scenes of everyday life for the paper doll:** singing in the shower and coming out in the bathrobe (`shower`), a video call with pyjama
+  trousers under the desk (`call`), a fitting room with marks out of ten (`fitting`), a trolley and a total that keeps going up (`shop`), a parcel
+  that bursts open (`unboxing`), a before and after with a line that crosses your face (`split`), the first coffee (`coffee`), tips on the treadmill
+  (`treadmill`), a candlelit dinner until the bill arrives (`dinner`) and "five more minutes" on the phone until 2 a.m. (`sofa`).
+- **A new sound,** running water, for the shower and the coffee.
+
 ## 2026-12-24 · version 2.40.0
 
 ### Added

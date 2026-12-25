@@ -4779,7 +4779,7 @@ class SkillTest(unittest.TestCase):
         self.assertEqual([q[:2] for q in driving], [("car:3.00", 0.0), ("screech:0.55", 3.0)])               # the engine stops when it brakes
         self.assertLess({"ding:1.00", "doors:0.85", "descent:3.15"}, set(names(kind="lift", close="three", shout="HELP")))    # shut at 2.85 of 6
         self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
-        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0)):
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0), ("water", 2.0)):
             script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
             self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
@@ -4810,6 +4810,58 @@ class SkillTest(unittest.TestCase):
         tsx = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
         for kind in photoreel.KINDS:
             self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
+
+    def test_99d6_paper_doll_everyday_scenes_follow_the_words(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm", "happy"], "poses": ["stand", "hips"], "hands": [], "walk": ["stand"],
+                "outfits": {"work": {"poses": ["stand", "hips"]}, "home": {"poses": ["stand"]}, "gala": {"poses": ["stand"], "ownFaces": True}}}
+        assets = {"names": [], "doll": doll}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def both(language="es", **scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, assets, {"language": language}, "Scene 1")
+
+        def props(**scene):
+            return both(**scene)[0]
+        shower, sounds = both(kind="shower", outfit="home", out="this", title="NEW")
+        self.assertEqual((shower["out"], shower["outfit"], shower["before"], shower["title"]), (2.0, "home", "", "NEW"))
+        self.assertIn(("water:2.00", 0.0, 0.16), sounds)                                                     # it stops when the curtain opens
+        call = props(kind="call", outfit="work", legs="home", open="two")
+        self.assertEqual((call["open"], call["outfit"], call["legs"]), (1.0, "work", "home"))
+        # the same word twice: each outfit takes the one after the outfit before it
+        looks = props(kind="fitting", looks=[{"outfit": "work", "say": "this", "score": 5}, {"outfit": "gala", "say": "this", "score": "10"}])["looks"]
+        self.assertEqual(looks, [{"outfit": "work", "at": 2.0, "score": "5"}, {"outfit": "gala", "at": 3.0, "score": "10"}])
+        shop = props(kind="shop", items=[{"item": "serum", "say": "two", "price": 24.9}, "cream"], at="four", shout="OH")
+        self.assertEqual([(q["item"], q["price"]) for q in shop["items"]], [("serum", 24.9), ("cream", 0)])
+        self.assertTrue(shop["items"][0]["at"] == 1.0 and shop["items"][1]["at"] < shop["at"] == 4.0)
+        self.assertEqual((shop["comma"], both("en", kind="shop", items=["cream"])[0]["comma"]), (True, False))     # 24,90 or 24.90
+        box = props(kind="unboxing", open="two", items=["cream", {"item": "spf", "say": "one"}, {"item": "serum", "say": "four", "text": "S"}])["items"]
+        self.assertEqual([(q["item"], q["at"], q["text"]) for q in box], [("cream", 1.08, ""), ("spf", 1.08, ""), ("serum", 4.0, "S")])   # never before it opens
+        split = props(kind="split", at="two", before={"label": "A"}, after={"look": "gala", "label": "B"})
+        self.assertEqual((split["at"], split["before"]["look"], split["after"]), (1.0, "", {"outfit": "", "look": "gala", "label": "B"}))
+        self.assertEqual(props(kind="coffee", wake="four")["wake"], 4.0)
+        run_ = props(kind="treadmill", points=[{"text": "A", "say": "two"}, "B"], at="four")
+        self.assertEqual((run_["points"][0]["at"], run_["at"]), (1.0, 4.0))
+        self.assertIsNone(props(kind="treadmill", points=["A"])["at"])
+        dinner = props(kind="dinner", bill="two", total="87")
+        self.assertEqual((dinner["bill"], dinner["total"], dinner["label"]), (1.0, "87", ""))
+        sofa, sounds = both(kind="sofa", late="four")
+        self.assertEqual((sofa["start"], sofa["end"], sofa["late"]), (22 * 60, 26 * 60, 4.0))                 # past midnight
+        self.assertIn("ticking:3.60", [q[0] for q in sounds])
+        self.assertEqual(props(kind="sofa", late="four", start="9:30", end="11:00")["end"], 660)
+        for scene, message in (({"kind": "shower"}, '"out"'), ({"kind": "call", "open": "two", "outfit": "work", "legs": "work"}, "different outfits"),
+                               ({"kind": "call", "open": "two", "outfit": "home", "legs": "work"}, '"hips"'),
+                               ({"kind": "fitting", "looks": [{"outfit": "work", "say": "one"}]}, "two to six"),
+                               ({"kind": "fitting", "looks": [{"outfit": "party", "say": "one"}, {"say": "two"}]}, "no outfit called"),
+                               ({"kind": "shop", "items": ["car"]}, '"item" is one of'), ({"kind": "shop", "items": ["cream"] * 7}, "room for 6"),
+                               ({"kind": "shop", "items": ["cream"], "shout": "OH"}, '"at"'),
+                               ({"kind": "split", "at": "two"}, "need a different"), ({"kind": "split", "at": "two", "after": {"look": "work"}}, "faces of its own"),
+                               ({"kind": "treadmill", "points": list("ABCDE")}, "up to four"), ({"kind": "dinner", "bill": "two"}, '"total"'),
+                               ({"kind": "sofa", "late": "two", "end": "25:00"}, "is a time")):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
 
     def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
         folder = self.dir / "quickcuts_phone"

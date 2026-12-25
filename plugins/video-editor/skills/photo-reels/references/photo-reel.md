@@ -182,6 +182,26 @@ their own photo (same face, skin and light; all the hair inside a white towel tu
 towel leaves the picture: lower `--head` until the warning goes (about 0.285). Clothes and the wall must be off the cut-out before `paperdoll.py`, and the towel whole on both sides, with no bits of neck
 beside the chin. When the inside of an open collar comes out grey, paint it in the colour of the drawn hands.
 
+### Everyday life
+
+Ten scenes that work with any outfit. The words you give (`out`, `open`, `at`...) are said in the scene, and the joke happens on them. Every text on
+screen comes from the spec, so write it in the user's language. An example of each is at the top of `scripts/photoreel.py`.
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `shower` | The start of a day, "a new person" | It sings behind the curtain with foam in its hair; at `out` the curtain opens and it stands there in `outfit` (`robe`). `title` if you like |
+| `call` | Working from home | A video call; at `open` the picture leaves the screen and shows the desk, with the legs of another outfit (`legs`). `outfit` needs the pose `hips` |
+| `fitting` | Choosing clothes, giving marks | The curtain shuts and opens on another outfit at each word, two to six of them, with a `score` in a circle. Leave 0.9 s or more between them |
+| `shop` | "I only went in for one thing" | Up to six products fall into the trolley at their words and the total goes up by each `price`; at `at` it stops, with a `shout`. `currency` is "€" if you say nothing; `"currencyFirst": true` writes $20 |
+| `unboxing` | A delivery, new products | The box shakes, bursts open at `open`, and up to six products fly out round the face, each with its `text` and at its own word if you give one |
+| `split` | Before and after: makeup, a new look | A close-up; at `at` a line crosses it, and it ends half and half. `before` and `after` take a `label` and an `outfit`, a `look` (the made-up face of another outfit) or both |
+| `coffee` | "I'm nobody before coffee" | The cup and a battery fill up while it nods off; at `wake` it wakes with a hop |
+| `treadmill` | Two to four tips | It runs, and each of the `points` gets its tick on a board at its word; at `at` it stops, with a `title` |
+| `dinner` | A bill, a price, a surprise | Dinner by candlelight; at `bill` the bill drops in with `label` and `total` |
+| `sofa` | "Five more minutes" | On the sofa with the phone, the clock runs from `start` to `end` and arrives at the word `late`, with a `shout` |
+
+Prices, products and results are said as the user's own: use the ones they give, and don't invent a before and after that isn't true for a product.
+
 ### Action scenes, like in a spy film
 
 | Scene | The line | What happens |

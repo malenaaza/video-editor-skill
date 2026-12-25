@@ -12,6 +12,7 @@
   ding         a lift's bell, ringing for that long
   doors        lift doors sliding for that long, then the thud as they meet (0.4 s more)
   descent      the lift going down for that long, with knocks from inside
+  water        a shower, or coffee pouring, for that long
 
 Most of each sound is above 150 Hz, because phone speakers play nothing lower. Mix them at about 0.1 to 0.4 under a voice. photoreel.py adds
 them to its scenes by itself. Needs NumPy.
@@ -195,8 +196,25 @@ def descent(seconds, rate=48000):
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
+def water(seconds, rate=48000):
+    """Running water: a soft rush that wavers a little, with drops."""
+    n, rng = int(seconds * rate), np.random.default_rng(29)
+    t = np.arange(n) / rate
+    waver = np.interp(t, np.arange(0, seconds + 0.2, 0.1), 0.85 + 0.3 * rng.random(len(np.arange(0, seconds + 0.2, 0.1))))
+    out = (0.2 * band(rng.standard_normal(n), 900, 6500, rate) + 0.12 * band(rng.standard_normal(n), 250, 900, rate)) * waver
+    size = int(0.05 * rate)
+    u = np.arange(size) / rate
+    for at in np.cumsum(rng.exponential(1 / 18, int(seconds * 40) + 8)):                           # about 18 drops a second
+        i = int(at * rate)
+        if i + size >= n:
+            break
+        out[i:i + size] += rng.uniform(0.04, 0.16) * np.sin(2 * np.pi * rng.uniform(700, 2200) * u * (1 + 4 * u)) * np.exp(-u / 0.01)
+    out *= np.interp(t, [0, min(0.15, seconds / 3), max(seconds - 0.2, seconds / 2), seconds], [0, 1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
 SOUNDS = {"helicopter": helicopter, "fuse": fuse, "lasers": lasers, "ticking": ticking, "rubber": rubber,
-          "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent}
+          "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent, "water": water}
 
 
 def write(path, name, seconds):
