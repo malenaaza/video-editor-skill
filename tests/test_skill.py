@@ -5051,8 +5051,12 @@ class SkillTest(unittest.TestCase):
         self.assertEqual((both["at"], both["left"]["lips"], both["right"]["skin"]), (1.0, "#c8102e", "#e8812f"))
         wipe = props(kind="wipe", color="#d81b52", rubs=["this", "this"])
         self.assertEqual((wipe["color"], wipe["rubs"]), ("#d81b52", [2.0, 3.0]))
+        paid = {"kind": "checkout", "name": "S", "price": 25, "pay": "two", "label": "L"}
+        till = props(**paid, wears={"lips": "#b4506a"}, follow={"big": "F", "handle": "@x"})
+        self.assertEqual((till["price"], till["pay"], till["wears"]["lips"], till["follow"]["at"]), ("25", 1.0, "#b4506a", 5.15))
+        self.assertIsNone(props(**paid, made={**doll, "paint": {}})["wears"])
         drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
-        for kind in "shopapp pickup appshade imagine mirror reality wipe".split():
+        for kind in "shopapp pickup appshade imagine mirror reality wipe checkout".split():
             self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
         for scene, message in (({**order, "order": "one"}, "after the last thing"), ({"kind": "mirror", "shades": [{"text": "A", "say": "one"}]}, "each shade needs a colour"),
                                ({"kind": "imagine", "shades": shades, "dream": "sad"}, "one of the doll's faces"), ({"kind": "wipe", "color": "red", "rubs": ["one"]}, "#c8102e"),

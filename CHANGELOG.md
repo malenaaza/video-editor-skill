@@ -16,8 +16,9 @@ What each update of the video-editor skill brings. Newest first.
   wall of snow (`snowedin`).
 - **Six scenes at a beauty shop,** with the name you write: "I'm only looking" (`storefront`), shades of lipstick on the arm (`swatches`), one perfume too
   many (`perfumes`), the receipt (`receipt`), the bags (`bags`) and the last one on the shelf (`soldout`).
-- **Seven scenes from the shop's app to the shop:** filling the bag and ordering (`shopapp`), picking the order up (`pickup`), imagining a colour on (`imagine`), trying shades on in the app
-  (`appshade`) and in the shop's mirror (`mirror`), the same shade in the app and in real life (`reality`), and a lipstick that will not come off (`wipe`).
+- **Eight scenes from the shop's app to the shop:** filling the bag and ordering (`shopapp`), picking the order up (`pickup`), imagining a colour on (`imagine`), trying shades on in the app
+  (`appshade`) and in the shop's mirror (`mirror`), the same shade in the app and in real life (`reality`), a lipstick that will not come off (`wipe`), and
+  paying for the one that did look good, which can end the video (`checkout`).
   The colours go on the doll's own lips, lids, cheeks and skin: `paperdoll.py` now writes down where they are, so a doll made before has to be made again.
 - **Five new sounds:** the stroke of a big clock (`chime`), fireworks with a bang for each one on screen (`fireworks`), wind (`wind`), a wood fire (`fire`)
   and a heap of snow landing (`thump`).

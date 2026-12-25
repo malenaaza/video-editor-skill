@@ -284,6 +284,9 @@ Offer a coat for the scenes outside and pyjamas or a tracksuit for those inside.
 | `mirror` | Real try-on | The same in the shop's mirror, with a `mark` for each |
 | `reality` | "What I ordered, what I got" | `left` alone, and from `at` also `right`, side by side |
 | `wipe` | Long-lasting lipstick, regrets | The `color` spreads with each of `rubs` |
+| `checkout` | The happy end | It pays at `pay` with the good shade still on (`wears`), the bag comes out, and `follow` ends the video |
+
+A story that works: `imagine` → `mirror` (all "no") → `reality` → `wipe` → `mirror` again with one unexpected shade (twice with the same `text`: "ask", and then "yes" at its word) → `checkout`.
 
 A shade has `lips`, `lids`, `cheeks` and `skin` (foundation), one or more. For a flattering one take colours near the natural ones (lips `#c9304f`,
 cheeks `#f08bab`); for a disaster, loud ones (lips `#ff6a13`, lids `#2563ff`, skin `#e8812f`). The joke is the colour or the lighting, never the person's

@@ -182,11 +182,12 @@ From the shop's app to the shop, with colours on the doll's own lips, lids, chee
      {"kind": "imagine", "says": "...", "shades": [{"text": "CORAL", "item": "lipstick", "price": "25 €", "lips": "#d9503f", "say": "word"}], "dream": "laughing", "title": "optional", "faces": ["smiling"]},
      {"kind": "mirror", "says": "...", "shades": [{"text": "CORAL", "lips": "#ff5a1f", "mark": "no", "say": "word"}, {"text": "AZUL", "lids": "#2f6bff", "mark": "no", "say": "word"}], "title": "¡HORROR!", "faces": ["worried"]},
      {"kind": "reality", "says": "...", "at": "word", "left": {"label": "EN LA APP", "lips": "#d9405f"}, "right": {"label": "EN MÍ", "lips": "#ff5a1f", "skin": "#e88a3c"}, "title": "optional", "faces": ["smiling", {"face": "worried", "say": "word"}]},
-     {"kind": "wipe", "says": "...", "color": "#d81b52", "rubs": ["word", "word"], "title": "¡NO SALE!", "faces": ["worried"]}
+     {"kind": "wipe", "says": "...", "color": "#d81b52", "rubs": ["word", "word"], "title": "¡NO SALE!", "faces": ["worried"]},
+     {"kind": "checkout", "says": "...", "name": "LA TIENDA", "price": "25 €", "pay": "word", "label": "¡MÍO!", "wears": {"lips": "#b4506a"}, "title": "optional", "follow": {"big": "¡SÍGUEME!", "handle": "@sofia"}, "hold": 3, "faces": ["smiling"]}
 
 "shopapp": up to eight things go in the bag, and the button is pressed at `order`. "pickup": the bag comes over the counter at `ready`. "imagine": it sees each shade in the app and only
 imagines it on, in a thought bubble with the face `dream`. In "appshade", "imagine" and "mirror" (up to five) and "reality", a shade has one or more of `lips`, `lids`, `cheeks` and `skin` (the foundation), each a colour like "#c8102e"; in "mirror" also a `mark`: yes, no
-or ask. "wipe": the lipstick spreads with each of `rubs` (one to four). These need a doll made by a paperdoll.py of version 2.43 or later.
+or ask. "checkout": it pays at `pay` with the shade still on (`wears`), and `follow` (both optional) can end the video there. "wipe": the lipstick spreads with each of `rubs` (one to four). These need a doll made by a paperdoll.py of version 2.43 or later.
 
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
      {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
@@ -232,7 +233,7 @@ HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "c
         "greenscreen": 1.0, "nocamera": 1.6, "client": 1.1, "viral": 1.6, "facemask": 1.2, "routine": 1.1, "shield": 1.4, "balance": 1.5, "podium": 1.5,
         "magnifier": 1.1, "expired": 1.4, "suitcase": 1.4, "wheel": 1.6, "live": 1.1, "grapes": 2.2, "newyear": 2.2, "resolutions": 1.1,
         "cabin": 1.5, "fireplace": 1.5, "frozen": 1.4, "snowman": 1.4, "sled": 1.5, "snowedin": 1.5, "storefront": 1.9, "swatches": 1.2, "perfumes": 1.5, "receipt": 1.6,
-        "bags": 1.5, "soldout": 1.6, "shopapp": 1.3, "pickup": 1.5, "appshade": 1.4, "imagine": 1.4, "mirror": 1.7, "reality": 1.6, "wipe": 1.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
+        "bags": 1.5, "soldout": 1.6, "shopapp": 1.3, "pickup": 1.5, "appshade": 1.4, "imagine": 1.4, "mirror": 1.7, "reality": 1.6, "wipe": 1.6, "checkout": 1.7, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
 PLACES = ("home", "street")                                                            # for the walk, drawn there too
@@ -246,7 +247,7 @@ DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "t
         "shield": "stand", "balance": "stand", "podium": "stand", "magnifier": "stand", "expired": "stand", "suitcase": "stand", "wheel": "stand", "live": "stand", "grapes": "stand",
         "newyear": "stand", "resolutions": "stand", "cabin": "stand", "fireplace": "stand", "frozen": "stand", "snowman": "stand", "sled": "stand", "snowedin": "stand",
         "storefront": "stand", "swatches": "stand", "perfumes": "stand", "receipt": "stand", "bags": "stand", "soldout": "stand", "shopapp": "stand", "pickup": "stand", "appshade": "stand", "imagine": "stand",
-        "mirror": "stand", "reality": "stand", "wipe": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
+        "mirror": "stand", "reality": "stand", "wipe": "stand", "checkout": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -1171,7 +1172,7 @@ def scene_props(scene, placed, assets, spec, where):
         if kind != "mirror":
             sfx += [("pop-soft", q["at"] + 0.03, 0.42) for q in out["shades"]] + [("sparkle", q["at"] + 0.12, 0.34) for q in out["shades"]]
         else:
-            sfx += [("whoosh-soft", q["at"] + 0.05, 0.34) for q in out["shades"]] + [("sparkle" if q["mark"] == "yes" else "thump:0.60", q["at"] + 0.4, 0.4) for q in out["shades"]]
+            sfx += [("whoosh-soft", q["at"] + 0.05, 0.34) for q in out["shades"]] + [({"yes": "sparkle", "no": "thump:0.60", "ask": "pop-soft"}[q["mark"]], q["at"] + 0.4, 0.4) for q in out["shades"]]
     elif kind == "reality":
         out["at"], out["title"] = round(moment(words, need("at"), where), 3), scene.get("title", "")
         for side in ("left", "right"):
@@ -1182,6 +1183,13 @@ def scene_props(scene, placed, assets, spec, where):
         out["color"], out["rubs"], out["title"] = shade({"lips": need("color")})["lips"], [at for _, at in in_order("rubs", 4)], scene.get("title", "")
         room_after(out["rubs"][-1], 1.3, "the last rub")
         sfx += [("whoosh-soft", at + d, 0.36) for at in out["rubs"] for d in (0.08, 0.3)] + [("thump:0.60", out["rubs"][-1] + 0.62, 0.36)]
+    elif kind == "checkout":
+        out["pay"], out["price"], out["name"] = round(moment(words, need("pay"), where), 3), str(need("price")), need("name")
+        out["label"], out["title"], out["wears"] = need("label"), scene.get("title", ""), shade(scene["wears"]) if scene.get("wears") else None
+        room_after(out["pay"], 1.2, "it pays")
+        sfx += [("cash", out["pay"], 0.4), ("pop", out["pay"] + 0.52, 0.42), ("sparkle", out["pay"] + 0.6, 0.4)]
+        if scene.get("follow"):
+            ask_to_follow(0.65)
     elif kind == "helicopter":
         grips = wearing(worn[0]).get("grips", {})
         if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):

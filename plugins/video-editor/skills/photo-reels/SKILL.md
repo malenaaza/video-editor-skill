@@ -57,7 +57,7 @@ Show this when the user asks what you can do, in their language:
 - **New Year's Eve:** twelve grapes · the year turning over with a toast · resolutions
 - **A cabin in the snow:** snow off the roof · a fire that warms the room · frozen in a block of ice · a snowman · a sledge · snowed in
 - **At the beauty shop:** "only looking" · shades on the arm · too many perfumes · the receipt · the bags · sold out
-- **From the app to the shop:** ordering and picking it up · imagining a colour on · shades in the app · the same in the shop's mirror · app against real life · a lipstick that will not come off
+- **From the app to the shop:** ordering and picking it up · imagining a colour on · shades in the app · the same in the shop's mirror · app against real life · a lipstick that will not come off · paying for the one that looks good, with the call to follow
 - **You in a spy film:** hanging from a helicopter · coming down between lasers · cutting the wire at 00:01 · pulling off a mask · a burning fuse that explodes into your title
 - **You as a cut-out presenter:** a sticker or card for each idea, a checklist, a chat, things circling you or you circling a globe
 - **The prompts** to make your expressions and the doll's body in an image generator, if you only have one or two photos
