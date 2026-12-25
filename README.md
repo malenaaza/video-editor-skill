@@ -14,14 +14,14 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 
 
 
-A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: Reels from a few pictures of you and your voice.
+A plugin for [Claude Code](https://claude.com/claude-code) that edits short-form and YouTube talking-head videos on your own computer with FFmpeg and Whisper. It also makes videos you don't film: Reels where a paper doll with your own face acts out what you say, or Reels from a few pictures of you and your voice.
 
 It installs **two skills**, and Claude picks the right one from what you ask:
 
 | Skill | For | Say something like |
 |---|---|---|
 | `video-editor` | Videos you film | "edit this video for Reels" |
-| `photo-reels` | Reels made from pictures of you and your voice | "make a Reel with my 6 photos and my voice", "make me a paper doll" |
+| `photo-reels` | Reels you don't film: a paper doll with your face, or your pictures and your voice | "make me a paper doll", "make a Reel with my 6 photos and my voice" |
 
 You stay the director: it asks before it decides anything that's a judgment call.
 
@@ -63,12 +63,19 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 
 - For YouTube: Shorts cut from your horizontal video that follow you like a camera operator, ranked by how strong their opening is and checked for starts mid-thought and endings before the point (in 4:5 or square when a vertical crop would cut something off), screen recordings with smooth zooms onto the action (and a screen-above-you layout for Shorts), chapters for the description, and thumbnails with your face and a few big words
 
-### Reels from your photos (the `photo-reels` skill)
+### Make Reels without filming (the `photo-reels` skill)
 
+**A paper doll with your face acts them out.** You give it your photos and your voice; it wakes up, does its skincare, changes clothes and walks the red carpet for you. Made for beauty, outfits and "get ready with me".
+
+<img src="docs/img/paper-doll.gif" width="720" alt="A paper doll wakes up with the alarm, gives its verdict at a dressing table, changes from work clothes into pyjamas, disappears under beauty products, cries until it floats and walks a red carpet">
+
+(In the clip the doll has a drawn face. Yours has your real one.)
+
+- You as a paper doll, with your real face, big, on a small drawn body, for beauty Reels: it gives its verdict on products at a dressing table, changes clothes in a spin, walks a red carpet, disappears under beauty products or your comments, or cries until it floats over a broken blush
+- A whole "get ready with me" day: it wakes up with the alarm, does its skincare, gets dressed, works from home, walks to the shop in the snow and goes to bed, and the light goes out with your "follow me"
+- Makeup and outfits for the doll: soft or glam makeup for the dressier clothes, which can go on during the video, and ready-to-paste prompts to make its wardrobe in Google Flow with the free daily credits
+- A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are
 - A 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
-- You as a paper doll, with your real face, big, on a small drawn body: it walks in and waves, drives past signs with your points and brakes, gets shut in a lift, walks a red carpet, cries until it floats, disappears under your comments (or under beauty products), gives its verdict at a dressing table, fills folders with what you name, gets rid of a pile of "final" files, jumps over your tips in a video game, changes clothes in a spin, wakes up with the alarm, works from home, walks to the shop in the snow or goes to bed: a whole "get ready with me" day
-- You in a spy film: hanging from a helicopter until a hand slips, coming down between lasers, cutting the wire at 00:01, pulling off a rubber mask with another of your faces under it, or a burning fuse that explodes into your title
-- A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are, and soft or glam makeup for the dressier outfits
 - You as a cut-out sticker presenter made from photos, with a sticker per idea, captions and soft sound effects (a paper-scrapbook look)
 
 ### Videos with no voice

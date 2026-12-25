@@ -11,14 +11,14 @@ https://github.com/user-attachments/assets/aa4c613b-1997-4f54-aed8-40265f171824
 <img width="1080" height="960" alt="cover-before-after" src="https://github.com/user-attachments/assets/63d6c838-5fdb-4293-abb4-8a602d206b84" />
 
 
-Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: Reels a partir de unas pocas fotos tuyas y tu voz.
+Un plugin para [Claude Code](https://claude.com/claude-code) que edita en tu propio ordenador vídeos cortos y de YouTube en los que hablas a cámara, con FFmpeg y Whisper. También hace vídeos que no grabas: Reels en los que una muñeca de papel con tu cara interpreta lo que dices, o Reels a partir de unas pocas fotos tuyas y tu voz.
 
 Instala **dos skills**, y Claude elige la adecuada según lo que pidas:
 
 | Skill | Para | Di algo como |
 |---|---|---|
 | `video-editor` | Vídeos que grabas | "edita este vídeo para Reels" |
-| `photo-reels` | Reels hechos con fotos tuyas y tu voz | "haz un Reel con mis 6 fotos y mi voz", "hazme en muñeca de papel" |
+| `photo-reels` | Reels que no grabas: una muñeca de papel con tu cara, o tus fotos y tu voz | "hazme en muñeca de papel", "haz un Reel con mis 6 fotos y mi voz" |
 
 Tú sigues siendo el director: te pregunta antes de decidir cualquier cosa que sea cuestión de criterio.
 
@@ -62,12 +62,19 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 - Para YouTube: Shorts sacados de tu vídeo horizontal que te siguen como un operador de cámara, ordenados según lo fuerte que sea su arranque y revisados para que no empiecen a mitad de idea ni acaben antes de llegar al punto (en 4:5 o cuadrado cuando un recorte vertical cortaría algo), grabaciones de pantalla con zooms suaves sobre la acción (y una composición con la pantalla encima de ti para Shorts), capítulos para la descripción y miniaturas con tu cara y unas pocas palabras grandes
 
-### Reels con tus fotos (la skill `photo-reels`)
+### Haz Reels sin grabarte (la skill `photo-reels`)
 
+**Una muñeca de papel con tu cara los interpreta.** Tú pones tus fotos y tu voz; ella se despierta, hace su rutina de piel, se cambia de ropa y pisa la alfombra roja por ti. Pensada para belleza, conjuntos y «arréglate conmigo».
+
+<img src="docs/img/paper-doll.gif" width="720" alt="Una muñeca de papel se despierta con el despertador, da su veredicto en un tocador, pasa de la ropa de trabajo al pijama, desaparece bajo productos de belleza, llora hasta flotar y pisa una alfombra roja">
+
+(En el clip, la muñeca tiene una cara dibujada. La tuya lleva tu cara real.)
+
+- Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado, para Reels de belleza: da su veredicto sobre productos en un tocador, cambia de ropa girando, pisa una alfombra roja, desaparece bajo productos de belleza o bajo tus comentarios, o llora hasta flotar por un colorete roto
+- Un día entero de «arréglate conmigo»: se despierta con el despertador, hace su rutina de piel, se viste, teletrabaja, va a la compra bajo la nieve y se va a dormir, y la luz se apaga con tu «sígueme»
+- Maquillaje y conjuntos para la muñeca: maquillaje suave o glamuroso para la ropa más elegante, que puede aparecer durante el vídeo, y prompts listos para pegar para crear su armario en Google Flow con los créditos gratis de cada día
+- Un retoque suave de tus fotos antes de convertirlas en Reel, muñeca de papel o pegatinas: líneas y piel más suaves, con tus lunares y tus rasgos como son
 - Un Reel de 20 segundos con seis imágenes tuyas y tu voz: un gancho en letras enormes, un congelado con tu nombre, tú en una avioneta alrededor de un globo que gira, un chat que se escribe y una llamada a la acción, con tus colores y tu fuente
-- Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado: entra andando y saluda, conduce entre carteles con tus ideas y frena, se queda encerrada en un ascensor, pisa una alfombra roja, llora hasta flotar, desaparece bajo tus comentarios (o bajo productos de belleza), da su veredicto en un tocador, llena carpetas con lo que nombras, se libra de un montón de archivos «final», salta tus consejos en un videojuego, cambia de ropa girando, se despierta con el despertador, teletrabaja, va a la compra bajo la nieve o se va a dormir: un «arréglate conmigo» de todo el día
-- Tú en una película de espías: colgada de un helicóptero hasta que se te resbala una mano, bajando entre láseres, cortando el cable a 00:01, quitándote una máscara de goma con otra de tus caras debajo, o una mecha que arde y explota en tu título
-- Un retoque suave de tus fotos antes de convertirlas en Reel, muñeca de papel o pegatinas: líneas y piel más suaves, con tus lunares y tus rasgos como son, y maquillaje suave o glamuroso para los conjuntos más elegantes
 - Tú como presentadora recortada, tipo pegatina, hecha a partir de fotos, con una pegatina por idea, subtítulos y efectos de sonido suaves (aspecto de álbum de recortes)
 
 ### Vídeos sin voz

@@ -2,6 +2,17 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-25 · version 2.41.0
+
+### Changed
+- **The paper doll is now for beauty Reels.** It keeps its beauty scenes: `walk` (with the home office and the street), `carpet`, `tears`, `pile`,
+  `vanity`, `change` and `bed`, with the touch-up, the makeup and the wardrobe. The basic photo Reel is the same.
+- The README opens the `photo-reels` part with the doll, and shows it in a short clip.
+
+### Removed
+- The doll's other scenes: `drive`, `lift`, `folders`, `game`, `helicopter`, `lasers`, `mask`, `countdown` and `fuse`, with their sounds, the
+  hanging poses (`--reach`) and the action outfit. In `pile`, the video files and `sweep`. A Reel that uses them needs version 2.40.0.
+
 ## 2026-12-24 · version 2.40.0
 
 ### Added

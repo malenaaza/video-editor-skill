@@ -2,7 +2,7 @@
 
   <face python> -I paperdoll.py bodies.jpg --faces cut/ --names talking,surprised,worried,smiling,pointing,laughing
                                 --to <remotion project>/public/photoreel [--poses stand,wave,point,walk1,walk2,hips]
-                                [--head 0.31] [--chin 0.07] [--skip pointing] [--outfit work] [--reach hang,slip]
+                                [--head 0.31] [--chin 0.07] [--skip pointing] [--outfit work]
                                 [--face-model face_landmarker.task]
 
 bodies.jpg is one picture from an image generator: the same headless body and outfit in several poses, well apart, on a plain background
@@ -19,10 +19,7 @@ scenes can then use "outfit", and the doll can change clothes.
 
 --own-faces, with --outfit: these faces (the same expressions, for example with makeup) belong to this outfit only; the others keep theirs.
 
---reach: the poses that hang by their hands ("hang" with both arms up, "slip" with one). The head is so big that it would hide the hands, so
-their arms are made longer until the hands are above the hair; doll.json says where the hands are, for the helicopter scene.
-
-The head stays straight, except in "point" ("tilts" in doll.json, in degrees) and "slip", where it leans away from the raised arm.
+The head stays straight, except in "point" ("tilts" in doll.json, in degrees), where it leans away from the raised arm.
 
 Writes doll.json and the pictures to --to, and paperdoll-check.png to look at. Needs OpenCV, NumPy and MediaPipe (the face environment).
 """
@@ -41,7 +38,6 @@ W, H = 760, 1560                    # the canvas of every picture
 NECK = (380, 560)                   # the middle of the collar's top edge
 TALL = 945                          # from the collar to the soles
 LEAN = ("point",)                   # the head leans away from the raised arm in these poses; the others stay straight
-HANG = 17                           # the same for "slip": the helicopter scene does it (PhotoReel.tsx), here only for the check picture
 LINE = 7                            # the white outline
 OVAL = [10, 338, 297, 332, 284, 251, 389, 356, 454, 323, 361, 288, 397, 365, 379, 378, 400, 377, 152, 148, 176, 149, 150, 136, 172, 58, 132,
         93, 234, 127, 162, 21, 54, 103, 67, 109]
@@ -377,47 +373,6 @@ def skirt_step(walk):
     return np.uint8(np.dstack([out[..., :3] * 255 / np.maximum(out[..., 3:], 1), out[..., 3]]).clip(0, 255))
 
 
-def reach(body):
-    """Lengthens the raised arms of a hanging pose until the hands are above the hair: (picture, [[x, y] of each hand])."""
-    arms = np.uint8(body[:NECK[1] + 6, :, 3] > 60)
-    arms[:, NECK[0] - 30:NECK[0] + 31] = 0                          # the collar joins the two arms
-    label, stats = pieces(arms)
-    out, grips = body.copy(), []
-    out[:NECK[1]] = 0
-    far_up, side = 0.45 * TALL, 0.235 * TALL                        # where a hand goes, from the collar
-    for i in range(1, len(stats)):
-        x, y, bw, bh, _ = stats[i]
-        if NECK[1] - y < 0.12 * TALL:
-            out[:NECK[1]][label[:NECK[1]] == i] = body[:NECK[1]][label[:NECK[1]] == i]                 # the collar's edge
-            continue
-        part = np.zeros_like(body)
-        part[:NECK[1] + 6][label == i] = body[:NECK[1] + 6][label == i]
-        fist = y + 0.034 * TALL
-        middle = lambda row: float(np.flatnonzero(label[int(row)] == i).mean())
-        root, hand = np.float32([middle(NECK[1] - 3), NECK[1]]), np.float32([middle(fist), fist])
-        wrist = root + (hand - root) * (1 - 0.052 * TALL / np.linalg.norm(hand - root))
-        goal = np.float32([NECK[0] + (side if hand[0] > NECK[0] else -side), NECK[1] - far_up])
-        way, new = (hand - root) / np.linalg.norm(hand - root), (goal - root) / np.linalg.norm(goal - root)
-        end = goal - new * np.linalg.norm(hand - wrist)
-        long = np.linalg.norm(end - root) / np.linalg.norm(wrist - root)
-        frame = lambda d: np.float32([[d[0], -d[1]], [d[1], d[0]]])    # columns: along the arm, across it
-        for stretch, start, at, keep in ((long, root, root, -1), (1, wrist, end, 1)):
-            m = frame(new) @ np.diag(np.float32([stretch, 1])) @ frame(way).T
-            rows, cols = np.mgrid[:H, :W]
-            along = (cols - wrist[0]) * way[0] + (rows - wrist[1]) * way[1]
-            half = np.float32(part)
-            half[(along * keep) < -2] = 0
-            half[..., :3] *= half[..., 3:] / 255
-            moved = cv2.warpAffine(half, np.float32(np.column_stack([m, at - m @ start])), (W, H), flags=cv2.INTER_LINEAR)
-            alpha = moved[..., 3:] / 255
-            old = np.float32(out)
-            whole = alpha + old[..., 3:] / 255 * (1 - alpha)
-            colour = (moved[..., :3] + old[..., :3] * old[..., 3:] / 255 * (1 - alpha)) / np.maximum(whole, 1e-4)
-            out = np.uint8(np.dstack([colour, whole * 255]).clip(0, 255))
-        grips.append([round(float(goal[0]), 1), round(float(goal[1]), 1)])
-    return out, sorted(grips)
-
-
 # ---- the heads ------------------------------------------------------------------------------------------------------
 
 def find_face(bgr, model):
@@ -524,7 +479,6 @@ def main():
     ap.add_argument("--head", type=float, default=0.31)
     ap.add_argument("--chin", type=float, default=0.07)
     ap.add_argument("--outfit", default="", help="a name for a second set of clothes, added to the doll in --to")
-    ap.add_argument("--reach", default="hang,slip", help="poses hanging by their hands: the arms are made long enough to pass the hair")
     ap.add_argument("--own-faces", action="store_true", help="with --outfit: use these faces, for example with makeup, only with this outfit")
     ap.add_argument("--skip", default="", help="names of faces to leave out")
     ap.add_argument("--face-model", default=str(Path.home() / ".video-editor/models/face_landmarker.task"))
@@ -580,12 +534,6 @@ def main():
         else:
             bodies["step"] = step
             walk = [walk[0], "step", walk[1], "step"]
-    grips = {}
-    for p in split(a.reach):
-        if p in bodies:
-            bodies[p], grips[p] = reach(bodies[p])
-            if not grips[p]:
-                sys.exit(f'The pose "{p}" has no hand above the collar: it needs one or both arms stretched up.')
     tag = a.outfit + "-" if a.outfit else ""
     for p, b in bodies.items():
         write(out / f"doll-{tag}{p}.png", b)
@@ -601,7 +549,7 @@ def main():
             up = np.isin(label, [i for i in range(1, len(stats)) if i not in trunk and stats[i][4] > 400 and stats[i][0] < NECK[0] and stats[i][1] < NECK[1] + 0.04 * TALL])
             if up.any():
                 break
-        raised = up.any() and not both and p not in grips
+        raised = up.any() and not both
         if raised:                                                  # nor the shoulder the arm hangs from
             hand[:, int(np.flatnonzero(up.any(axis=0))[-1]) + 12:] = 0
         if raised:
@@ -641,7 +589,7 @@ def main():
     if not heads:
         sys.exit("No faces left.")
     tilts = {p: tilt for p, (b, _) in bodies.items() if p in LEAN and (tilt := head_tilt(b))}
-    clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk, "grips": grips, "tilts": tilts,
+    clothes = {"poses": list(bodies), "hands": [p for p, (_, hand) in bodies.items() if hand is not None], "walk": walk, "tilts": tilts,
                "feet": {p: int(np.flatnonzero((b[..., 3] > 128).any(axis=1))[-1]) for p, (b, _) in bodies.items()}}
     if mine:
         clothes["ownFaces"] = True
@@ -658,7 +606,7 @@ def main():
     sheet = np.full((H // 2, small[0] * len(bodies), 3), (232, 183, 203), np.uint8)
     for i, (p, (b, hand)) in enumerate(bodies.items()):
         head = heads[shown[i % len(shown)]]
-        head = turned(head, HANG if p == "slip" else tilts.get(p, 0))
+        head = turned(head, tilts.get(p, 0))
         page = np.full((H, W, 3), (232, 183, 203), np.uint8)
         for layer in (outline(b[..., 3]), outline(head[..., 3]), b, head, hand):
             if layer is not None:

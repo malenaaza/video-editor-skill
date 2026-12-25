@@ -2,8 +2,8 @@
 
 Read this when the user wants a fast, funny Reel of themselves without filming, from a few pictures and one voice recording: "make a
 Reel with my 6 photos and my voice". It is about 20 seconds: a hook in huge letters, the pictures dropping in, a freeze with their name, a
-flight round a turning globe, a chat request and a call to action, and, if they like, themselves as a paper doll in a car, a lift, a video
-game and more (step 4). For a longer talk-over Reel with a sticker for each idea, use
+flight round a turning globe, a chat request and a call to action, and, if they like, themselves as a paper doll
+for a beauty channel (step 4). For a longer talk-over Reel with a sticker for each idea, use
 `references/cutout-presenter.md`.
 
 ## 1. The pictures
@@ -88,8 +88,8 @@ ffmpeg -i out/reel.mp4 -i audio.m4a -filter_complex "[0:v]format=yuv420p,setpara
 
 ## 4. The paper doll (optional)
 
-The user's real face, big, on a small drawn body: it walks in, drives a car, gets shut in a lift, walks a red carpet. It is plainly a
-cartoon, which is the joke. It needs a picture of a body **without a head**.
+The user's real face, big, on a small drawn body, for a beauty channel: it wakes up, does its skincare, tries products and clothes, walks a
+red carpet. It is plainly a cartoon, which is the joke. It needs a picture of a body **without a head**.
 
 **If they have no body picture, give them the prompt below in the same answer,** ready to copy, with the clothes filled in, and say where to
 paste it: Google Flow (https://labs.google/fx/tools/flow), which has free daily credits. Never only say that the body is missing, and don't
@@ -117,15 +117,12 @@ the reference, so the drawing stays the same. For the first one, use the prompt 
 | `--outfit` | [OUTFIT] | [BACKGROUND] | Good for |
 |---|---|---|---|
 | (the first) | green hoodie, light blue wide-leg jeans, white sneakers | light green | everyday, tutorials |
-| `work` | dark green turtleneck, cream wide-leg trousers, gold belt, black heels | light blue | advice, business |
+| `work` | dark green turtleneck, cream wide-leg trousers, gold belt, black heels | light blue | advice, work |
 | `dress` | elegant black high-neck dress, long sleeves, thin black belt with a gold buckle, black heels | light grey | red carpet, launches |
-| `spy` | the action prompt, with its own poses (Action scenes, below) | light green | helicopter, lasers, countdown |
 | `home` | cosy pink pyjamas with a high collar, fluffy white slippers | light green | "me at home", tired, Sunday |
-| `sport` | zipped-up burgundy track jacket with a high collar, black leggings, white trainers | light green | challenges, the video game |
+| `sport` | zipped-up burgundy track jacket with a high collar, black leggings, white trainers | light green | exercise, days at home |
 | `winter` | camel wool coat, thick red scarf wrapped high round the neck, black trousers, brown boots | light grey | winter, travel, Christmas |
 | `beauty` | white high-collar spa tunic, white trousers, white clogs | light blue | the dressing table, products |
-| `chef` | white chef's jacket with a high collar, striped apron, black trousers, black clogs | light blue | recipes, "the recipe for..." |
-| `detective` | beige trench coat with the collar up, black trousers, black boots | light green | mysteries, "I found out..." |
 | `party` | gold sequin high-neck top, black wide-leg trousers, black heels | light blue | New Year, celebrations |
 
 With white shoes or cream clothes, ask for a
@@ -137,23 +134,19 @@ plain light green or light blue background. After `prepare` (step 1), with the s
 
 `--skip` leaves out a face with a hand over the hair. Look at `paperdoll-check.png` with the user: the hair, the hands, the join under the chin
 (`--chin` moves the head down over the collar, `--head` sizes it) and the last pose, `step`, which is put together for the walk.
-The head stays straight, except in `point` and `slip` (hanging by one arm), where it leans away from the raised arm so the hair doesn't cover it.
+The head stays straight, except in `point`, where it leans away from the raised arm so the hair doesn't cover it.
 
 | Scene | The line | What happens |
 |---|---|---|
 | `walk` | Hello, or a point to explain | It walks in, then waves, points or puts its hands on its hips on the words you choose. As the last scene, `follow` (`big`, `small`, `handle`) asks people to follow in letters, after the last word: give it `"hold": 2.5`. `place` puts it at `home` (a desk with a laptop) or in the `street`, with a shop whose name is in `shop` (8 characters or fewer), and `"snow": true` |
-| `drive` | Two or three short points, then "until..." | Each point passes on a road sign at its word; the car brakes with a screech, and a word in a burst |
-| `lift` | Something there is no way out of | The doors close on a worried face with a ding and a thud; a shout and knocks come from inside |
 | `carpet` | News, a launch, a number reached | It walks the red carpet and waves to the flashes, with the title over it |
 | `tears` | Something that went wrong, told as a joke | It cries fountains from the `cry` word, the water rises and it floats in a rubber ring |
-| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish`, `spf`, `mascara`, `blush`, `micellar`, `cotton`; or video files (`final_v2.mp4`). With `sweep`, a big manual lands at that word and throws it all away (`book`: the word on the cover) |
+| `pile` | "And suddenly, 300 comments" | Short messages (14 characters or fewer), `heart` and `envelope` fall on it from the `start` word, up to the eyes; or beauty products with no brand: `lipstick`, `cream`, `perfume`, `serum`, `polish`, `spf`, `mascara`, `blush`, `micellar`, `cotton` |
 | `vanity` | An opinion on products, or two to four short points about beauty | It sits at a dressing table with a lit mirror; at each word a product jumps up with its text and a tick, a cross or a question mark |
-| `folders` | How you organise something: two to four places and what goes in each | Folders land on a desk in front of it; at its word each one opens and up to four things drop in (`clip`, `photo`, `logo`, `reel`, a product or a short text), each on its own word if you give one; with `"out": true` they jump out |
-| `game` | Two to four steps or tips | It jumps over each one at its word and wins a coin; `title` ends the level at the `at` word |
 | `change` | "Me at work, me at home" | It spins at the `at` word into the other clothes, each with its label |
 | `bed` | The start or the end of a day, a "get ready with me" | With `alarm`, it pops up from under the duvet while the clock rings, with a `title` if you like. With `off`, it is night: after that word the lamp goes out, it slides down and a sleep mask covers its eyes; `follow` (`big`, `handle`) asks people to follow, with `"hold": 3`. Wear `home` pyjamas, not the towel (the mask goes where the eyes of the doll's own faces are) |
 
-The words need room: 1 s or more between the obstacles of `game`, and about 2 s after the `cry` word (raise `hold`, the seconds a scene stays
+The words need room: about 2 s after the `cry` word (raise `hold`, the seconds a scene stays
 after the voice, if the script says there is too little).
 
 **Other clothes.** For each other body sheet from the list above, run the same command with it and a name:
@@ -181,30 +174,6 @@ every expression of that outfit. Give two prompts: the body (`robe`: thick white
 their own photo (same face, skin and light; all the hair inside a white towel turban, ears visible, the whole towel in the picture). Check that it is still their face. A tall
 towel leaves the picture: lower `--head` until the warning goes (about 0.285). Clothes and the wall must be off the cut-out before `paperdoll.py`, and the towel whole on both sides, with no bits of neck
 beside the chin. When the inside of an open collar comes out grey, paint it in the colour of the drawn hands.
-
-### Action scenes, like in a spy film
-
-| Scene | The line | What happens |
-|---|---|---|
-| `fuse` | The opening: "Your mission today..." | A spark burns along a fuse under quick glimpses of the faces, and `title` explodes at the `at` word, with a hiss and a soft boom. It uses the photos, so it works without a doll |
-| `helicopter` | Something you hold on for | It hangs from a helicopter over a city; at the `slip` word a hand lets go, with a `shout`, and it holds on again. The rotor sounds quietly under the voice |
-| `lasers` | Something done without being noticed | It comes down on a cable between laser beams and stops just above the floor at the `stop` word |
-| `countdown` | A deadline, or a choice between two things | The timer runs down, and at the `cut` word the scissors cut the first of the two `wires`: 00:01 |
-| `mask` | "Who did it? ...", an answer nobody expects | At the `pull` word its face stretches off like a rubber mask, with another of the user's own faces under it |
-
-`helicopter` needs an outfit with the poses `hang` and `slip`, and `lasers` looks best with `star`. This prompt was used in Google Flow with
-the first body sheet as the reference; it often takes two or three tries, so ask for a few and use the one with loose legs and closed hands:
-
-> Same headless paper doll body and same illustration style as the reference image, with a new outfit: fitted black tactical jacket with a
-> high collar, black trousers, black gloves, black boots, a thin black harness with a silver buckle. No head and no neck skin, just the top
-> of the collar. One sheet with 6 full-body poses of exactly the same body and outfit, seen from the front, well separated, in 2 rows of 3:
-> 1 standing with arms at the sides, 2 hanging from above with both arms stretched straight up in a very wide V, hands closed as if gripping
-> a bar, legs dangling, 3 hanging from one hand, that arm stretched up and far out to the side, the other arm loose, legs kicking, 4 floating
-> like a star, arms and legs spread wide, 5 running to the right with a very long step, 6 crouching with one knee on the floor and one hand
-> touching the floor. Do not draw any bar, rope or background objects. Plain light green background, no text, no shadows.
-
-Add it with `--outfit spy --poses stand,hang,slip,star,run,crouch`. The arms of `hang` and `slip` are made longer, so the hands show above
-the hair. Make it a spy film of their own: no film's name, logo or music. The countdown is a timer with wires, not a bomb: keep it a joke.
 
 Use one or two in a Reel. Take only the idea from another creator's video, never their jokes, set or exact scenes. The flashes on the
 carpet are small and soft on purpose (strong full-screen flashing can hurt people with photosensitive epilepsy): don't make them stronger.
