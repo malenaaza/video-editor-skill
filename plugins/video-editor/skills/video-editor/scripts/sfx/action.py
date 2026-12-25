@@ -13,6 +13,9 @@
   doors        lift doors sliding for that long, then the thud as they meet (0.4 s more)
   descent      the lift going down for that long, with knocks from inside
   water        a shower, or coffee pouring, for that long
+  wind         wind that rises and falls for that long
+  fire         a wood fire crackling for that long
+  thump        a heap of snow landing, for that long
   chime        one stroke of a big clock, ringing for that long
   fireworks    bangs and crackles for that long, each when photoreel.py draws a firework
 
@@ -250,9 +253,43 @@ def fireworks(seconds, rate=48000):
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
+def wind(seconds, rate=48000):
+    """A soft howl that wanders up and down."""
+    n, rng = int(seconds * rate), np.random.default_rng(41)
+    t = np.arange(n) / rate
+    gust = 0.5 + 0.5 * np.sin(2 * np.pi * 0.37 * t + 0.8) * np.sin(2 * np.pi * 0.13 * t + 1.9)
+    low, high = band(rng.standard_normal(n), 200, 520, rate), band(rng.standard_normal(n), 520, 1100, rate)
+    out = low * (1 - 0.6 * gust) + 0.8 * high * gust + 0.12 * band(rng.standard_normal(n), 1800, 6000, rate)
+    out *= (0.6 + 0.4 * gust) * np.interp(t, [0, min(0.3, seconds / 3), max(seconds - 0.25, seconds / 2), seconds], [0, 1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
+def fire(seconds, rate=48000):
+    """A low rustle with snaps of wood, some of them loud."""
+    n, rng = int(seconds * rate), np.random.default_rng(43)
+    t = np.arange(n) / rate
+    out = 0.07 * band(rng.standard_normal(n), 180, 1200, rate) * (0.8 + 0.2 * np.sin(2 * np.pi * 1.7 * t))
+    for at in np.cumsum(rng.exponential(1 / 14, int(seconds * 40) + 8)):                            # about 14 snaps a second
+        i, size = int(at * rate), int(rate * rng.uniform(0.003, 0.014))
+        if i + size >= n:
+            break
+        out[i:i + size] += (0.8 if rng.random() < 0.12 else rng.uniform(0.08, 0.3)) * rng.standard_normal(size) * np.exp(-6 * np.arange(size) / size)
+    out *= np.interp(t, [0, min(0.2, seconds / 3), max(seconds - 0.25, seconds / 2), seconds], [0, 1, 1, 0])
+    return np.clip(out / (np.percentile(np.abs(out), 99.95) + 1e-9), -1, 1) * 0.9
+
+
+def thump(seconds, rate=48000):
+    """Something soft and heavy: a low knock and a puff."""
+    n, rng = int(seconds * rate), np.random.default_rng(47)
+    u = np.arange(n) / rate
+    out = 0.8 * np.sin(2 * np.pi * (130 * u + 3.2 * (1 - np.exp(-u / 0.03)))) * np.exp(-u / 0.09) + 0.4 * band(rng.standard_normal(n), 250, 2200, rate) * np.exp(-u / 0.1)
+    out *= np.minimum(u / 0.002, 1) * np.interp(u, [0, seconds * 0.7, seconds], [1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
 SOUNDS = {"helicopter": helicopter, "fuse": fuse, "lasers": lasers, "ticking": ticking, "rubber": rubber,
           "car": car, "screech": screech, "ding": ding, "doors": doors, "descent": descent, "water": water,
-          "chime": chime, "fireworks": fireworks}
+          "chime": chime, "fireworks": fireworks, "wind": wind, "fire": fire, "thump": thump}
 
 
 def write(path, name, seconds):

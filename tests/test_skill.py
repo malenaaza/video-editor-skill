@@ -4779,7 +4779,8 @@ class SkillTest(unittest.TestCase):
         self.assertEqual([q[:2] for q in driving], [("car:3.00", 0.0), ("screech:0.55", 3.0)])               # the engine stops when it brakes
         self.assertLess({"ding:1.00", "doors:0.85", "descent:3.15"}, set(names(kind="lift", close="three", shout="HELP")))    # shut at 2.85 of 6
         self.assertIn("rubber:0.42", names(kind="mask", pull="two", under="happy"))
-        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0), ("water", 2.0), ("chime", 2.0), ("fireworks", 2.0)):
+        for name, long in (("lasers", 2.0), ("ticking", 2.0), ("rubber", 2.6), ("car", 2.0), ("screech", 2.0), ("ding", 2.0), ("doors", 2.4), ("descent", 2.0), ("water", 2.0), ("chime", 2.0), ("fireworks", 2.0),
+                           ("wind", 2.0), ("fire", 2.0), ("thump", 2.0)):
             script("sfx/action.py", name, "--seconds", "2", "--out", f"{name}.wav", cwd=self.dir)
             self.assertAlmostEqual(probe_audio(self.dir / f"{name}.wav")[2], long, places=2)
         lasers = props(kind="lasers", outfit="spy", stop="three", faces=["calm"])
@@ -4972,6 +4973,55 @@ class SkillTest(unittest.TestCase):
                                ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B"}], "stop": "two", "result": "C"}, "one option"),
                                ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B", "look": "plain"}], "stop": "two", "result": "A"}, "own-faces"),
                                ({"kind": "grapes", "start": "four", "twelve": "one"}, 'after "start"')):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
+
+    def test_99d9_paper_doll_cabin_and_beauty_shop_scenes_follow_the_words(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm"], "poses": ["stand"], "hands": [], "walk": ["stand"], "outfits": {}}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def both(**scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, {"names": [], "doll": doll}, {"language": "es"}, "Scene 1")
+
+        def props(**scene):
+            return both(**scene)[0]
+        cabin, sounds = both(kind="cabin", fall="four", name="N")
+        self.assertEqual((cabin["fall"], cabin["name"]), (4.0, "N"))
+        self.assertIn(("thump:0.60", 4.0, 0.4), sounds)
+        self.assertIsNone(props(kind="cabin")["fall"])
+        self.assertIn(("fire:7.00", 1.0, 0.2), both(kind="fireplace", light="two")[1])                      # from the word to the end
+        ice = props(kind="frozen", freeze="two", thaw="four", item="cream")
+        self.assertEqual((ice["freeze"], ice["thaw"], ice["item"]), (1.0, 4.0, "cream"))
+        man = props(kind="snowman", parts=[{"what": "nose", "say": "this"}, {"what": "lips", "say": "this"}])
+        self.assertEqual([(q["what"], q["at"]) for q in man["parts"]], [("nose", 2.0), ("lips", 3.0)])
+        self.assertEqual(props(kind="sled", crash="four")["crash"], 4.0)
+        self.assertEqual(props(kind="snowedin", open="two")["open"], 1.0)
+        shop = props(kind="storefront", name="SHOP", open="two")
+        self.assertEqual((shop["name"], shop["open"]), ("SHOP", 1.0))
+        arm = props(kind="swatches", shades=[{"text": "A", "color": "#c8102e", "say": "this"}, {"text": "B", "color": "#c08070", "say": "this"}], at="four", pick="B")
+        self.assertEqual((arm["pick"], arm["at"], [q["at"] for q in arm["shades"]]), (1, 4.0, [2.0, 3.0]))
+        self.assertEqual(props(kind="perfumes", sprays=["one", "this", "this"])["sprays"], [0.0, 2.0, 3.0])
+        bill, sounds = both(kind="receipt", items=[{"text": "A", "price": 25, "say": "one"}], at="four", total=25)
+        self.assertEqual((bill["items"][0]["price"], bill["total"], bill["at"]), ("25", "25", 4.0))
+        self.assertIn("cash", [q[0] for q in sounds])
+        self.assertEqual([q["at"] for q in props(kind="bags", bags=[{"text": "A", "say": "one"}, {"text": "B", "say": "two"}])["bags"]], [0.0, 1.0])
+        self.assertEqual(props(kind="soldout", item="lipstick", gone="four", title="T")["gone"], 4.0)
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for kind in "cabin fireplace frozen snowman sled snowedin storefront swatches perfumes receipt bags soldout".split():
+            self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
+        for part in photoreel.SNOWMAN:
+            self.assertIn(f'{{part("{part}"', drawn)
+        for scene, message in (({"kind": "frozen", "freeze": "four", "thaw": "two", "item": "cream"}, 'after "freeze"'),
+                               ({"kind": "snowman", "parts": [{"what": "wig", "say": "one"}]}, "body, head"),
+                               ({"kind": "snowman", "parts": [{"what": "nose", "say": "one"}, {"what": "head", "say": "two"}]}, "before the nose"),
+                               ({"kind": "swatches", "shades": [{"text": "A", "color": "red", "say": "one"}]}, "#c8102e"),
+                               ({"kind": "swatches", "shades": [{"text": "A", "color": "#c8102e", "say": "one"}], "at": "two", "pick": "B"}, "one shade"),
+                               ({"kind": "perfumes", "sprays": ["one"]}, "2 to 5"),
+                               ({"kind": "receipt", "items": [{"text": "A", "say": "four"}], "at": "one", "total": 1}, "after the last item"),
+                               ({"kind": "soldout", "item": "soap", "gone": "two", "title": "T"}, "lipstick")):
             with self.assertRaises(SystemExit) as c:
                 props(**scene)
             self.assertIn(message, str(c.exception))

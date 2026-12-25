@@ -249,6 +249,33 @@ skin unless the user does. In `live`, use made-up names, not those of real follo
 
 Offer the dressiest outfit with its makeup for the first two. If there is none, give a prompt for a party outfit straight away (see the list of outfits).
 
+### A cabin in the snow
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `cabin` | Arriving, holidays | It stands by the cabin (`name` is on the sign); at `fall` (optional) the snow on the roof buries it up to the neck |
+| `fireplace` | Getting cosy | A cold blue room with a window on the snow, until `light` |
+| `frozen` | Skin in winter, creams | It shivers, a block of ice closes at `freeze`, and at `thaw` (optional) the `item` breaks it |
+| `snowman` | Makeup jokes | `parts` drop into place at their words: eyes, nose, lips, blush, arms, scarf, hat, and also body and head |
+| `sled` | Things going too fast | Down the hill, and at `crash` (optional) head first into the snow |
+| `snowedin` | "I'm not going out today" | The door opens at `open` on a wall of snow |
+
+Offer a coat for the scenes outside and pyjamas or a tracksuit for those inside.
+
+### At the beauty shop
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `storefront` | The start of a shopping story | The doors open at `open` and the light pulls it in |
+| `swatches` | Comparing lipsticks | Up to five `shades` with their `color` are painted on an arm (`skin` is its colour); `pick` wins at `at` |
+| `perfumes` | "One more" | A cloud that grows with each of `sprays` |
+| `receipt` | What it all cost | Up to six `items` with a `price`, and the `total` at `at` |
+| `bags` | Hauls | Up to seven `bags` land around it |
+| `soldout` | The one you wanted | At `gone` somebody's hand takes the last `item`, and `title` stays on the shelf |
+
+The name of the shop is written in plain letters: never copy a brand's logo or its stores. The prices, the shades and their names must be real, and add
+up to the total. If the shop or a brand paid for the video or gave the products, the user has to say so (Instagram's paid partnership label).
+
 ### Action scenes, like in a spy film
 
 | Scene | The line | What happens |

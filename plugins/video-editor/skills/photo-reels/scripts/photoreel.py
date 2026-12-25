@@ -148,6 +148,31 @@ bounce from `block`. "balance": `winner` goes down at `at`. "podium": third, sec
 "wheel": two to six options; `look` and `outfit` are what it wears once the wheel stops on `result`. "live": up to five questions. "grapes": a grape for each
 of twelve strokes between `start` and `twelve`: leave 3 s or more. "newyear": the year turns over at `at`. "resolutions": up to five, `mark` as in "magnifier".
 
+A cabin in the snow:
+
+     {"kind": "cabin", "outfit": "winter", "says": "...", "name": "MI CABAÑA", "fall": "word", "title": "¡PLOF!", "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "fireplace", "outfit": "home", "says": "...", "light": "word", "title": "MODO CABAÑA", "faces": ["worried", {"face": "smiling", "say": "word"}]},
+     {"kind": "frozen", "outfit": "winter", "says": "...", "freeze": "word", "thaw": "word", "item": "cream", "title": "CREMA RICA", "faces": ["worried", {"face": "laughing", "say": "word"}]},
+     {"kind": "snowman", "outfit": "winter", "says": "...", "parts": [{"what": "nose", "say": "word"}, {"what": "lips", "say": "word"}], "title": "¡GUAPA!", "faces": ["smiling"]},
+     {"kind": "sled", "outfit": "winter", "says": "...", "crash": "word", "title": "¡PUM!", "faces": ["laughing", {"face": "surprised", "say": "word"}]},
+     {"kind": "snowedin", "outfit": "home", "says": "...", "open": "word", "title": "HOY NO SALGO", "faces": ["smiling", {"face": "surprised", "say": "word"}]}
+
+"cabin": at `fall` (optional) the snow on the roof comes down on it. "fireplace": cold and blue until `light`. "frozen": a block of ice from `freeze`; at `thaw`
+(optional) the `item` breaks it. "snowman": `parts` are body, head, eyes, nose, lips, blush, arms, scarf and hat; a body and a head you don't name are there from
+the start. "sled": without `crash` it goes on to the end. "snowedin": the door opens at `open` on a wall of snow.
+
+Shopping for beauty (the name of the shop is yours to write):
+
+     {"kind": "storefront", "says": "...", "name": "LA TIENDA", "open": "word", "title": "SOLO MIRO", "faces": ["smiling", {"face": "surprised", "say": "word"}]},
+     {"kind": "swatches", "says": "...", "shades": [{"text": "ROJO", "color": "#c8102e", "say": "word"}, {"text": "NUDE", "color": "#c08070", "say": "word"}], "at": "word", "pick": "ROJO", "title": "¡ESTE!", "faces": ["smiling"]},
+     {"kind": "perfumes", "says": "...", "sprays": ["word", "word", "word"], "title": "¡COF, COF!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
+     {"kind": "receipt", "says": "...", "name": "LA TIENDA", "items": [{"text": "LABIAL", "price": "25 €", "say": "word"}], "at": "word", "label": "TOTAL", "total": "25 €", "title": "optional", "faces": ["worried"]},
+     {"kind": "bags", "says": "...", "bags": [{"text": "LABIAL", "say": "word"}, {"text": "SÉRUM", "say": "word"}], "title": "SOLO ERA UN LABIAL", "faces": ["laughing"]},
+     {"kind": "soldout", "says": "...", "item": "lipstick", "label": "¡EL ÚLTIMO!", "gone": "word", "title": "AGOTADO", "faces": ["smiling", {"face": "surprised", "say": "word"}]}
+
+"storefront": the doors open at `open` and the light pulls it in. "swatches": up to five shades on the arm; `at` and `pick` (optional) choose one, and `skin` is the
+colour of the arm. "perfumes": two to five sprays. "receipt": up to six items, and the total at `at`. "bags": up to seven. "soldout": a hand takes it at `gone`.
+
      {"kind": "helicopter", "outfit": "spy", "says": "...", "slip": "word", "shout": "¡AAAH!", "faces": ["talking", {"face": "surprised", "say": "word"}]},
      {"kind": "lasers", "outfit": "spy", "says": "...", "stop": "word", "title": "¡SHHH!", "faces": ["smiling", {"face": "worried", "say": "word"}]},
      {"kind": "countdown", "says": "...", "seconds": 59, "cut": "word", "wires": ["HOY", "MAÑANA"], "win": "¡PUBLICADO!",
@@ -190,18 +215,22 @@ HOLD = {"hook": 0.3, "photos": 0.4, "freeze": 1.0, "globe": 2.1, "chat": 0.4, "c
         "change": 0.9, "bed": 0.6, "shower": 1.0, "call": 1.4, "fitting": 0.9, "shop": 1.2, "unboxing": 1.3, "split": 1.4,
         "coffee": 1.0, "treadmill": 0.9, "dinner": 1.4, "sofa": 1.2, "timeline": 1.2, "prompt": 1.6, "takes": 1.2, "rendering": 1.3, "crash": 1.3, "grade": 1.4,
         "greenscreen": 1.0, "nocamera": 1.6, "client": 1.1, "viral": 1.6, "facemask": 1.2, "routine": 1.1, "shield": 1.4, "balance": 1.5, "podium": 1.5,
-        "magnifier": 1.1, "expired": 1.4, "suitcase": 1.4, "wheel": 1.6, "live": 1.1, "grapes": 2.2, "newyear": 2.2, "resolutions": 1.1, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
+        "magnifier": 1.1, "expired": 1.4, "suitcase": 1.4, "wheel": 1.6, "live": 1.1, "grapes": 2.2, "newyear": 2.2, "resolutions": 1.1,
+        "cabin": 1.5, "fireplace": 1.5, "frozen": 1.4, "snowman": 1.4, "sled": 1.5, "snowedin": 1.5, "storefront": 1.9, "swatches": 1.2, "perfumes": 1.5, "receipt": 1.6,
+        "bags": 1.5, "soldout": 1.6, "helicopter": 1.6, "lasers": 1.4, "mask": 1.3, "countdown": 1.4, "fuse": 1.0}
 KINDS = tuple(HOLD)
 THINGS = ("clip", "photo", "logo", "reel")                                            # for the folders, drawn there too
 PLACES = ("home", "street")                                                            # for the walk, drawn there too
 BACKDROPS = ("paris", "beach", "moon", "city")                                          # for the green screen, drawn there too
+SNOWMAN = ("body", "head", "eyes", "nose", "lips", "blush", "arms", "scarf", "hat")
 PRODUCTS = ("lipstick", "cream", "perfume", "serum", "polish", "spf", "mascara", "blush", "micellar", "cotton")                       # drawn in PhotoReel.tsx
 DOLL = {"walk": "stand", "drive": "stand", "lift": "stand", "carpet": "wave", "tears": "stand", "pile": "stand", "vanity": "stand", "folders": "stand", "game": "stand",
         "change": "stand", "bed": "stand", "shower": "stand", "call": "stand", "fitting": "stand", "shop": "stand", "unboxing": "stand", "split": "stand",
         "coffee": "stand", "treadmill": "stand", "dinner": "stand", "sofa": "stand", "timeline": "stand", "prompt": "stand", "takes": "stand", "rendering": "stand",
         "crash": "stand", "grade": "stand", "greenscreen": "stand", "nocamera": "stand", "client": "stand", "viral": "stand", "facemask": "stand", "routine": "stand",
         "shield": "stand", "balance": "stand", "podium": "stand", "magnifier": "stand", "expired": "stand", "suitcase": "stand", "wheel": "stand", "live": "stand", "grapes": "stand",
-        "newyear": "stand", "resolutions": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
+        "newyear": "stand", "resolutions": "stand", "cabin": "stand", "fireplace": "stand", "frozen": "stand", "snowman": "stand", "sled": "stand", "snowedin": "stand",
+        "storefront": "stand", "swatches": "stand", "perfumes": "stand", "receipt": "stand", "bags": "stand", "soldout": "stand", "helicopter": "hang", "lasers": "star", "mask": "stand", "countdown": "stand"}      # the scenes of the paper doll, and their usual pose
 
 
 # ---- the photos -----------------------------------------------------------------------------------------------------
@@ -574,7 +603,7 @@ def scene_props(scene, placed, assets, spec, where):
         listed, times = need(key), []
         if not least <= len(listed) <= most:
             sys.exit(f'{where}: "{key}" takes {least} to {most}.')
-        for q in listed:
+        for q in ({"say": x} if isinstance(x, str) and key == "sprays" else x for x in listed):
             if not isinstance(q, dict) or not q.get("say"):
                 sys.exit(f'{where}: each of "{key}" needs its word, "say".')
             times.append(round(moment([w for w in words if not times or w[1] > times[-1]], q["say"], where), 3))
@@ -1007,6 +1036,86 @@ def scene_props(scene, placed, assets, spec, where):
         out["title"], found = need("title"), in_order("points", 5)
         out["points"] = [{"text": q["text"], "mark": marked(q), "at": at, "until": round(min(at + 0.75, found[i + 1][1] - 0.15 if i + 1 < len(found) else b), 3)} for i, (q, at) in enumerate(found)]
         sfx += [("pop", q["until"] + 0.03, 0.42) for q in out["points"]]
+    elif kind == "cabin":
+        out["fall"], out["title"], out["name"] = round(moment(words, scene["fall"], where), 3) if scene.get("fall") else None, scene.get("title", ""), scene.get("name", "")
+        sfx += [(f"wind:{b - a:.2f}", a, 0.1)]
+        if out["fall"] is not None:
+            room_after(out["fall"], 1.2, "the snow falls")
+            sfx += [("whoosh-soft", out["fall"] - 0.15, 0.4), ("thump:0.60", out["fall"], 0.4)]
+    elif kind == "fireplace":
+        out["light"], out["title"] = round(moment(words, need("light"), where), 3), scene.get("title", "")
+        room_after(out["light"], 1.2, "the fire is lit")
+        sfx += [("whoosh-soft", out["light"], 0.4), (f"fire:{b - out['light']:.2f}", out["light"], 0.2)] + ([(f"wind:{out['light'] - a:.2f}", a, 0.09)] if out["light"] - a > 0.3 else [])
+    elif kind == "frozen":
+        out["freeze"], out["thaw"], out["title"] = round(moment(words, need("freeze"), where), 3), round(moment(words, scene["thaw"], where), 3) if scene.get("thaw") else None, scene.get("title", "")
+        sfx += [(f"wind:{(out['thaw'] or b) - a:.2f}", a, 0.12), ("ding:1.00", out["freeze"] + 0.15, 0.1), ("sparkle", out["freeze"] + 0.1, 0.35)]
+        if out["thaw"] is not None:
+            if out["thaw"] < out["freeze"] + 0.4:
+                sys.exit(f'{where}: "thaw" comes after "freeze".')
+            out["item"] = product(scene)
+            room_after(out["thaw"], 1.1, "the ice breaks")
+            sfx += [("thump:0.60", out["thaw"], 0.3), ("sparkle", out["thaw"] + 0.1, 0.42)]
+    elif kind == "snowman":
+        found = in_order("parts", 9)
+        named = [q.get("what") for q, _ in found]
+        if set(named) - set(SNOWMAN) or len(set(named)) < len(named):
+            sys.exit(f'{where}: "what" is one of {", ".join(SNOWMAN)}, once each.')
+        out["parts"], out["title"] = [{"what": q["what"], "at": at} for q, at in found], scene.get("title", "")
+        for first, rest in (("body", ("head", "arms", "scarf")), ("head", ("eyes", "nose", "lips", "blush", "hat", "scarf"))):
+            early = [q for q in rest if first in named and q in named[:named.index(first)]]
+            if early:
+                sys.exit(f'{where}: the {first} of the snowman comes before the {early[0]}.')
+        if "body" in named and "head" not in named:
+            sys.exit(f'{where}: with a "body" in `parts`, name the "head" too.')
+        sfx += [("thump:0.60" if q["what"] in ("body", "head") else "pop", q["at"] + 0.24, 0.34 if q["what"] in ("body", "head") else 0.42) for q in out["parts"]] + [("sparkle", out["parts"][-1]["at"] + 0.3, 0.4)]
+    elif kind == "sled":
+        out["crash"], out["title"] = round(moment(words, scene["crash"], where), 3) if scene.get("crash") else None, scene.get("title", "")
+        sfx += [(f"wind:{max(0.3, (out['crash'] or b) - a):.2f}", a, 0.24)]
+        if out["crash"] is not None:
+            room_after(out["crash"], 1.3, "the crash")
+            sfx += [("thump:0.60", out["crash"], 0.5), ("pop", out["crash"] + 0.18, 0.36)]
+    elif kind == "snowedin":
+        out["open"], out["title"] = round(moment(words, need("open"), where), 3), scene.get("title", "")
+        room_after(out["open"], 1.3, "the door opens")
+        sfx += [("doors:0.30", out["open"], 0.22), ("thump:0.60", out["open"] + 0.25, 0.4)]
+    elif kind == "storefront":
+        out["name"], out["open"], out["title"] = need("name"), round(moment(words, need("open"), where), 3), scene.get("title", "")
+        room_after(out["open"], 1.7, "the doors open")
+        sfx += [("whoosh-soft", out["open"], 0.36), ("ding:1.00", out["open"] + 0.1, 0.14), ("whoosh", out["open"] + 0.4, 0.4), ("sparkle", out["open"] + 0.95, 0.42)]
+    elif kind == "swatches":
+        out["shades"] = [{"text": q.get("text", ""), "color": q.get("color", ""), "at": at} for q, at in in_order("shades", 5)]
+        out["skin"], out["title"] = scene.get("skin", "#e9b58f"), scene.get("title", "")
+        for colour in [out["skin"]] + [q["color"] for q in out["shades"]]:
+            if not re.fullmatch(r"#[0-9a-fA-F]{6}", colour):
+                sys.exit(f'{where}: a "color" is written like "#c8102e".')
+        out["at"], out["pick"] = None, 0
+        if scene.get("at"):
+            names_ = [q["text"] for q in out["shades"]]
+            if scene.get("pick") not in names_:
+                sys.exit(f'{where}: "pick" is the text of one shade: {", ".join(names_)}.')
+            out["at"], out["pick"] = round(moment(words, scene["at"], where), 3), names_.index(scene["pick"])
+            sfx += [("sparkle", out["at"], 0.42), ("pop", out["at"] + 0.05, 0.36)]
+        elif out["title"]:
+            sys.exit(f'{where}: "title" is shown when a shade is chosen: say when with "at".')
+        sfx += [("whoosh-soft", q["at"] + 0.1, 0.34) for q in out["shades"]]
+    elif kind == "perfumes":
+        out["sprays"], out["title"] = [at for _, at in in_order("sprays", 5, 2)], scene.get("title", "")
+        room_after(out["sprays"][-1], 1.0, "the last spray")
+        sfx += [("whoosh-soft", at + 0.05, 0.42) for at in out["sprays"]]
+    elif kind == "receipt":
+        out["items"] = [{"text": q.get("text", ""), "price": str(q.get("price", "")), "at": at} for q, at in in_order("items", 6)]
+        out["at"], out["total"], out["label"], out["name"], out["title"] = round(moment(words, need("at"), where), 3), str(need("total")), scene.get("label", "TOTAL"), scene.get("name", ""), scene.get("title", "")
+        if out["at"] <= out["items"][-1]["at"]:
+            sys.exit(f'{where}: the total ("at") comes after the last item.')
+        room_after(out["at"], 1.2, "the total")
+        sfx += [("pop-soft", q["at"] + 0.05, 0.42) for q in out["items"]] + [("cash", out["at"] + 0.15, 0.36)]
+    elif kind == "bags":
+        out["bags"], out["title"] = [{"text": q.get("text", ""), "at": at} for q, at in in_order("bags", 7)], scene.get("title", "")
+        sfx += [("thump:0.60", q["at"] + 0.28, 0.32) for q in out["bags"]] + [("sparkle", out["bags"][-1]["at"] + 0.35, 0.4)]
+    elif kind == "soldout":
+        out["item"], out["gone"], out["title"], out["label"] = product(scene), round(moment(words, need("gone"), where), 3), need("title"), scene.get("label", "")
+        room_after(out["gone"], 1.3, "it is taken")
+        sfx += [("sparkle", a + 0.2, 0.3), ("whoosh", out["gone"] + 0.2, 0.45), ("thump:0.60", out["gone"] + 0.45, 0.36)]
     elif kind == "helicopter":
         grips = wearing(worn[0]).get("grips", {})
         if len(grips.get("hang", [])) != 2 or (scene.get("slip") and not grips.get("slip")):

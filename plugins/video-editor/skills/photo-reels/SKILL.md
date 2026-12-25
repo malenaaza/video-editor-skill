@@ -55,6 +55,8 @@ Show this when the user asks what you can do, in their language:
 - **Its life as a video editor:** a timeline that gets shorter · a request to Claude that orders the clips · take 27 · an export stuck at 99 % · a crash without saving · raw against edited · a green screen · no camera, just pictures and a voice · a client's changes · going viral
 - **More beauty:** a face mask · a routine in order · sun cream as a shield · two products on the scales · a podium · a magnifying glass on a label · old products in the bin · a suitcase · a wheel that picks the makeup · a live video
 - **New Year's Eve:** twelve grapes · the year turning over with a toast · resolutions
+- **A cabin in the snow:** snow off the roof · a fire that warms the room · frozen in a block of ice · a snowman · a sledge · snowed in
+- **At the beauty shop:** "only looking" · shades on the arm · too many perfumes · the receipt · the bags · sold out
 - **You in a spy film:** hanging from a helicopter · coming down between lasers · cutting the wire at 00:01 · pulling off a mask · a burning fuse that explodes into your title
 - **You as a cut-out presenter:** a sticker or card for each idea, a checklist, a chat, things circling you or you circling a globe
 - **The prompts** to make your expressions and the doll's body in an image generator, if you only have one or two photos

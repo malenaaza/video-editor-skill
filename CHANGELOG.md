@@ -11,7 +11,13 @@ What each update of the video-editor skill brings. Newest first.
   close (`suitcase`), a wheel that picks the look and changes the makeup (`wheel`) and a live video with questions (`live`).
 - **Three scenes for New Year's Eve:** the twelve grapes with the twelve strokes (`grapes`), the year turning over with a toast and fireworks
   (`newyear`), and the list of resolutions, with the ones that will not last crossed out (`resolutions`).
-- **Two new sounds,** the stroke of a big clock (`chime`) and fireworks (`fireworks`), with a bang for each one on screen.
+- **Six scenes in a mountain cabin with snow:** the snow on the roof that comes down on it (`cabin`), a cold room until the fire is lit (`fireplace`), a
+  block of ice that a cream breaks (`frozen`), a snowman with lipstick (`snowman`), a sledge and a pile of snow (`sled`), and a door that opens on a
+  wall of snow (`snowedin`).
+- **Six scenes at a beauty shop,** with the name you write: "I'm only looking" (`storefront`), shades of lipstick on the arm (`swatches`), one perfume too
+  many (`perfumes`), the receipt (`receipt`), the bags (`bags`) and the last one on the shelf (`soldout`).
+- **Five new sounds:** the stroke of a big clock (`chime`), fireworks with a bang for each one on screen (`fireworks`), wind (`wind`), a wood fire (`fire`)
+  and a heap of snow landing (`thump`).
 
 ## 2026-12-25 · version 2.42.0
 
