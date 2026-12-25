@@ -2,6 +2,16 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-25 · version 2.43.0
+
+### Added
+- **Ten more beauty scenes for the paper doll:** a face mask with cucumber until the doorbell rings (`facemask`), the order of a routine, step by step
+  (`routine`), sun cream that sends the sun's rays back (`shield`), two products on the scales (`balance`), a podium for your three favourites
+  (`podium`), a magnifying glass that marks what is on a label (`magnifier`), the drawer of out-of-date products (`expired`), a suitcase that will not
+  close (`suitcase`), a wheel that picks the look and changes the makeup (`wheel`) and a live video with questions (`live`).
+- **Three scenes for New Year's Eve:** the twelve grapes with the twelve strokes (`grapes`), the year turning over with a toast and fireworks
+  (`newyear`), and the list of resolutions, with the ones that will not last crossed out (`resolutions`).
+
 ## 2026-12-25 · version 2.42.0
 
 ### Added

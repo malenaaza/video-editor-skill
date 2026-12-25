@@ -221,6 +221,34 @@ Ten scenes for accounts about editing, AI tools or making content. As before, th
 
 The numbers of `viral` and the lengths of `timeline` are read as true: use the user's real ones, or make it plain that it is a joke or a dream.
 
+### More beauty
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `facemask` | A quiet moment, or its end | A sheet mask and cucumber; at `ring` (optional) the slices fly off and `shout` appears |
+| `routine` | The order of the products | Two to five `steps`, one on top of the other at each word; `night` changes the sun for the moon |
+| `shield` | Sun cream, protection | The sun shoots rays, and from `block` they bounce off |
+| `balance` | Dear or cheap, this or that | `left` and `right` with a `text` and a `price`; at `at` the `winner` goes down with a crown |
+| `podium` | Favourites, a top three | `places` in the order they are said: third, second, first |
+| `magnifier` | Reading a label, what to look for | A glass goes down up to five `points` and gives each a tick, a cross or a question mark |
+| `expired` | Clearing out | The drawer opens at `open`, and up to four `items` come out with their date (`text`) and go in the bin. Leave 0.85 s or more for each |
+| `suitcase` | Trips, minis, "just the basics" | Up to eight `items`; it jumps on the lid at `close`, and at `burst` (optional) everything flies out |
+| `wheel` | A choice, three looks | It stops on `result` at `stop`. `look` gives the face of an outfit with its own makeup, `outfit` changes the clothes |
+| `live` | Questions from followers | Up to five `questions` with a `name`, hearts, and the people watching from `start` to `end` |
+
+Prices, ingredients and favourites are read as true: ask the user for the real ones and never make them up. Do not say what an ingredient does to the
+skin unless the user does. In `live`, use made-up names, not those of real followers, and real numbers or an obvious joke.
+
+### New Year's Eve
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `grapes` | The Spanish tradition | A stroke, a number and a grape, twelve times between the words `start` and `twelve`; then fireworks and `title`. Leave 3 s or more |
+| `newyear` | Any country | The digits turn from `old` to `year` at `at`, two glasses meet and the fireworks start |
+| `resolutions` | Humour, goals | Up to five `points` are written on a pad; `mark` yes, no (crossed out) or ask |
+
+Offer the dressiest outfit with its makeup for the first two. If there is none, give a prompt for a party outfit straight away (see the list of outfits).
+
 ### Action scenes, like in a spy film
 
 | Scene | The line | What happens |

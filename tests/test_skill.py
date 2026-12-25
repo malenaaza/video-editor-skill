@@ -4916,6 +4916,64 @@ class SkillTest(unittest.TestCase):
                 props(**scene)
             self.assertIn(message, str(c.exception))
 
+    def test_99d8_paper_doll_beauty_and_new_year_scenes_follow_the_words(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm"], "poses": ["stand"], "hands": [], "walk": ["stand"],
+                "outfits": {"gala": {"poses": ["stand"], "hands": [], "walk": ["stand"], "ownFaces": True}, "plain": {"poses": ["stand"], "hands": [], "walk": ["stand"]}}}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def both(**scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, {"names": [], "doll": doll}, {"language": "es"}, "Scene 1")
+
+        def props(**scene):
+            return both(**scene)[0]
+        cream, serum = {"item": "cream", "text": "A", "say": "this"}, {"item": "serum", "text": "B", "say": "this"}
+        mask, sounds = both(kind="facemask", ring="two", shout="DING")
+        self.assertEqual((mask["ring"], mask["shout"]), (1.0, "DING"))
+        self.assertIn("ding:1.00", [q[0] for q in sounds])
+        self.assertIsNone(props(kind="facemask")["ring"])
+        routine = props(kind="routine", steps=[cream, serum], night=True)
+        self.assertEqual(([(q["item"], q["at"]) for q in routine["steps"]], routine["night"]), ([("cream", 2.0), ("serum", 3.0)], True))
+        self.assertEqual(props(kind="shield", block="two")["block"], 1.0)
+        scales = props(kind="balance", left={"item": "cream", "price": 60}, right={"item": "serum", "price": "9 €"}, at="four", winner="right")
+        self.assertEqual((scales["left"]["price"], scales["right"]["price"], scales["winner"], scales["at"]), ("60", "9 €", "right", 4.0))
+        podium = props(kind="podium", places=[{**cream, "say": "one"}, {**serum, "say": "two"}, {"item": "spf", "text": "C", "say": "four"}])["places"]
+        self.assertEqual([q["at"] for q in podium], [0.0, 1.0, 4.0])
+        label = props(kind="magnifier", item="serum", name="S", points=[{"text": "A", "say": "one"}, {"text": "B", "mark": "no", "say": "two"}])
+        self.assertEqual([q["mark"] for q in label["points"]], ["yes", "no"])
+        old = props(kind="expired", open="this", items=[{**cream, "text": 2019}, {**serum, "say": "four"}])
+        self.assertEqual([(q["text"], q["at"]) for q in old["items"]], [("2019", 2.25), ("B", 4.0)])          # after the drawer opens
+        case = props(kind="suitcase", items=["cream", "serum"], close="this", burst="four")
+        self.assertEqual((case["close"], case["burst"]), (2.0, 4.0))
+        self.assertTrue(all(q["at"] < case["close"] for q in case["items"]))
+        wheel = props(kind="wheel", options=[{"text": "A"}, {"text": "B", "look": "gala", "outfit": "gala"}], stop="four", result="B")
+        self.assertEqual((wheel["result"], wheel["stop"], wheel["options"][1]["look"]), (1, 4.0, "gala"))
+        live = props(kind="live", label="LIVE", questions=[{"name": "Ana", "text": "Hi", "say": "two"}], end=1340)
+        self.assertEqual((live["questions"][0]["at"], live["end"]), (1.0, 1340))
+        grapes, sounds = both(kind="grapes", start="one", twelve="four")
+        strokes = [q[1] for q in sounds if q[0] == "ding:1.00"]
+        self.assertEqual((len(strokes), strokes[0], round(strokes[-1], 3)), (12, 0.0, 4.0))                    # twelve, the last on its word
+        year = props(kind="newyear", at="two", year=2027)
+        self.assertEqual((year["old"], year["year"], year["at"]), (2026, 2027, 1.0))
+        goals = props(kind="resolutions", title="T", points=[{"text": "A", "say": "one"}, {"text": "B", "mark": "no", "say": "two"}])["points"]
+        self.assertEqual([(q["at"], q["until"]) for q in goals], [(0.0, 0.75), (1.0, 1.75)])
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        for kind in "facemask routine shield balance podium magnifier expired suitcase wheel live grapes newyear resolutions".split():
+            self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
+        for scene, message in (({"kind": "facemask", "shout": "A"}, '"ring"'), ({"kind": "routine", "steps": [cream]}, "2 to 5"),
+                               ({"kind": "routine", "steps": [cream, {"item": "soap", "say": "four"}]}, "lipstick"),
+                               ({"kind": "balance", "left": cream, "right": serum, "at": "two"}, "left or right"),
+                               ({"kind": "podium", "places": [cream, serum]}, "3"),
+                               ({"kind": "magnifier", "item": "serum", "points": [{"text": "A", "mark": "maybe", "say": "one"}]}, "yes, no or ask"),
+                               ({"kind": "suitcase", "items": ["cream"], "close": "four", "burst": "one"}, 'after "close"'),
+                               ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B"}], "stop": "two", "result": "C"}, "one option"),
+                               ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B", "look": "plain"}], "stop": "two", "result": "A"}, "own-faces"),
+                               ({"kind": "grapes", "start": "four", "twelve": "one"}, 'after "start"')):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
+
     def test_99e_voiceless_takes_from_a_phone_stay_upright_and_lose_hdr(self):
         folder = self.dir / "quickcuts_phone"
         folder.mkdir(exist_ok=True)
