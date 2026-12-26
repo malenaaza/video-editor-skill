@@ -70,6 +70,8 @@ Hay un manual de usuario en PDF, en español ([docs/video-editor-manual.es.pdf](
 
 (En el clip, la muñeca tiene una cara dibujada. La tuya lleva tu cara real.)
 
+**Pruébala en el navegador, sin instalar nada:** [Reels de belleza con una muñeca de papel](https://munecas-de-papel.space.fast/#es). Elige una de las cuatro historias, pon tu cara, cambia la ropa y descarga el vídeo.
+
 - Tú en muñeca de papel, con tu cara real, grande, sobre un cuerpo pequeño dibujado, para Reels de belleza: da su veredicto sobre productos en un tocador, cambia de ropa girando, pisa una alfombra roja, desaparece bajo productos de belleza o bajo tus comentarios, o llora hasta flotar por un colorete roto
 - Un día entero de «arréglate conmigo»: se despierta con el despertador, hace su rutina de piel, se viste, teletrabaja, va a la compra bajo la nieve y se va a dormir, y la luz se apaga con tu «sígueme»
 - Más escenas de belleza: tu rutina paso a paso, un podio de favoritos, una etiqueta bajo la lupa, una ruleta que elige tu look, la ducha, una mascarilla, y la Nochevieja con las doce uvas, el brindis y los propósitos
