@@ -43,6 +43,8 @@ const EDGE = "drop-shadow(5px 0 0 #fff) drop-shadow(-5px 0 0 #fff) drop-shadow(0
 // the size at which a line fits (heavy fonts: a capital is about 0.76 of the size wide, a small letter 0.62)
 const fit = (text: string, width: number, max: number) =>
   Math.min(max, width / Math.max(0.1, Array.from(text).reduce((n, c) => n + (c === " " ? 0.4 : /[a-z.,;:!¡'|ñáéíóú]/.test(c) ? 0.62 : 0.76), 0)));
+// one size for texts that are seen together: the one at which the longest fits
+const fitAll = (texts: string[], width: number, max: number) => Math.min(...texts.map((q) => fit(q, width, max)));
 const speaking = (words: Word[], t: number) => words.some(([, a, b]) => t >= a - 0.03 && t <= b + 0.06);
 
 const Big: React.FC<{ k: Look; size: number; color?: string; edge?: string; children: React.ReactNode }> = ({ k, size, color, edge = "#fff", children }) => (
@@ -643,7 +645,210 @@ const Change: React.FC<SceneProps> = ({ s, t, k }) => {
   );
 };
 
-const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, change: Change, bed: Bed };
+// ---- more beauty, and New Year's Eve ---------------------------------------------------------------------------
+
+const Burst: React.FC<{ x: number; y: number; u: number; k: Look; big?: number }> = ({ x, y, u, k, big = 1 }) => u > 0 && u < 1.1 ? (
+  <svg width="1080" height="1920" style={{ position: "absolute", overflow: "visible" }}>
+    {Array.from({ length: 26 }, (_, i) => { const a = i * 2.4, r = (170 + (i % 5) * 95) * big * (1 - Math.pow(1 - Math.min(1, u * 1.5), 3)); return <g key={i} transform={`translate(${x + Math.cos(a) * r} ${y + Math.sin(a) * r}) rotate(${a * 57 + u * 90}) scale(${Math.max(0, 1 - u)})`}>{i % 3 ? <circle r={13 + (i % 4) * 5} fill={[k.gold, "#fff", k.accent][i % 3]} /> : <path d="M0 -34 L8 -8 L34 0 L8 8 L0 34 L-8 8 L-34 0 L-8 -8Z" fill={k.gold} />}</g>; })}
+  </svg>
+) : null;
+const CLIPS = ["#7ca7f0", "#ffb627", "#35b586", "#c08bf0", "#ff8fab", "#4fc3d9"];
+const S9 = { stroke: LINE, strokeWidth: 8, strokeLinejoin: "round", strokeLinecap: "round" } as const;
+const Draw: React.FC<{ children: React.ReactNode }> = ({ children }) => <svg width="1080" height="1920" style={{ position: "absolute", overflow: "visible" }}><g {...S9}>{children}</g></svg>;
+const Label: React.FC<{ k: Look; text: string; at: number; t: number; top?: number; x?: number; size?: number; width?: number; loud?: boolean }> = ({ k, text, at, t, top = 340, x = 540, size = 92, width = 760, loud = true }) => text && t >= at ? (
+  <div style={{ position: "absolute", top, left: x - 540, width: 1080, display: "flex", justifyContent: "center", transform: `scale(${pop(t, at)}) rotate(-2deg)` }}>
+    <div style={{ ...k.font, background: loud ? k.accent : "#fff", color: loud ? "#fff" : LINE, border: `8px solid ${LINE}`, borderRadius: 26, padding: "12px 40px", fontSize: fit(text, width, size), lineHeight: 1.1, whiteSpace: "nowrap" }}>{text}</div>
+  </div>
+) : null;
+const eyesOf = (k: Look, face: string) => k.doll?.eyes?.[face.split("/").pop()!] ?? [[312, 368], [451, 368]];
+const Mark: React.FC<{ mark: string; size?: number }> = ({ mark, size = 78 }) => <svg width={size} height={size} viewBox="-52 -52 104 104" style={{ flex: "none", overflow: "visible" }}><circle r="46" fill={MARKS[mark][0]} stroke="#fff" strokeWidth="7" /><path d={MARKS[mark][1]} fill="none" stroke="#fff" strokeWidth="13" strokeLinecap="round" strokeLinejoin="round" /></svg>;
+// Singing under the water behind a curtain; at `out` it opens and there it is, in the bathrobe.
+const Shower: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), O = s.out as number, open = ramp(t, O - 0.05, O + 0.4), after = t >= O + 0.04, u = t - s.from, wet = 1 - ramp(t, O - 0.2, O + 0.15), foot = 1690, size = 0.8;
+  const foam = <svg width="760" height="1560" style={{ position: "absolute", overflow: "visible" }}><g fill="#fff" stroke="#b9dcee" strokeWidth="5">{[[248, 235, 44], [512, 235, 44], [276, 170, 54], [484, 170, 54], [330, 122, 60], [430, 122, 60], [380, 84, 62], [380, 150, 50]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y} r={r + 3 * Math.sin(t * 5 + i)} />)}</g></svg>;
+  const W = 700 - 570 * open, folds = 9;
+  return (
+    <AbsoluteFill style={{ backgroundColor: "#bfe6f2", backgroundImage: "linear-gradient(rgba(255,255,255,.7) 6px,transparent 6px),linear-gradient(90deg,rgba(255,255,255,.7) 6px,transparent 6px)", backgroundSize: "120px 120px" }}>
+      <Draw>
+        <rect x="-10" y="1700" width="1100" height="240" fill="#f3e3cf" />
+        <path d="M900 1500 V520 Q900 452 830 452 H640" fill="none" strokeWidth="34" /><path d="M900 1500 V520 Q900 452 830 452 H640" fill="none" stroke="#dfe6ee" strokeWidth="18" />
+        <path d="M470 510 Q480 440 560 440 Q640 440 650 510Z" fill="#dfe6ee" />
+      </Draw>
+      <Doll k={k} outfit={after ? s.outfit : s.before} face={f.face} pose={after ? f.pose ?? "stand" : "stand"} x={540} foot={foot} size={size} shadow={false} {...alive(s, t, f)} over={after ? undefined : foam} />
+      <svg width="1080" height="1920" style={{ position: "absolute", opacity: wet }}>
+        {Array.from({ length: 26 }, (_, i) => { const x = 360 + (i * 83) % 400, q = ((t * 1.5 + i * 0.37) % 1); return <path key={i} d={`M${x + (x - 560) * q * 0.35} ${520 + q * 620} v${34 + (i % 3) * 12}`} stroke="#5fb6e6" strokeWidth="8" strokeLinecap="round" opacity=".7" />; })}
+      </svg>
+      <Draw>
+        <path d="M150 1590 Q150 1760 300 1760 H780 Q930 1760 930 1590Z" fill="#fff" /><rect x="120" y="1560" width="840" height="46" rx="23" fill="#fff" />
+        <path d={`M190 985 H${190 + W} V1580 Q${190 + W / 2} 1606 190 1580Z`} fill={k.accent} />
+        {Array.from({ length: folds }, (_, i) => <path key={i} d={`M${190 + (W * (i + 0.5)) / folds} 1010 Q${190 + (W * (i + 0.5)) / folds + 9 * Math.sin(t * 2 + i)} 1300 ${190 + (W * (i + 0.5)) / folds} 1576`} fill="none" stroke="#fff" strokeWidth={open > 0.5 ? 4 : 10} opacity=".45" />)}
+        <path d="M110 970 H970" strokeWidth="26" /><path d="M110 970 H970" stroke={k.gold} strokeWidth="12" />
+        {Array.from({ length: folds }, (_, i) => <circle key={i} cx={190 + (W * (i + 0.5)) / folds} cy="976" r="17" fill="none" />)}
+        {[[230, 1560, 42], [310, 1546, 56], [420, 1558, 44], [690, 1556, 48], [780, 1544, 58], [860, 1560, 40]].map(([x, y, r], i) => <circle key={i} cx={x} cy={y + 4 * Math.sin(t * 3 + i)} r={r} fill="#fff" stroke="#b9dcee" strokeWidth="5" />)}
+      </Draw>
+      {[...Array(7)].map((_, i) => { const q = (u * 0.28 + i / 7) % 1; return <div key={i} style={{ position: "absolute", left: 60 + (i * 157) % 860, top: 1250 - q * 800, width: 210, height: 210, borderRadius: "50%", background: "radial-gradient(closest-side,rgba(255,255,255,.75),rgba(255,255,255,0))", opacity: Math.sin(q * Math.PI) * (0.35 + 0.65 * wet) }} />; })}
+      {!after && [0, 1, 2, 3].map((i) => { const q = (u * 0.55 + i / 4) % 1, left = i % 2; return <div key={i} style={{ position: "absolute", left: (left ? 270 - q * 120 : 750 + q * 90) + Math.sin(q * 9 + i) * 18, top: 860 - q * 330, opacity: Math.sin(q * Math.PI), transform: `rotate(${left ? -12 : 12}deg)` }}>
+        <svg width="90" height="110" viewBox="0 0 90 110"><path d={i % 3 ? "M34 88 V16 L78 6 V78" : "M34 90 V10 Q40 34 70 40"} fill="none" stroke={k.accent} strokeWidth="11" strokeLinejoin="round" strokeLinecap="round" /><ellipse cx="22" cy="90" rx="17" ry="13" fill={k.accent} />{i % 3 ? <ellipse cx="66" cy="80" rx="17" ry="13" fill={k.accent} /> : null}</svg></div>; })}
+      <Burst x={560} y={1050} u={t - O} k={k} />
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={O + 0.15} t={t} />
+    </AbsoluteFill>
+  );
+};
+
+// A sheet mask and two slices of cucumber, very calm, until the doorbell rings at `ring`.
+const FaceMask: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), R = s.ring as number | null, on = R !== null && t >= R, u = R === null ? -1 : t - R, m = alive(s, t, f), [[ax, ay], [bx, by]] = eyesOf(k, f.face), cx = (ax + bx) / 2, cy = (ay + by) / 2;
+  const slice = (x: number, y: number, d: number) => <g transform={`translate(${x + (on ? d * u * 420 : 0)} ${y + (on ? u * u * 1500 - u * 620 : 0)}) rotate(${on ? d * u * 400 : 0})`} opacity={on ? 1 - ramp(u, 0.7, 0.9) : 1}><circle r="47" fill="#d8f2b0" stroke="#4e9a4a" strokeWidth="10" />{[0, 60, 120, 180, 240, 300].map((a) => <ellipse key={a} cx="0" cy="-20" rx="5" ry="10" fill="#f7ffe3" stroke="#a9d27a" strokeWidth="3" transform={`rotate(${a})`} />)}</g>;
+  const hole = (x: number, y: number, rx: number, ry: number) => `M${x - rx} ${y} a${rx} ${ry} 0 1 0 ${2 * rx} 0 a${rx} ${ry} 0 1 0 ${-2 * rx} 0Z`;
+  const sheet = <svg width="760" height="1560" style={{ position: "absolute", overflow: "visible" }}><g strokeLinejoin="round"><path fillRule="evenodd" d={`M${cx - 150} ${cy - 10} Q${cx - 146} ${cy - 136} ${cx} ${cy - 138} Q${cx + 146} ${cy - 136} ${cx + 150} ${cy - 10} Q${cx + 144} ${cy + 120} ${cx + 74} ${cy + 190} Q${cx} ${cy + 226} ${cx - 74} ${cy + 190} Q${cx - 144} ${cy + 120} ${cx - 150} ${cy - 10}Z ${hole(ax, ay, 38, 25)} ${hole(bx, by, 38, 25)} ${hole(cx, cy + 128, 72, 45)}`} fill="#fff" fillOpacity=".9" stroke="#b9dcee" strokeWidth="5" /><path d={`M${cx - 14} ${cy + 66} Q${cx} ${cy + 78} ${cx + 14} ${cy + 66} M${cx - 96} ${cy + 70} q16 12 30 4 M${cx + 96} ${cy + 70} q-16 12 -30 4`} fill="none" stroke="#b9dcee" strokeWidth="5" strokeLinecap="round" />{slice(ax, ay, -1)}{slice(bx, by, 1)}</g></svg>;
+  return (
+    <AbsoluteFill style={{ background: on ? "repeating-linear-gradient(90deg,#ffd0d6 0 90px,#ffdfe3 90px 180px)" : "repeating-linear-gradient(90deg,#cfeee4 0 90px,#def5ee 90px 180px)" }}>
+      <Draw><rect x="50" y="880" width="230" height="26" rx="6" fill="#c98f5c" /><path d="M96 880 L86 800 H156 L146 880Z" fill="#fff" /><path d="M121 800 Q70 730 96 670 Q124 710 121 800 Q132 700 172 690 Q168 760 121 800" fill="#5fbf86" /><rect x="196" y="820" width="52" height="60" rx="8" fill={k.accent} /></Draw>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={2030 - (u > 0 && u < 0.4 ? Math.sin((u / 0.4) * Math.PI) * 90 : 0)} size={1} shadow={false} {...m} tilt={on ? m.tilt : 4 * Math.sin(t * 1.3)} over={sheet} />
+      <Draw><rect x="-10" y="1470" width="1100" height="56" fill="#fff" /><rect x="-10" y="1526" width="1100" height="430" fill="#e9c9a4" />{[[170, 120], [905, 90]].map(([x, h], i) => <g key={x}><rect x={x - 48} y={1470 - h} width="96" height={h} rx="12" fill={i ? "#fff6d2" : tint(k.accent, 45)} /><path d={`M${x} ${1470 - h} v-20`} strokeWidth="6" /><path d={`M${x} ${1450 - h} q-24 -30 ${3 * Math.sin(t * 9 + i)} -70 q26 38 ${-3 * Math.sin(t * 9 + i)} 70Z`} fill="#ff9f43" strokeWidth="6" /></g>)}</Draw>
+      {!on && [0, 1, 2, 3, 4].map((i) => { const z = ((t - s.from) * 0.3 + i / 5) % 1; return <div key={i} style={{ position: "absolute", left: (i % 2 ? 850 : 140) + 34 * Math.sin(z * 8 + i), top: 1180 - z * 640, width: 60 + i * 9, height: 60 + i * 9, borderRadius: "50%", border: "6px solid #fff", background: "rgba(255,255,255,.35)", boxSizing: "border-box", opacity: Math.sin(z * Math.PI) }} />; })}
+      {on && <><Draw><g transform={`translate(880 640) rotate(${18 * Math.sin(t * 46)} 0 -90)`}><path d="M-84 60 Q-60 30 -60 -20 Q-60 -90 0 -90 Q60 -90 60 -20 Q60 30 84 60Z" fill={k.gold} /><circle cy="76" r="19" fill={k.gold} /></g></Draw><Label k={k} text={s.shout} at={R! + 0.08} t={t} top={350} size={110} /></>}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      {!on && <Label k={k} text={s.title} at={s.from + 0.25} t={t} top={350} size={80} />}
+    </AbsoluteFill>
+  );
+};
+
+// The order of a routine: a step for each product, one on top of the other.
+const Routine: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), steps = s.steps as { item: string; text: string; at: number }[], n = steps.length, high = n > 4 ? 178 : 208, last = steps[n - 1].at, inset = (i: number) => 376 + i * 22;
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(rgba(255,255,255,.6) 9px,transparent 10px) 0 0/90px 90px, ${s.night ? "#cfc8f3" : tint(k.accent, 28)}` }}>
+      <Draw>{s.night ? <path d="M250 480 A90 90 0 1 0 300 640 A74 74 0 1 1 250 480Z" fill="#fff6d2" /> : <g transform="translate(200 540)">{Array.from({ length: 10 }, (_, i) => <path key={i} d="M0 -92 V-122" transform={`rotate(${i * 36 + t * 20})`} stroke={k.gold} strokeWidth="16" />)}<circle r="70" fill={k.gold} /></g>}<rect x="-10" y="1590" width="1100" height="360" fill="#fff" /></Draw>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={205} foot={1650} size={0.64} {...alive(s, t, f)} />
+      {steps.map((p, i) => { const q = pop(t, p.at, 13, 170), left = inset(i), w = 1024 - left; return t >= p.at && <div key={i} style={{ position: "absolute", left, top: 1590 - (i + 1) * high, width: w, height: high - 12, transformOrigin: "50% 100%", transform: `translateX(${(1 - q) * 700}px)` }}>
+        <svg width={w} height={high - 12} style={{ position: "absolute", overflow: "visible" }}><g {...S9}><rect x="4" y="4" width={w - 8} height={high - 20} rx="28" fill={CLIPS[(i * 2 + 4) % CLIPS.length]} /><circle cx="70" cy={high / 2 - 6} r="42" fill="#fff" /></g></svg>
+        <div style={{ ...k.font, position: "absolute", left: 28, top: high / 2 - 6 - 36, width: 84, textAlign: "center", fontSize: 60, lineHeight: "72px", color: k.ink }}>{i + 1}</div>
+        <div style={{ position: "absolute", left: 122, top: high / 2 - 6 - 66, filter: EDGE }}><Product what={p.item} k={k} n={i} high={132} /></div>
+        <div style={{ position: "absolute", left: 262, top: 0, height: high - 12, display: "flex", alignItems: "center" }}><Big k={k} size={fitAll(steps.map((z) => z.text), 1024 - inset(n - 1) - 268, 64)}>{p.text}</Big></div></div>; })}
+      <Burst x={700} y={1590 - n * high} u={t - last - 0.3} k={k} />
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+    </AbsoluteFill>
+  );
+};
+
+// Third, second... and first: three products go up on the podium at their words.
+const Podium: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), list = s.places as { item: string; text: string; at: number }[], top = list[2].at, won = t >= top, spot = [[880, 1430], [200, 1370], [540, 1290]];
+  return (
+    <AbsoluteFill style={{ background: "repeating-linear-gradient(90deg,#6a4fc4 0 90px,#745ad0 90px 180px)" }}>
+      {won && <AbsoluteFill style={{ opacity: ramp(t, top, top + 0.2) }}><Rays t={t} a={tint(k.gold, 72)} b={tint(k.gold, 46)} /></AbsoluteFill>}
+      {!won && <svg width="1080" height="1920" style={{ position: "absolute" }}>{[160, 920].map((x, i) => <path key={x} d={`M${x} 200 L${x + (i ? -1 : 1) * (170 + 150 * Math.sin(t * 1.6 + i))} 1650 h${i ? -330 : 330}Z`} fill="#fff" opacity=".16" />)}</svg>}
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={1745} size={0.82} shadow={false} {...alive(s, t, f)} />
+      <Draw><rect x="-10" y="1650" width="1100" height="300" fill="#3b2a80" /><rect x="40" y="1370" width="330" height="290" fill="#dfe6ee" /><rect x="710" y="1430" width="330" height="230" fill="#e7b98a" /><rect x="366" y="1290" width="348" height="370" fill={k.gold} /></Draw>
+      {list.map((p, i) => { const [x, y] = spot[i], q = pop(t, p.at, 10, 150); return <React.Fragment key={i}>
+        <div style={{ position: "absolute", left: x - 150, top: y + 12, width: 300, textAlign: "center", ...k.font, fontSize: 112, lineHeight: 1.05, color: LINE }}>{3 - i}</div>
+        {t >= p.at && <><div style={{ position: "absolute", left: x - 110, top: y - 214 - (1 - q) * 700, filter: EDGE, transform: i === 2 ? `scale(${1.08 + 0.04 * Math.sin(t * 8)})` : undefined, transformOrigin: "50% 100%" }}><Product what={p.item} k={k} n={i} high={220} /></div>
+          <div style={{ position: "absolute", left: x - 180, top: y + 134, width: 360, display: "flex", justifyContent: "center", transform: `scale(${q})` }}><div style={{ ...k.font, background: "#fff", border: `6px solid ${LINE}`, borderRadius: 18, padding: "2px 16px", fontSize: fitAll(list.map((z) => z.text), 250, 48), lineHeight: 1.2, color: k.ink, whiteSpace: "nowrap" }}>{p.text}</div></div></>}</React.Fragment>; })}
+      <Burst x={540} y={1100} u={t - top} k={k} big={1.6} />
+      {won && <svg width="1080" height="1920" style={{ position: "absolute" }}>{Array.from({ length: 30 }, (_, i) => { const y = ((t - top) * (420 + (i % 5) * 70) + (i * 97) % 500) - 500; return <rect key={i} x={(i * 173) % 1060} y={y} width="20" height="30" rx="4" fill={CLIPS[i % 6]} transform={`rotate(${t * 200 + i * 40} ${(i * 173) % 1060 + 10} ${y + 15})`} />; })}</svg>}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} dark={!won} />
+      <Label k={k} text={s.title} at={top + 0.2} t={t} top={350} />
+    </AbsoluteFill>
+  );
+};
+
+// A magnifying glass goes down a label and gives each ingredient or promise its mark.
+const Magnifier: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), points = s.points as { text: string; mark: string; at: number }[], n = points.reduce((c, p, i) => (t >= p.at - 0.25 ? i : c), 0), row = (i: number) => 868 + i * 140, first = points[0].at - 0.3;
+  const y = points.reduce((z, p, i) => z + (i ? (row(i) - row(i - 1)) * ramp(t, p.at - 0.3, p.at) : 0), row(0)), near = ramp(t, first, first + 0.3);
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(rgba(255,255,255,.6) 9px,transparent 10px) 0 0/90px 90px, ${tint("#35b586", 36)}` }}>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={196} foot={1660} size={0.62} {...alive(s, t, f)} />
+      <div style={{ position: "absolute", left: 390, top: 500, width: 630, height: 296 + points.length * 140, boxSizing: "border-box", background: "#fff", border: `9px solid ${LINE}`, borderRadius: 40, transform: `scale(${pop(t, s.from + 0.02)})` }}>
+        <div style={{ height: 238, display: "flex", alignItems: "center", gap: 18, padding: "0 30px", borderBottom: `7px solid ${LINE}`, background: tint(k.accent, 22), borderRadius: "30px 30px 0 0" }}><Product what={s.item} k={k} n={1} high={190} /><div style={{ ...k.font, fontSize: fit(s.name, 330, 66), color: k.ink, whiteSpace: "nowrap" }}>{s.name}</div></div>
+      </div>
+      {points.map((p, i) => { const seen = t >= p.at; return <div key={i} style={{ position: "absolute", left: 420, top: row(i) - 50, width: 580, height: 100, display: "flex", alignItems: "center", gap: 20 }}>
+        {seen ? <><div style={{ transform: `scale(${pop(t, p.at + 0.05)})`, display: "flex" }}><Mark mark={p.mark} size={84} /></div><div style={{ ...k.font, fontSize: fitAll(points.map((q) => q.text), 400, 62), color: p.mark === "no" ? MARKS.no[0] : k.ink, whiteSpace: "nowrap", transformOrigin: "0 50%", transform: `scale(${pop(t, p.at)})` }}>{p.text}</div></> : <><div style={{ width: 60, height: 60, borderRadius: 30, background: "#e3e6ef", margin: "0 12px" }} /><div style={{ width: 230 + (i * 67) % 130, height: 30, borderRadius: 15, background: "#e3e6ef" }} /></>}</div>; })}
+      {near > 0 && t < points[points.length - 1].at + 0.7 && <Draw><g transform={`translate(${1002 + 300 * (1 - near)} ${y + 6}) rotate(${6 * Math.sin(t * 5)})`}><path d="M48 58 L112 142" strokeWidth="44" /><path d="M48 58 L112 142" stroke={k.accent} strokeWidth="27" /><circle r="78" fill="#dff4ff" fillOpacity=".5" strokeWidth="26" /><circle r="78" fill="none" stroke={k.gold} strokeWidth="11" /><path d="M-44 -24 Q-32 -46 -8 -50" fill="none" stroke="#fff" strokeWidth="11" /></g></Draw>}
+      <Captions words={s.words} t={t} k={k} top={250} size={88} />
+      <Label k={k} text={s.title} at={points[points.length - 1].at + 0.5} t={t} top={350} size={76} />
+    </AbsoluteFill>
+  );
+};
+
+// A wheel of fortune that decides the look: at `stop` the face and the clothes change to what it says.
+const LookWheel: React.FC<SceneProps> = ({ s, t, k }) => {
+  const opts = s.options as { text: string; look: string; outfit: string }[], f = faceNow(s, t), S = s.stop as number, done = t >= S, n = opts.length, slice = 360 / n, R = 285, CX = 540, CY = 672, won = opts[s.result], total = 360 * 5 - s.result * slice - slice / 2, go = Math.max(0.4, S - s.from - 0.2), z = Math.min(1, Math.max(0, (t - s.from - 0.2) / go)), turn = total * (1 - Math.pow(1 - z, 2.6)), arc = (a: number, r: number) => `${r * Math.sin((a * Math.PI) / 180)} ${-r * Math.cos((a * Math.PI) / 180)}`;
+  const face = done && won.look ? `${won.look}/${f.face.split("/").pop()}` : f.face, sizeOf = fitAll(opts.map((o) => o.text), 225, 60);
+  return (
+    <AbsoluteFill>
+      <Rays t={t} a={done ? tint(k.gold, 72) : tint(k.accent, 34)} b={done ? tint(k.gold, 46) : tint(k.accent, 20)} />
+      <Draw><g transform={`translate(${CX} ${CY})`}><circle r={R + 22} fill={k.gold} /><g transform={`rotate(${turn})`}>{opts.map((_, i) => <path key={i} d={`M0 0 L${arc(i * slice, R)} A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${arc((i + 1) * slice, R)}Z`} fill={CLIPS[(i + 1) % 6]} strokeWidth="6" />)}</g>{Array.from({ length: 16 }, (_, i) => <circle key={i} cx={(R + 11) * Math.sin(i * 0.3927)} cy={-(R + 11) * Math.cos(i * 0.3927)} r="8" fill={(i + Math.floor(t * 6)) % 2 ? "#fff" : "#ff9f43"} strokeWidth="4" />)}</g></Draw>
+      <div style={{ position: "absolute", left: CX, top: CY, transform: `rotate(${turn}deg)` }}>{opts.map((o, i) => <div key={i} style={{ position: "absolute", left: 0, top: -30, width: R - 20, height: 60, transformOrigin: "0 30px", transform: `rotate(${(i + 0.5) * slice - 90}deg)`, display: "flex", alignItems: "center", justifyContent: "flex-end" }}><Big k={k} size={sizeOf}>{o.text}</Big></div>)}</div>
+      <Draw><circle cx={CX} cy={CY} r="44" fill="#fff" /><path d={`M${CX - 38} ${CY - R - 46} H${CX + 38} L${CX} ${CY - R + 34}Z`} fill="#e5405e" transform={`rotate(${done ? 0 : 9 * Math.sin(t * 40) * (1 - z)} ${CX} ${CY - R - 46})`} /></Draw>
+      <Doll k={k} outfit={done && won.outfit ? won.outfit : s.outfit} face={face} pose={f.pose ?? "stand"} x={540} foot={2110} size={0.84} shadow={false} {...alive(s, t, f)} spin={t > S && t < S + 0.3 ? Math.cos(((t - S) / 0.3) * Math.PI * 2) : 1} />
+      <Burst x={540} y={1250} u={t - S} k={k} big={1.5} />
+      <Label k={k} text={won.text} at={S + 0.25} t={t} top={1470} size={104} />
+      <Captions words={s.words} t={t} k={k} top={240} size={74} />
+    </AbsoluteFill>
+  );
+};
+
+const Firework: React.FC<{ x: number; y: number; u: number; color: string; big?: number }> = ({ x, y, u, color, big = 1 }) => u > 0 && u < 1.3 ? <g transform={`translate(${x} ${y + u * u * 40})`} opacity={1 - ramp(u, 0.7, 1.3)} stroke={color} strokeWidth="9" strokeLinecap="round">{Array.from({ length: 16 }, (_, i) => { const a = (i / 16) * 2 * Math.PI, r = 190 * big * (1 - Math.pow(1 - Math.min(1, u * 1.4), 3)) * (i % 2 ? 0.66 : 1); return <path key={i} d={`M${Math.cos(a) * r * 0.62} ${Math.sin(a) * r * 0.62} L${Math.cos(a) * r} ${Math.sin(a) * r}`} />; })}<circle r={16 * Math.max(0, 1 - u * 2)} fill="#fff" stroke="none" /></g> : null;
+const Fireworks: React.FC<{ t: number; at: number; k: Look }> = ({ t, at, k }) => <svg width="1080" height="1920" style={{ position: "absolute", overflow: "visible" }}>{t > at && Array.from({ length: 7 }, (_, i) => { const u = (t - at - i * 0.21) % 1.5, turn = Math.floor((t - at - i * 0.21) / 1.5); return <Firework key={i} x={[170, 900, 300, 820, 120, 960, 540][i] + ((turn * 47) % 60)} y={[760, 700, 1080, 1020, 1330, 1300, 640][i]} u={u} color={["#ffd45c", k.accent, "#7df0ff", "#fff", "#ff9f43", "#c9a6ff", "#7df0b0"][(i + turn) % 7]} big={0.8 + (i % 3) * 0.25} />; })}</svg>;
+// Twelve strokes and twelve grapes, from `start` to `twelve`, as in Spain on New Year's Eve.
+const Grapes: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), A = s.start as number, Z = s.twelve as number, beat = (Z - A) / 11, done = t >= Z + 0.12, n = t < A ? 0 : Math.min(12, Math.floor((t - A) / beat + 1e-6) + 1), since = t < A ? 9 : t - (A + (n - 1) * beat), size = 0.84, foot = 2090, mouth = foot - (1505 - 525) * size, ring = since < 0.25 ? 1 - since / 0.25 : 0, m = alive(s, t, f);
+  const place = (i: number) => [380 + (i % 6) * 64, 1486 + Math.floor(i / 6) * 56];
+  return (
+    <AbsoluteFill style={{ background: "linear-gradient(#141a4a,#3b2a80)" }}>
+      <svg width="1080" height="1920" style={{ position: "absolute" }}>{Array.from({ length: 30 }, (_, i) => <circle key={i} cx={(i * 197) % 1080} cy={210 + (i * 331) % 1150} r={3 + (i % 3) * 2 + Math.sin(t * 3 + i)} fill="#fff" opacity=".8" />)}</svg>
+      {done && <Fireworks t={t} at={Z + 0.12} k={k} />}
+      <Draw><g transform={`translate(540 602) rotate(${ring * 3 * (n % 2 ? 1 : -1)}) scale(${1 + ring * 0.05})`}><circle r="238" fill={k.gold} /><circle r="204" fill="#fffdf2" />{Array.from({ length: 12 }, (_, i) => <path key={i} d={`M0 ${-184} V${i % 3 ? -164 : -146}`} strokeWidth={i % 3 ? 9 : 15} transform={`rotate(${i * 30})`} />)}<path d="M0 0 V-104" strokeWidth="21" transform={`rotate(${done || n === 12 ? 0 : -2})`} /><path d="M0 0 V-150" strokeWidth="13" transform={`rotate(${n >= 1 ? 0 : -8})`} stroke={k.accent} /><circle r="17" fill={LINE} /></g></Draw>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={foot} size={size} shadow={false} {...m} tilt={m.tilt + ring * 5} />
+      <Draw><rect x="-10" y="1540" width="1100" height="410" fill="#fff" /><path d="M-10 1540 H1090" /><ellipse cx="540" cy="1546" rx="256" ry="52" fill="#dfe6ee" /><ellipse cx="540" cy="1536" rx="196" ry="32" fill="#fff" strokeWidth="5" />
+        {Array.from({ length: 12 }, (_, i) => { const j = 11 - i, eaten = j < n, [x0, y0] = place(11 - j), fly = eaten ? Math.min(1, (t - (A + j * beat)) / Math.min(0.3, beat * 0.8)) : 0; if (fly >= 1) return null; const x = x0 + (540 - x0) * fly, y = y0 + (mouth - y0) * fly - Math.sin(fly * Math.PI) * 130; return <g key={i} transform={`translate(${x} ${y}) scale(${1 - 0.35 * fly})`}><circle r="33" fill="#a8d65c" /><path d="M-15 -10 Q-10 -20 2 -21" fill="none" stroke="#fff" strokeWidth="7" /></g>; })}</Draw>
+      {n > 0 && !done && <div key={n} style={{ position: "absolute", left: 800, top: 780, width: 200, height: 200, borderRadius: 100, background: k.accent, border: `9px solid ${LINE}`, boxSizing: "border-box", ...k.font, fontSize: 118, lineHeight: "182px", textAlign: "center", color: "#fff", transform: `scale(${0.75 + 0.25 * pop(since, 0)}) rotate(6deg)` }}>{n}</div>}
+      {done && <Burst x={540} y={1100} u={t - Z - 0.12} k={k} big={1.7} />}
+      <Captions words={s.words} t={t} k={k} top={240} size={76} dark />
+      <Label k={k} text={s.title} at={Z + 0.2} t={t} top={1396} size={104} width={820} />
+    </AbsoluteFill>
+  );
+};
+
+// The year changes at `at`: the numbers turn over, two glasses meet and the fireworks start.
+const NewYear: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), A = s.at as number, on = t >= A, old = String(s.old), next = String(s.year), clink = ramp(t, A + 0.1, A + 0.4, Easing.in(Easing.quad)), after = Math.max(0, t - A - 0.4), nudge = after > 0 && after < 0.4 ? Math.sin(after * 22) * 12 * (1 - after / 0.4) : 0;
+  const glass = (d: number) => <g transform={`translate(${540 + d * (640 - 552 * clink) + d * nudge} 1400) scale(1.1) rotate(${d * (26 - 38 * clink)})`}><path d="M0 40 V190 M-54 194 H54" strokeWidth="24" /><path d="M0 40 V190 M-54 194 H54" stroke="#fff" strokeWidth="10" /><path d="M-46 -150 H46 Q54 40 0 44 Q-54 40 -46 -150Z" fill="#fff" fillOpacity=".55" /><path d="M-47 -92 H47 Q48 32 0 36 Q-48 32 -47 -92Z" fill="#ffd45c" strokeWidth="5" />{[0, 1, 2, 3].map((i) => { const z = (t * 0.9 + i / 4) % 1; return <circle key={i} cx={-20 + i * 13} cy={18 - z * 96} r="5" fill="#fff" stroke="none" />; })}</g>;
+  return (
+    <AbsoluteFill style={{ background: "linear-gradient(#141a4a,#5a2f86 75%)" }}>
+      <Fireworks t={t} at={A + 0.05} k={k} />
+      <Draw>{[[0, 1240, 170], [170, 1340, 150], [320, 1190, 130], [630, 1290, 170], [800, 1180, 130], [930, 1320, 160]].map(([x, y, w], i) => <g key={i}><rect x={x} y={y} width={w} height={1700 - y} fill="#241a52" strokeWidth="6" />{Array.from({ length: 8 }, (_, j) => <rect key={j} x={x + 26 + (j % 2) * (w - 82)} y={y + 34 + Math.floor(j / 2) * 78} width="28" height="38" rx="4" stroke="none" fill={(i * 3 + j * 5 + Math.floor(t)) % 4 ? "#ffd98a" : "#3b2a80"} />)}</g>)}</Draw>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={540} foot={2075 - (on ? Math.abs(Math.sin((t - A) * 7)) * 24 : 0)} size={0.9} shadow={false} {...alive(s, t, f)} />
+      <Draw><rect x="-10" y="1640" width="1100" height="310" fill="#3b2a80" /></Draw>
+      <div style={{ position: "absolute", left: 0, top: 356, width: 1080, display: "flex", justifyContent: "center", gap: 16 }}>{Array.from(next).map((c, i) => { const q = ramp(t, A + i * 0.05, A + 0.22 + i * 0.05, Easing.linear), same = old[i] === c, turned = same || q > 0.5; return <div key={i} style={{ width: 176, height: 232, borderRadius: 30, border: `9px solid ${LINE}`, boxSizing: "border-box", background: on && !same && turned ? k.gold : "#fff", ...k.font, fontSize: 184, lineHeight: "214px", textAlign: "center", color: k.ink, transform: `scaleY(${same ? 1 : Math.abs(Math.cos(q * Math.PI))}) translateY(${on ? 0 : 3 * Math.sin(t * 9 + i)}px)` }}>{turned ? c : old[i] ?? ""}</div>; })}</div>
+      {t > A && <Draw>{glass(-1)}{glass(1)}{clink >= 1 && after < 0.5 && [-60, -25, 25, 60].map((a) => <path key={a} d={`M0 ${-60 - after * 120} V${-110 - after * 120}`} transform={`translate(540 1330) rotate(${a})`} stroke={k.gold} strokeWidth="14" opacity={1 - after * 2} />)}</Draw>}
+      <Burst x={540} y={900} u={t - A} k={k} big={1.7} />
+      <Captions words={s.words} t={t} k={k} top={244} size={82} dark />
+      <Label k={k} text={s.title} at={A + 0.5} t={t} top={606} size={84} />
+    </AbsoluteFill>
+  );
+};
+
+// New Year's resolutions: each is written at its word, and gets a tick, a question mark or is crossed out.
+const Resolutions: React.FC<SceneProps> = ({ s, t, k }) => {
+  const f = faceNow(s, t), points = s.points as { text: string; mark: string; at: number; until: number }[], sizeOf = fitAll(points.map((p) => p.text), 520, 64);
+  return (
+    <AbsoluteFill style={{ background: `radial-gradient(rgba(255,212,92,.5) 9px,transparent 10px) 0 0/90px 90px, #2c2466` }}>
+      <Doll k={k} outfit={s.outfit} face={f.face} pose={f.pose ?? "stand"} x={196} foot={1670} size={0.62} {...alive(s, t, f)} />
+      <Draw><rect x="400" y="470" width="630" height={230 + points.length * 150} rx="26" fill="#fffdf2" />{Array.from({ length: 8 }, (_, i) => <g key={i}><circle cx={450 + i * 76} cy="506" r="12" fill="#2c2466" strokeWidth="5" /><path d={`M${450 + i * 76} 506 V446`} stroke="#dfe6ee" strokeWidth="13" /></g>)}{points.map((_, i) => <path key={i} d={`M430 ${808 + i * 150} H1000`} stroke="#b9d4f0" strokeWidth="5" />)}</Draw>
+      <div style={{ position: "absolute", left: 410, top: 540, width: 610, display: "flex", justifyContent: "center" }}><Big k={k} size={fit(s.title, 520, 92)} color={k.accent}>{s.title}</Big></div>
+      {points.map((p, i) => { const letters = Array.from(p.text), n = Math.ceil(letters.length * ramp(t, p.at - 0.05, p.at + 0.4, Easing.linear)), cut = p.mark === "no" ? ramp(t, p.until, p.until + 0.2) : 0; return t >= p.at - 0.05 && <div key={i} style={{ position: "absolute", left: 432, top: 700 + i * 150, width: 580, height: 108, display: "flex", alignItems: "center", gap: 16 }}><div style={{ width: 92, display: "flex", transform: `scale(${pop(t, p.until)})` }}><Mark mark={p.mark} size={86} /></div><div style={{ position: "relative", ...k.font, fontSize: sizeOf, color: k.ink, whiteSpace: "nowrap", opacity: 1 - 0.3 * cut }}>{letters.slice(0, n).join("")}{cut > 0 && <div style={{ position: "absolute", left: -8, top: "52%", height: 8, borderRadius: 4, width: `calc(${cut * 100}% + 16px)`, background: MARKS.no[0], transform: "rotate(-2deg)" }} />}</div></div>; })}
+      {!(s.follow && t >= s.follow.at) && <Captions words={s.words} t={t} k={k} top={250} size={88} dark />}
+      {s.follow && t >= s.follow.at && <Row top={s.follow.handle ? 200 : 250} move={`scale(${pop(t, s.follow.at, 9, 170) * (1 + 0.025 * Math.sin((t - s.follow.at) * 7))}) rotate(-2deg)`}><Big k={k} size={fit(s.follow.big, 860, 130)} color={k.gold} edge={NIGHT}>{s.follow.big}</Big></Row>}
+      {s.follow?.handle && t >= s.follow.at + 0.25 && <Row top={350} move={`scale(${pop(t, s.follow.at + 0.25)})`}><div style={{ ...k.font, background: "#fff", color: k.ink, fontSize: fit(s.follow.handle, 700, 50), lineHeight: 1.1, padding: "8px 40px", borderRadius: 60, whiteSpace: "nowrap" }}>{s.follow.handle}</div></Row>}
+    </AbsoluteFill>
+  );
+};
+
+const DRAW: Record<string, React.FC<SceneProps>> = { hook: Hook, photos: Photos, freeze: Freeze, globe: Globe, chat: Chat, cta: CallToAction, walk: Walk, carpet: Carpet, tears: Tears, pile: Pile, vanity: Vanity, change: Change, bed: Bed, shower: Shower, facemask: FaceMask, routine: Routine, podium: Podium, magnifier: Magnifier, wheel: LookWheel, grapes: Grapes, newyear: NewYear, resolutions: Resolutions };
 
 export const PhotoReel: React.FC<PhotoReelProps> = ({ scenes, folder, accent, gold, ink, fontFile, doll }) => {
   const { fps } = useVideoConfig();

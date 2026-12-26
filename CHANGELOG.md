@@ -2,10 +2,16 @@
 
 What each update of the video-editor skill brings. Newest first.
 
-## 2026-12-25 · version 2.41.0
+## 2026-12-26 · version 2.41.0
+
+### Added
+- **Nine more beauty scenes for the paper doll:** singing in the shower (`shower`), a face mask until the bell rings (`facemask`), a routine step by
+  step (`routine`), a podium of favourites (`podium`), a label under a magnifying glass (`magnifier`), a wheel that picks the look (`wheel`), and for New
+  Year's Eve the twelve grapes (`grapes`), the year turning over (`newyear`) and resolutions (`resolutions`). Each has its sounds, made by the skill.
+- **Ready stories** to start from: "meet me", New Year's Eve and three products you'd save, besides the "get ready with me" day.
 
 ### Changed
-- **The paper doll is now for beauty Reels.** It keeps its beauty scenes: `walk` (with the home office and the street), `carpet`, `tears`, `pile`,
+- **The paper doll is now for beauty Reels.** It keeps these scenes: `walk` (with the home office and the street), `carpet`, `tears`, `pile`,
   `vanity`, `change` and `bed`, with the touch-up, the makeup and the wardrobe. The basic photo Reel is the same.
 - The README opens the `photo-reels` part with the doll, and shows it in a short clip.
 

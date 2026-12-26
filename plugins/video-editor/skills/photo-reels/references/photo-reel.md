@@ -178,6 +178,32 @@ beside the chin. When the inside of an open collar comes out grey, paint it in t
 Use one or two in a Reel. Take only the idea from another creator's video, never their jokes, set or exact scenes. The flashes on the
 carpet are small and soft on purpose (strong full-screen flashing can hurt people with photosensitive epilepsy): don't make them stronger.
 
+### More beauty, and New Year's Eve
+
+The words you give (`out`, `ring`, `stop`, `at`...) are said in the scene, and the joke happens on them. Every text on screen comes from the spec, so
+write it in the user's language. An example of each is at the top of `scripts/photoreel.py`.
+
+| Scene | Good for | What happens |
+|---|---|---|
+| `shower` | The start of a day, "a new person" | It sings behind the curtain with foam in its hair; at `out` the curtain opens and it stands there in `outfit` (`robe`). `title` if you like |
+| `facemask` | A quiet moment, or its end | A sheet mask and cucumber; at `ring` (optional) the slices fly off and `shout` appears |
+| `routine` | The order of the products | Two to five `steps`, one on top of the other at each word; `night` changes the sun for the moon |
+| `podium` | Favourites, a top three | `places` in the order they are said: third, second, first |
+| `magnifier` | Reading a label, what to look for | A glass goes down up to five `points` and gives each a tick, a cross or a question mark |
+| `wheel` | A choice, three looks | It stops on `result` at `stop`. `look` gives the face of an outfit with its own makeup, `outfit` changes the clothes |
+| `grapes` | The Spanish tradition | A stroke, a number and a grape, twelve times between the words `start` and `twelve`; then fireworks and `title`. Leave 3 s or more |
+| `newyear` | Any country | The digits turn from `old` to `year` at `at`, two glasses meet and the fireworks start |
+| `resolutions` | Humour, goals | Up to five `points` are written on a pad; `mark` yes, no (crossed out) or ask; `follow` ends the video |
+
+Prices, ingredients and favourites are read as true: ask the user for the real ones and never make them up. Do not say what an ingredient does to the
+skin unless the user does. For New Year's Eve, offer the dressiest outfit with its makeup; if there is none, give the prompt for `party` straight away.
+
+**Ready stories.** Offer one when the user has no idea yet, and change the words, products and clothes to theirs:
+
+- **Meet me** (about 30 s): `hook` · `walk` in, hello and what the channel is about · `vanity` with one yes and one no · `pile` of products · `change` of clothes · `cta`.
+- **New Year's Eve** (about 45 s): `shower` · `facemask`, and the doorbell rings · `wheel` stops on GLAM · `grapes` · `newyear` · `resolutions` with `follow`.
+- **Three products I'd save** (about 35 s): `vanity` · `routine` · `magnifier` · `podium` · an end with `follow` or `cta`.
+
 ## 5. Check
 
 As for every export: `<editor>/scripts/checkexport.py`, frames of every scene, and a new transcription of the finished file. If a word is heard differently

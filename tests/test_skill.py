@@ -4709,6 +4709,9 @@ class SkillTest(unittest.TestCase):
         made_up = props(kind="vanity", points=["A"], faces=["calm", {"face": "happy", "say": "three", "look": "gala"}])["faces"]
         self.assertEqual([(f["face"], f["at"], f.get("look")) for f in made_up], [("calm", 0.0, None), ("happy", 2.0, "gala")])
         script("sfx/action.py", "ding", "--seconds", "2", "--out", "ding.wav", cwd=self.dir)
+        for sound in ("ticking", "water", "chime", "fireworks"):
+            script("sfx/action.py", sound, "--seconds", "2", "--out", f"{sound}.wav", cwd=self.dir)
+            self.assertGreater((self.dir / f"{sound}.wav").stat().st_size, 100000)
         self.assertAlmostEqual(probe_audio(self.dir / "ding.wav")[2], 2.0, places=2)
         for scene, message in (({"kind": "tears", "faces": ["calm"]}, '"cry"'), ({"kind": "walk", "faces": ["other"]}, "no photo called"),
                                ({"kind": "walk", "faces": [{"face": "calm", "pose": "dance"}]}, "no pose called"),
@@ -4728,7 +4731,8 @@ class SkillTest(unittest.TestCase):
         for kind in photoreel.KINDS:
             self.assertRegex(tsx, rf"\b{kind}: [A-Z]")
         # the public doll is for beauty Reels: only these scenes, and the guide and the template name no other
-        self.assertEqual(set(photoreel.DOLL), {"walk", "carpet", "tears", "pile", "vanity", "change", "bed"})
+        self.assertEqual(set(photoreel.DOLL), {"walk", "carpet", "tears", "pile", "vanity", "change", "bed", "shower", "facemask", "routine", "podium", "magnifier",
+                                               "wheel", "grapes", "newyear", "resolutions"})
         guide = (PHOTO_SCRIPTS.parent / "references" / "photo-reel.md").read_text("utf-8")
         self.assertLessEqual(set(re.findall(r"^\| `(\w+)` \| [A-Z\"]", guide, re.M)), set(photoreel.KINDS))
         self.assertEqual(set(re.findall(r"(\w+): [A-Z]\w+", re.search(r"const DRAW: .*?= \{(.*?)\};", tsx).group(1))), set(photoreel.KINDS))
@@ -4754,6 +4758,58 @@ class SkillTest(unittest.TestCase):
         self.assertIn("r_frame_rate=25/1", info)           # the footage's own frame rate
         if "HDR NOT converted" not in out:                 # an FFmpeg without zscale says so instead
             self.assertIn("color_transfer=bt709", info)
+
+    def test_99d8_paper_doll_beauty_and_new_year_scenes_follow_the_words(self):
+        sys.path.insert(0, str(PHOTO_SCRIPTS))
+        import photoreel
+        doll = {"size": [760, 1560], "neck": [380, 560], "foot": 1505, "faces": ["calm"], "poses": ["stand"], "hands": [], "walk": ["stand"],
+                "outfits": {"gala": {"poses": ["stand"], "hands": [], "walk": ["stand"], "ownFaces": True}, "plain": {"poses": ["stand"], "hands": [], "walk": ["stand"]}}}
+        placed = {"words": [[w, i * 1.0, i * 1.0 + 0.5] for i, w in enumerate("one two this this four".split())], "from": 0.0, "to": 8.0}
+
+        def both(**scene):
+            return photoreel.scene_props({"says": "one two this this four", "faces": ["calm"], **scene}, placed, {"names": [], "doll": doll}, {"language": "es"}, "Scene 1")
+
+        def props(**scene):
+            return both(**scene)[0]
+        cream, serum = {"item": "cream", "text": "A", "say": "this"}, {"item": "serum", "text": "B", "say": "this"}
+        mask, sounds = both(kind="facemask", ring="two", shout="DING")
+        self.assertEqual((mask["ring"], mask["shout"]), (1.0, "DING"))
+        self.assertIn("ding:1.00", [q[0] for q in sounds])
+        self.assertIsNone(props(kind="facemask")["ring"])
+        shower, sounds = both(kind="shower", outfit="plain", out="this", title="NEW")
+        self.assertEqual((shower["out"], shower["outfit"], shower["before"], shower["title"]), (2.0, "plain", "", "NEW"))
+        self.assertIn(("water:2.00", 0.0, 0.16), sounds)                                                     # it stops when the curtain opens
+        routine = props(kind="routine", steps=[cream, serum], night=True)
+        self.assertEqual(([(q["item"], q["at"]) for q in routine["steps"]], routine["night"]), ([("cream", 2.0), ("serum", 3.0)], True))
+        podium = props(kind="podium", places=[{**cream, "say": "one"}, {**serum, "say": "two"}, {"item": "spf", "text": "C", "say": "four"}])["places"]
+        self.assertEqual([q["at"] for q in podium], [0.0, 1.0, 4.0])
+        label = props(kind="magnifier", item="serum", name="S", points=[{"text": "A", "say": "one"}, {"text": "B", "mark": "no", "say": "two"}])
+        self.assertEqual([q["mark"] for q in label["points"]], ["yes", "no"])
+        wheel = props(kind="wheel", options=[{"text": "A"}, {"text": "B", "look": "gala", "outfit": "gala"}], stop="four", result="B")
+        self.assertEqual((wheel["result"], wheel["stop"], wheel["options"][1]["look"]), (1, 4.0, "gala"))
+        grapes, sounds = both(kind="grapes", start="one", twelve="four")
+        strokes = [q[1] for q in sounds if q[0].startswith("chime:")]
+        self.assertIn(("fireworks:3.88", 4.12, 0.34), sounds)                                                # to the end of the scene
+        self.assertEqual((len(strokes), strokes[0], round(strokes[-1], 3)), (12, 0.0, 4.0))                    # twelve, the last on its word
+        year, sounds = both(kind="newyear", at="two", year=2027)
+        self.assertIn("fireworks:6.95", [q[0] for q in sounds])
+        self.assertEqual((year["old"], year["year"], year["at"]), (2026, 2027, 1.0))
+        goals = props(kind="resolutions", title="T", points=[{"text": "A", "say": "one"}, {"text": "B", "mark": "no", "say": "two"}])["points"]
+        self.assertEqual([(q["at"], q["until"]) for q in goals], [(0.0, 0.75), (1.0, 1.75)])
+        drawn = (PHOTO_SCRIPTS / "remotion" / "PhotoReel.tsx").read_text("utf-8")
+        self.assertEqual(props(kind="resolutions", title="T", points=[{"text": "A", "say": "one"}], follow={"big": "F", "handle": "@x"})["follow"]["handle"], "@x")
+        for kind in "shower facemask routine podium magnifier wheel grapes newyear resolutions".split():
+            self.assertIn(f" {kind}: ", drawn[drawn.index("const DRAW: "):])
+        for scene, message in (({"kind": "shower"}, '"out"'), ({"kind": "facemask", "shout": "A"}, '"ring"'), ({"kind": "routine", "steps": [cream]}, "2 to 5"),
+                               ({"kind": "routine", "steps": [cream, {"item": "soap", "say": "four"}]}, "lipstick"),
+                               ({"kind": "podium", "places": [cream, serum]}, "3"),
+                               ({"kind": "magnifier", "item": "serum", "points": [{"text": "A", "mark": "maybe", "say": "one"}]}, "yes, no or ask"),
+                               ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B"}], "stop": "two", "result": "C"}, "one option"),
+                               ({"kind": "wheel", "options": [{"text": "A"}, {"text": "B", "look": "plain"}], "stop": "two", "result": "A"}, "own-faces"),
+                               ({"kind": "grapes", "start": "four", "twelve": "one"}, 'after "start"')):
+            with self.assertRaises(SystemExit) as c:
+                props(**scene)
+            self.assertIn(message, str(c.exception))
 
     def test_99d_cutout_presenter_reel_is_timed_to_the_voice(self):
         folder = self.dir / "stickerreel"

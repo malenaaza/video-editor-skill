@@ -909,11 +909,11 @@ def story():
               "<b>\"haz un Reel con mis 6 fotos y mi voz\"</b>. Apruebas el guion, le das a Claude un solo audio con todo y ves imágenes de "
               "muestra antes del vídeo final. Si solo tienes una o dos fotos, pídele a Claude el prompt que crea las seis expresiones.")),
           P(L("<b>You as a paper doll, for beauty Reels.</b> Your real face, big, on a small drawn body that gives its verdict on products at a dressing table, "
-              "changes clothes in a spin, walks a red carpet, disappears under products or comments, cries until it floats over a broken blush, "
+              "changes clothes in a spin, walks a red carpet, disappears under products or comments, cries until it floats over a broken blush, shows your routine or your three favourites, eats the twelve grapes, "
               "or spends a whole \"get ready with me\" day, from the alarm to bed. Say <b>\"make me a paper doll\"</b>: Claude gives you the prompt for the body, you make it in "
               "Google Flow (free) with any of the eight outfits it suggests, and Claude offers a light skin touch-up, and makeup for the dressier outfits, puts your face on it and shows you before going on.",
               "<b>Tú en muñeca de papel, para Reels de belleza.</b> Tu cara real, grande, sobre un cuerpo pequeño dibujado que da su veredicto sobre productos en un tocador, "
-              "cambia de ropa girando, pisa una alfombra roja, desaparece bajo productos o comentarios, llora hasta flotar por un colorete roto "
+              "cambia de ropa girando, pisa una alfombra roja, desaparece bajo productos o comentarios, llora hasta flotar por un colorete roto, enseña tu rutina o tus tres favoritos, se come las doce uvas "
               "o pasa un día entero de \"arréglate conmigo\", del despertador a la cama. Di <b>\"hazme en muñeca de papel\"</b>: Claude te da el prompt del "
               "cuerpo, lo creas en Google Flow (gratis) con cualquiera de los ocho conjuntos que te propone, y Claude te ofrece un retoque suave de la piel, y maquillaje para los conjuntos elegantes, le pone tu cara y te la enseña antes de seguir.")),
           box(L("Good to know", "Conviene saber"), [

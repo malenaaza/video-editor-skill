@@ -73,6 +73,7 @@ A user manual in PDF is in [docs/video-editor-manual.pdf](docs/video-editor-manu
 
 - You as a paper doll, with your real face, big, on a small drawn body, for beauty Reels: it gives its verdict on products at a dressing table, changes clothes in a spin, walks a red carpet, disappears under beauty products or your comments, or cries until it floats over a broken blush
 - A whole "get ready with me" day: it wakes up with the alarm, does its skincare, gets dressed, works from home, walks to the shop in the snow and goes to bed, and the light goes out with your "follow me"
+- More beauty scenes: your routine step by step, a podium of favourites, a label under a magnifying glass, a wheel that picks your look, the shower, a face mask, and New Year's Eve with twelve grapes, a toast and resolutions
 - Makeup and outfits for the doll: soft or glam makeup for the dressier clothes, which can go on during the video, and ready-to-paste prompts to make its wardrobe in Google Flow with the free daily credits
 - A light touch-up of your photos before they become a Reel, a paper doll or stickers: softer lines and skin, with your moles and features as they are
 - A 20-second Reel from six pictures of you and your voice: a hook in huge letters, a freeze with your name, you flying a small plane round a turning globe, a chat that types and a call to action, in your colours and font
