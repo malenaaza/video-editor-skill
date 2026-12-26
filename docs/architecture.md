@@ -27,7 +27,7 @@ plugins/video-editor/
       photoreel.py         makes a fast Reel from six pictures and one voice file: stickers with heads the same size, words timed, pauses and volume evened out, soft sound effects
       softface.py          softens fine lines and skin texture in the photos before they are cut out; moles, eyes, lips and the face's shape stay; also draws soft or glam makeup
       paperdoll.py         puts the presenter's real face on a small drawn body in several poses, and makes the missing step of its walk, for the photo Reel
-      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll walking, driving, in a lift, on a red carpet, crying, under a pile of messages, in a video game, changing clothes, in bed, at a home office, in a street, and in the action scenes (helicopter, lasers, countdown, mask, fuse)
+      remotion/PhotoReel.tsx  the photo Reel: hook, pictures dropping in, freeze with the name, plane round a turning globe, chat, call to action, and the paper doll for beauty Reels: walking in, on a red carpet, crying, under a pile of products, at a dressing table, changing clothes, in bed, at a home office and in a street, in the shower, with a face mask, a routine, a podium, a magnifying glass, a wheel of looks, and New Year's Eve
       remotion/StickerReel.tsx the cut-out presenter Reel: paper backgrounds, sticker outline, a sticker or card per idea, orbits, captions
   skills/video-editor/
     SKILL.md               the instructions Claude follows on every edit
@@ -101,7 +101,7 @@ plugins/video-editor/
                            they matter, about 5 times faster); feather.py (the skin mask fades out gradually
                            over the forehead, with no line near the hairline);
                            settings.py reads each video's retouch.json
-      sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) action.py (a helicopter, a burning fuse, lasers, a ticking clock, rubber, a car and its tyres, a lift, as long as their scene) and typing.py (key clicks
+      sfx/                 seven small sound effects (pop, whoosh, sparkle, cash, soft pop, soft whoosh, camera shutter), their credits (CREDITS.md) action.py (a bell, a ticking clock, a shower, a big clock and fireworks, each as long as its scene) and typing.py (key clicks
                            for a typewriter title)
       remotion/EmojiPop.tsx  animated emoji pop for Remotion
       remotion/TitleCard.tsx  animated hook title for Remotion

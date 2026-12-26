@@ -252,7 +252,7 @@ def mix(files, sfx, total, voice_out, audio_out, work):
             p = Path(work) / f"typing-{len(wavs)}.wav"
             typing_wav(name[7:], p)
             wavs[name], peaks[name] = p, 0.0
-        elif ":" in name:                                           # "helicopter:5.5", "fuse:2.1": made as long as the scene needs
+        elif ":" in name:                                           # "ding:1.0": made as long as the scene needs
             maker, seconds = name.split(":")
             made = importlib.util.spec_from_file_location("skill_action", SFX / "action.py")
             module = importlib.util.module_from_spec(made)
