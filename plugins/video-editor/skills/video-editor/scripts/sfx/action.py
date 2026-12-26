@@ -3,6 +3,7 @@
   python -I action.py ding --seconds 1 [--out ding.wav]
 
   ding         a bell, ringing for that long
+  alarm        an alarm clock with two bells, ringing and resting, for that long
   ticking      a clock that ticks faster and faster for that long, and stops
   water        a shower, for that long
   chime        one stroke of a big clock, ringing for that long
@@ -86,6 +87,24 @@ def chime(seconds, rate=48000):
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
+def alarm(seconds, rate=48000):
+    """An alarm clock with two bells on top: a small hammer runs from one to the other, in rings of 0.6 s with a rest between them, as the clock shakes in PhotoReel.tsx."""
+    n, rng = int(seconds * rate), np.random.default_rng(53)
+    out, size = np.zeros(n + rate), int(0.5 * rate)
+    u = np.arange(size) / rate
+    hits = [sum(level * np.sin(2 * np.pi * tone * part * u) * np.exp(-u / ring) for part, level, ring in ((1, 1, 0.13), (2.01, 0.4, 0.07), (2.76, 0.3, 0.045), (4.1, 0.1, 0.02))) for tone in (1480, 1865)]
+    tick = 0.25 * band(rng.standard_normal(size), 1500, 6000, rate) * np.exp(-u / 0.004)
+    start = 0.0
+    while start < seconds - 0.3:
+        for i in range(12):
+            at = int((start + i / 20 + rng.uniform(-0.002, 0.002) + 0.003) * rate)
+            if at < n:
+                out[at:at + size] += (0.75 + 0.25 * min(1, i / 3)) * rng.uniform(0.9, 1.05) * (hits[i % 2] + tick)
+        start += 0.95
+    out = np.tanh(0.6 * out[:n] / (np.abs(out).max() + 1e-9) * 2) * np.interp(np.arange(n) / rate, [0, 0.002, seconds - 0.12, seconds], [0, 1, 1, 0])
+    return out / (np.abs(out).max() + 1e-9) * 0.9
+
+
 def burst_times(seconds):
     """When each firework opens and how big it is, the same as Fireworks in PhotoReel.tsx: seven, 0.21 s apart, again every 1.5 s."""
     return sorted((round(i * 0.21 + turn * 1.5, 2), 0.8 + (i % 3) * 0.25) for turn in range(int(seconds / 1.5) + 1) for i in range(7) if i * 0.21 + turn * 1.5 < seconds - 0.1)
@@ -109,7 +128,7 @@ def fireworks(seconds, rate=48000):
     return out / (np.abs(out).max() + 1e-9) * 0.9
 
 
-SOUNDS = {"ding": ding, "ticking": ticking, "water": water, "chime": chime, "fireworks": fireworks}
+SOUNDS = {"ding": ding, "alarm": alarm, "ticking": ticking, "water": water, "chime": chime, "fireworks": fireworks}
 
 
 def write(path, name, seconds):

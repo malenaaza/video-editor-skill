@@ -375,7 +375,8 @@ const Street: React.FC<{ k: Look; t: number; go: number; shop: string; snow?: bo
 // The bedroom, at the start and the end of the day. `off`: the light goes out and the doll slides under the duvet.
 const Bed: React.FC<SceneProps> = ({ s, t, k }) => {
   const f = faceNow(s, t), night = !!s.night, off = s.off ? ramp(t, s.off, s.off + 0.35) : 0, down = s.off ? ramp(t, s.off - 0.1, s.off + 0.7) : 0;
-  const ring = s.alarm ? Math.sin(t * 60) * 7 : 0, u = t - s.from, rise = s.alarm ? 1 - pop(t, s.from + 0.05, 10, 150) : 0;
+  const u = t - s.from, since = u - 0.05, rings = s.alarm && since > 0 && since < 1.9 && since % 0.95 < 0.64;      // the rings of the `alarm` sound
+  const ring = rings ? Math.sin(t * 60) * 7 : 0, rise = s.alarm ? 1 - pop(t, s.from + 0.05, 10, 150) : 0;
   const m = alive(s, t, f), eyes = k.doll?.eyes?.[f.face.split("/").pop()!];
   const mask = eyes && (          // a sleep mask: on the forehead, and over the eyes when the light goes out
     <svg width={k.doll!.size[0]} height={k.doll!.size[1]} style={{ position: "absolute", left: 0, top: 0, overflow: "visible" }}>
@@ -406,7 +407,7 @@ const Bed: React.FC<SceneProps> = ({ s, t, k }) => {
       </g></svg>
       {s.alarm && <svg width="1080" height="1920" style={{ position: "absolute" }}><g transform={`translate(974 1212) rotate(${ring})`} stroke={LINE} strokeWidth="8" strokeLinejoin="round" strokeLinecap="round">
         <path d="M-44 70 L-56 88 M44 70 L56 88" strokeWidth="14" /><circle cx="-46" cy="-66" r="30" fill="#ffc83d" /><circle cx="46" cy="-66" r="30" fill="#ffc83d" /><circle r="82" fill="#ff5b6e" /><circle r="58" fill="#fff" /><path d="M0 0 L-22 32 M0 0 V-42" strokeWidth="10" />
-      </g>{[0, 1].map((i) => <path key={i} d={`M${862 - i * 26} ${1130 - i * 22} Q${842 - i * 30} ${1180 - i * 4} ${858 - i * 30} ${1230 + i * 14}`} fill="none" stroke={k.accent} strokeWidth="11" strokeLinecap="round" opacity={(u * 5 + i * 0.5) % 1 < 0.6 ? 1 : 0.15} />)}</svg>}
+      </g>{[0, 1].map((i) => <path key={i} d={`M${862 - i * 26} ${1130 - i * 22} Q${842 - i * 30} ${1180 - i * 4} ${858 - i * 30} ${1230 + i * 14}`} fill="none" stroke={k.accent} strokeWidth="11" strokeLinecap="round" opacity={!rings ? 0 : (u * 5 + i * 0.5) % 1 < 0.6 ? 1 : 0.15} />)}</svg>}
       {night && <AbsoluteFill style={{ background: `radial-gradient(circle at 985px 1150px, rgba(255,225,150,.42), rgba(30,25,80,.22) 620px)`, opacity: 1 - off }} />}
       {night && <AbsoluteFill style={{ background: "#0d1240", opacity: off * 0.62 }} />}
       {off > 0.5 && [0, 1, 2].map((i) => { const q = ((t - s.off) * 0.55 + i / 3) % 1; return <div key={i} style={{ position: "absolute", left: 700 + q * 130 + Math.sin(q * 8) * 16, top: 1010 - q * 260, opacity: Math.sin(q * Math.PI), transform: `rotate(${8 + q * 10}deg)` }}><Big k={k} size={50 + q * 60} color="#fff" edge={NIGHT}>Z</Big></div>; })}
@@ -783,9 +784,9 @@ const LookWheel: React.FC<SceneProps> = ({ s, t, k }) => {
       <Draw><g transform={`translate(${CX} ${CY})`}><circle r={R + 22} fill={k.gold} /><g transform={`rotate(${turn})`}>{opts.map((_, i) => <path key={i} d={`M0 0 L${arc(i * slice, R)} A${R} ${R} 0 ${slice > 180 ? 1 : 0} 1 ${arc((i + 1) * slice, R)}Z`} fill={CLIPS[(i + 1) % 6]} strokeWidth="6" />)}</g>{Array.from({ length: 16 }, (_, i) => <circle key={i} cx={(R + 11) * Math.sin(i * 0.3927)} cy={-(R + 11) * Math.cos(i * 0.3927)} r="8" fill={(i + Math.floor(t * 6)) % 2 ? "#fff" : "#ff9f43"} strokeWidth="4" />)}</g></Draw>
       <div style={{ position: "absolute", left: CX, top: CY, transform: `rotate(${turn}deg)` }}>{opts.map((o, i) => <div key={i} style={{ position: "absolute", left: 0, top: -30, width: R - 20, height: 60, transformOrigin: "0 30px", transform: `rotate(${(i + 0.5) * slice - 90}deg)`, display: "flex", alignItems: "center", justifyContent: "flex-end" }}><Big k={k} size={sizeOf}>{o.text}</Big></div>)}</div>
       <Draw><circle cx={CX} cy={CY} r="44" fill="#fff" /><path d={`M${CX - 38} ${CY - R - 46} H${CX + 38} L${CX} ${CY - R + 34}Z`} fill="#e5405e" transform={`rotate(${done ? 0 : 9 * Math.sin(t * 40) * (1 - z)} ${CX} ${CY - R - 46})`} /></Draw>
-      <Doll k={k} outfit={done && won.outfit ? won.outfit : s.outfit} face={face} pose={f.pose ?? "stand"} x={540} foot={2110} size={0.84} shadow={false} {...alive(s, t, f)} spin={t > S && t < S + 0.3 ? Math.cos(((t - S) / 0.3) * Math.PI * 2) : 1} />
+      <Doll k={k} outfit={done && won.outfit ? won.outfit : s.outfit} face={face} pose={f.pose ?? "stand"} x={540} foot={1800} size={0.565} {...alive(s, t, f)} spin={t > S && t < S + 0.3 ? Math.cos(((t - S) / 0.3) * Math.PI * 2) : 1} />
       <Burst x={540} y={1250} u={t - S} k={k} big={1.5} />
-      <Label k={k} text={won.text} at={S + 0.25} t={t} top={1470} size={104} />
+      <Label k={k} text={won.text} at={S + 0.25} t={t} top={1500} size={104} />
       <Captions words={s.words} t={t} k={k} top={240} size={74} />
     </AbsoluteFill>
   );
