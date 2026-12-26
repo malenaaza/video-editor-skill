@@ -2,6 +2,14 @@
 
 What each update of the video-editor skill brings. Newest first.
 
+## 2026-12-26 · version 2.41.1
+
+### Changed
+- **A real alarm clock** (`alarm`) rings in the paper doll's `bed` scene instead of a single bell, and the clock shakes only while it rings.
+
+### Fixed
+- **The wheel of looks shows the whole doll:** in `wheel`, its feet were out of the picture and its hair covered the edge of the wheel.
+
 ## 2026-12-26 · version 2.41.0
 
 ### Added

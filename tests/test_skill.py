@@ -4696,7 +4696,7 @@ class SkillTest(unittest.TestCase):
         day = {"says": "one two three four", "faces": ["calm"]}
         wake, rings = photoreel.scene_props({**day, "kind": "bed", "alarm": True, "title": "GRWM"}, placed, assets, {}, "Scene 1")
         self.assertEqual((wake["alarm"], wake["night"], wake["off"], wake["title"]), (True, False, None, "GRWM"))
-        self.assertIn("ding:1.00", [q[0] for q in rings])
+        self.assertTrue(any(q[0].startswith("alarm:") for q in rings))
         sleep = props(kind="bed", off="four", follow={"big": "FOLLOW", "handle": "@me"}, faces=["calm"])
         self.assertEqual((sleep["night"], sleep["off"], sleep["follow"]["at"]), (True, 3.65, 4.15))
         street = props(kind="walk", place="street", shop="SHOP", snow=True, faces=["calm"])
@@ -4709,7 +4709,7 @@ class SkillTest(unittest.TestCase):
         made_up = props(kind="vanity", points=["A"], faces=["calm", {"face": "happy", "say": "three", "look": "gala"}])["faces"]
         self.assertEqual([(f["face"], f["at"], f.get("look")) for f in made_up], [("calm", 0.0, None), ("happy", 2.0, "gala")])
         script("sfx/action.py", "ding", "--seconds", "2", "--out", "ding.wav", cwd=self.dir)
-        for sound in ("ticking", "water", "chime", "fireworks"):
+        for sound in ("alarm", "ticking", "water", "chime", "fireworks"):
             script("sfx/action.py", sound, "--seconds", "2", "--out", f"{sound}.wav", cwd=self.dir)
             self.assertGreater((self.dir / f"{sound}.wav").stat().st_size, 100000)
         self.assertAlmostEqual(probe_audio(self.dir / "ding.wav")[2], 2.0, places=2)

@@ -599,7 +599,7 @@ def scene_props(scene, placed, assets, spec, where):
         out["off"] = round(moment(words, scene["off"], where, end=True) + 0.15, 3) if scene.get("off") else None
         if out["off"] is not None and b - out["off"] < 1.2:
             print(f'WARN {where}: only {b - out["off"]:.1f} s are left after the light goes out: raise "hold".')
-        sfx += ([("ding:1.00", a + 0.05, 0.2)] if out["alarm"] else []) + ([("pop-soft", out["off"], 0.5)] if out["off"] is not None else [])
+        sfx += ([(f"alarm:{min(1.9, max(0.5, b - a - 0.05)):.2f}", a + 0.05, 0.18)] if out["alarm"] else []) + ([("pop-soft", out["off"], 0.5)] if out["off"] is not None else [])
         if scene.get("follow"):
             ask_to_follow(0.65)                                      # after the caption of the last words
     elif kind == "shower":
